@@ -9,6 +9,7 @@ Sebelumnya: E3-pantau-alur.dc.html. Berikutnya: E5-cari.dc.html. Tab Perlu tinda
 Lapisan CSS "Kontainer v2" adalah asal layar ini; lapisan "E · bahan S7" di akhir blok style menimpanya dengan bahan halaman 1. -->
 <script src="./support.js"></script>
 <script src="./skullet-tumaata.js"></script>
+<script src="./elk-tumaata.js"></script>
 </head>
 <body>
 <x-dc>
@@ -414,6 +415,29 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 .gsr{display:flex;flex-wrap:wrap;gap:4px}.gsr .b{padding:0 14px}.gsr .b[aria-label]{width:44px;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .kant .b:disabled,.gsr .b:disabled{color:#6B6B73!important;background:#F3F3F5!important}
 </style>
+<style>/* Daftar alur, versi, dan alur baru */
+#jdl:focus{outline:none}
+.alr{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:18px}
+.alk{position:relative;display:flex;flex-direction:column;gap:12px;padding:20px;border-radius:18px;background:#fff;box-shadow:0 0 0 1px #E4E4E8,0 6px 18px rgba(20,20,30,.06);min-width:0}.alk:hover{box-shadow:0 0 0 1px #8A8C95,0 6px 18px rgba(20,20,30,.08)}
+.alh{display:flex;align-items:center;gap:12px}.alh p{margin:2px 0 0;font-size:14px;color:#4A4A52}.alk h2{margin:0;font:600 20px/1.25 'Rubik',Arial,sans-serif}.ali{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;flex:none;color:#1C1C1E}
+.alb{border:0;padding:0;background:none;color:#1C1C1E;font:inherit;text-align:left;cursor:pointer}.alb::after{content:"";position:absolute;inset:0;border-radius:18px}.alb:focus-visible{outline:none}.alb:focus-visible::after{outline:3px solid #3E574F;outline-offset:2px}
+.alm{display:block;width:100%;height:104px;background:#F3F3F5;border-radius:10px;box-sizing:border-box;padding:10px 14px}
+.alv,.alj{margin:0;font-size:15px;line-height:1.4}.alv{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.alj{color:#4A4A52}.ald{position:relative;z-index:1;align-self:flex-start;margin-top:auto}
+.alt{align-items:center;justify-content:center;text-align:center;min-height:200px;box-shadow:inset 0 0 0 1px #8A8C95;background:transparent}.alt .alb{display:flex;flex-direction:column;align-items:center;gap:8px;font:600 18px 'Rubik',Arial,sans-serif}.alt p{margin:0;font-size:15px;line-height:1.45;color:#4A4A52;max-width:240px}
+.vsc{display:inline-flex;align-items:center;gap:6px;flex:none;padding:3px 9px;border-radius:8px;font:600 13px/1.4 'Rubik',Arial,sans-serif;white-space:nowrap;color:#1C1C1E}.vsc.jalan{background:#DCE8E3}.vsc.jalan::before{content:"";width:8px;height:5px;border:solid #1C1C1E;border-width:0 0 2px 2px;transform:rotate(-45deg) translate(1px,-1px)}.vsc.draf,.vsc.tunggu{box-shadow:inset 0 0 0 1px #8A8C95}.vsc.lama{padding-inline:0;color:#5F5F67}
+.blk{border:0;background:none;padding:0;min-height:32px;font:600 14px 'Rubik',Arial,sans-serif;color:#4A4A52;cursor:pointer;display:inline-flex;align-items:center;gap:8px}.blk::before{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg)}.blk:hover{color:#1C1C1E;text-decoration:underline;text-underline-offset:4px}.blk:focus-visible{outline:3px solid #3E574F;outline-offset:3px}
+.kpl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:6px}
+.akv{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-bottom:18px}.akk{flex:1 1 260px;font-size:15px;line-height:1.4;color:#4A4A52}.akv.akv.akv.akv .b.b:disabled{background:#F0F0F3!important;color:#6B6B73!important;box-shadow:none!important}
+.tny{margin-bottom:18px;padding:18px 20px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px #8A8C95}.tny h2{margin:0 0 6px;font:600 18px 'Rubik',Arial,sans-serif}.tny h2:focus{outline:none}.tny p{margin:0 0 14px;font-size:15px;line-height:1.5;max-width:720px}.fbt{display:flex;flex-wrap:wrap;gap:10px}
+.vsn{margin-bottom:18px}.vsn h2{margin:0 0 8px;font:600 18px 'Rubik',Arial,sans-serif}.vsn ul{list-style:none;margin:0;padding:0;border-top:1px solid #E4E4E8}.vsn li{border-bottom:1px solid #E4E4E8}
+.vsr{width:100%;min-height:52px;box-sizing:border-box;border:0;background:none;padding:8px 12px;display:grid;grid-template-columns:34px 170px minmax(0,1fr) 230px 130px;gap:4px 12px;align-items:center;text-align:left;font:400 15px/1.4 'Golos Text',Arial,sans-serif;color:#1C1C1E;cursor:pointer}.vsr>.vsc{justify-self:start}.vsr b{font:600 15px 'Rubik',Arial,sans-serif}.vsr:hover{background:#F3F3F5}.vsr[aria-pressed="true"]{background:#ECECEF}.vsr:focus-visible{outline:3px solid #3E574F;outline-offset:-3px}.vso,.vsj{color:#4A4A52;font-size:14px}.vsj{text-align:right}
+.bda{margin:0;padding:12px 20px;border-bottom:1px solid #E4E4E8;font-size:15px;line-height:1.45}
+.ubh{display:flex;flex-direction:column;align-items:flex-start;gap:10px}.ubh label{display:flex;flex-direction:column;gap:5px;width:100%;font:600 13px 'Rubik',Arial,sans-serif;color:#4A4A52}.ubh select,.fbr select,.fbr input[type=text]{width:100%;min-height:44px;box-sizing:border-box;border:1px solid #8A8C95;border-radius:10px;background:#fff;color:#1C1C1E;padding:0 12px;font:500 15px 'Rubik',Arial,sans-serif}.ubh select:focus-visible,.fbr select:focus-visible,.fbr input:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
+.knc{margin:0;font-size:14px;line-height:1.45;color:#4A4A52}
+.fbr{display:flex;flex-direction:column;gap:20px;max-width:560px}.fbr .f{display:flex;flex-direction:column;gap:6px}.fbr label,.fbr legend{font:600 15px 'Rubik',Arial,sans-serif;color:#1C1C1E}.fbr legend{padding:0;margin-bottom:8px}.fbr fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}.ps{font-size:14px;line-height:1.4;color:#4A4A52}.ps.bad{color:var(--m-gagal,#BA1A2B)}.fbr input[aria-invalid=true]{border-color:var(--m-gagal,#BA1A2B);box-shadow:0 0 0 1px var(--m-gagal,#BA1A2B)}
+.opt{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:10px;box-shadow:inset 0 0 0 1px #D6D6DB;cursor:pointer}.opt:has(:checked){box-shadow:inset 0 0 0 2px #3E574F}.opt input{width:20px;height:20px;margin:1px 0 0;flex:none}.opt b{display:block;font-weight:600}.opt small{display:block;margin-top:2px;font:400 14px/1.4 'Golos Text',Arial,sans-serif;color:#4A4A52}
+@media (max-width:900px){.vsr{grid-template-columns:34px 1fr;padding:10px 8px}.vsr>.vsc{justify-self:start}.vsu,.vso,.vsj{grid-column:2;text-align:left}}
+</style>
 <style data-baca>.node,.land{border-left-width:0!important}</style>
 <style data-hp>@media (max-width:720px){.bar .hg-c{min-width:0;max-width:100%;flex-wrap:nowrap!important;gap:6px!important}.bar .hg-c .ten{flex:1 1 0!important;min-width:0}.bar .hg-c .ten-n{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar .hg-c .ten .per{flex:none;white-space:nowrap}.bar .hg-c .hgr{display:none}.bar .hg-c .k7tb,.bar .hg-c .tb{padding:0 6px}.bar .hg-c .who{padding:0}.bar .hg-c .who>span:not(.ava){display:none}.bar .hg-c>.mwrap:first-child,.bar .hg-c>.mwrap:has(.ten){flex:1 1 0!important;min-width:0}.bar .hg-c>*{min-width:0}.bar .hg-c .mwrap .ten{max-width:100%}.menu{min-width:0!important;max-width:calc(100vw - 24px)}
 .rvw.rvw{left:16px!important;right:auto!important;max-width:calc(100vw - 32px);box-sizing:border-box;overflow-x:auto;scrollbar-width:none}.rvw>*{flex:none;white-space:nowrap}
@@ -470,9 +494,9 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 <div style="min-height:1000px;background:#F3F3F5;display:flex;flex-direction:column">
 <header class="bar">
 <a class="brand" href="S7-W8-beranda-normal.dc.html"><svg class="lgn" role="img" aria-label="tumaata" width="124.6" height="20" viewBox="0 5 535.8 86"><path fill="currentColor" fill-rule="evenodd" d="M14.85 11.12Q14.85 5 20.97 5L28.73 5Q34.85 5 34.85 11.12L34.85 20.77Q34.85 28 42.08 28L53.8 28Q59.92 28 59.92 34.12L59.92 38.68Q59.92 44.8 53.8 44.8L6.12 44.8Q0 44.8 0 38.68L0 34.12Q0 28 6.12 28L7.62 28Q14.85 28 14.85 20.77ZM70.62 34.12Q70.62 28 76.74 28L84.5 28Q90.62 28 90.62 34.12L90.62 66.97Q90.62 74.2 97.85 74.2L107.15 74.2Q114.38 74.2 114.38 66.97L114.38 34.12Q114.38 28 120.5 28L128.26 28Q134.38 28 134.38 34.12L134.38 84.88Q134.38 91 128.26 91L94.62 91Q70.62 91 70.62 67ZM145.08 34.12Q145.08 28 151.2 28L220.08 28Q244.08 28 244.08 52L244.08 84.88Q244.08 91 237.96 91L230.2 91Q224.08 91 224.08 84.88L224.08 52.03Q224.08 44.8 216.85 44.8L211.81 44.8Q204.58 44.8 204.58 52.03L204.58 84.88Q204.58 91 198.46 91L190.7 91Q184.58 91 184.58 84.88L184.58 52.03Q184.58 44.8 177.35 44.8L172.31 44.8Q165.08 44.8 165.08 52.03L165.08 84.88Q165.08 91 158.96 91L151.2 91Q145.08 91 145.08 84.88ZM258.77 34.12Q258.77 28 264.89 28L293.77 28Q317.77 28 317.77 52L317.77 84.88Q317.77 91 311.65 91L272.77 91Q254.77 91 254.77 73L254.77 70.65Q254.77 54.65 270.77 54.65L293.77 54.65Q297.77 54.65 297.77 50.65L297.77 49.73Q297.77 44.8 291.46 44.8L264.89 44.8Q258.77 44.8 258.77 38.68ZM272.92 72.45Q272.92 66.53 278.85 66.53L293.77 66.53Q297.77 66.53 297.77 70.53L297.77 75.12Q297.77 79.12 293.77 79.12L278.85 79.12Q272.92 79.12 272.92 73.2ZM332.46 34.12Q332.46 28 338.58 28L367.46 28Q391.46 28 391.46 52L391.46 84.88Q391.46 91 385.34 91L346.46 91Q328.46 91 328.46 73L328.46 70.65Q328.46 54.65 344.46 54.65L367.46 54.65Q371.46 54.65 371.46 50.65L371.46 49.73Q371.46 44.8 365.15 44.8L338.58 44.8Q332.46 44.8 332.46 38.68ZM346.62 72.45Q346.62 66.53 352.54 66.53L367.46 66.53Q371.46 66.53 371.46 70.53L371.46 75.12Q371.46 79.12 367.46 79.12L352.54 79.12Q346.62 79.12 346.62 73.2ZM417 11.12Q417 5 423.12 5L430.88 5Q437 5 437 11.12L437 20.77Q437 28 444.23 28L511.77 28Q535.77 28 535.77 52L535.77 84.88Q535.77 91 529.65 91L490.77 91Q472.77 91 472.77 73L472.77 70.65Q472.77 54.65 488.77 54.65L511.77 54.65Q515.77 54.65 515.77 50.65L515.77 49.73Q515.77 44.8 509.46 44.8L408.27 44.8Q402.15 44.8 402.15 38.68L402.15 34.12Q402.15 28 408.27 28L409.77 28Q417 28 417 20.77ZM490.92 72.45Q490.92 66.53 496.85 66.53L511.77 66.53Q515.77 66.53 515.77 70.53L515.77 75.12Q515.77 79.12 511.77 79.12L496.85 79.12Q490.92 79.12 490.92 73.2Z"/><path fill="currentColor" d="M14.85 55.47Q14.85 51.8 18.52 51.8L31.17 51.8Q34.85 51.8 34.85 55.47L34.85 66.2Q34.85 74.2 42.85 74.2L53.8 74.2Q59.92 74.2 59.92 80.32L59.92 84.88Q59.92 91 53.8 91L37.38 91Q14.85 91 14.85 71.4ZM417 55.47Q417 51.8 420.67 51.8L433.33 51.8Q437 51.8 437 55.47L437 66.2Q437 74.2 445 74.2L455.96 74.2Q462.08 74.2 462.08 80.32L462.08 84.88Q462.08 91 455.96 91L439.54 91Q417 91 417 71.4Z"/></svg><svg class="lgt2" width="26" height="26" viewBox="-18 0 96 96" aria-hidden="true"><path fill="currentColor" d="M14.85 11.12Q14.85 5 20.97 5L28.73 5Q34.85 5 34.85 11.12L34.85 20.77Q34.85 28 42.08 28L53.8 28Q59.92 28 59.92 34.12L59.92 38.68Q59.92 44.8 53.8 44.8L6.12 44.8Q0 44.8 0 38.68L0 34.12Q0 28 6.12 28L7.62 28Q14.85 28 14.85 20.77Z"/><path fill="currentColor" d="M14.85 55.47Q14.85 51.8 18.52 51.8L31.17 51.8Q34.85 51.8 34.85 55.47L34.85 66.2Q34.85 74.2 42.85 74.2L53.8 74.2Q59.92 74.2 59.92 80.32L59.92 84.88Q59.92 91 53.8 91L37.38 91Q14.85 91 14.85 71.4Z"/></svg></a>
-<div class="hg hg-w"><a class="cmd" href="E5-cari.dc.html"><span>Atur alur · Order ke kas · draf v3</span><span class="kbd">Ctrl K</span></a><span class="hgr" aria-hidden="true"></span>
+<div class="hg hg-w"><a class="cmd" href="E5-cari.dc.html"><span>{{palet}}</span><span class="kbd">Ctrl K</span></a><span class="hgr" aria-hidden="true"></span>
 <a class="k7tb" href="E7-entri-padat.dc.html">+ Buat</a></div>
-<span role="status" class="vchip {{vcls}}" style="background:{{vbg}}">{{vshort}}</span>
+<sc-if value="{{ adaChip }}" hint-placeholder-val="{{ false }}"><span role="status" class="vchip {{vcls}}" style="background:{{vbg}}">{{vshort}}</span></sc-if>
 <div class="hg hg-c"><span class="ten"><span class="ten-n">PT Maju Jaya · Jakarta</span><span class="per">November 2026</span></span><span class="hgr" aria-hidden="true"></span>
 <a class="k7tb" href="S7-W8-beranda-normal.dc.html" aria-label="Notifikasi, 3 baru"><svg class="ph" width="20" height="20" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"/></svg><span class="k7badge">3</span></a>
 <span class="who"><span class="ava" aria-hidden="true">HT</span><span><span class="who-n">Hendra T.</span><span class="who-r">Direktur Keuangan</span></span></span></div>
@@ -485,27 +509,45 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 <div class="k7body">
 <nav class="nv3" aria-label="Alur kerja"><input type="checkbox" class="n3t" id="n3" aria-label="Kecilkan menu"><div class="stk"><a class="ni " href="S7-W8-beranda-normal.dc.html"><svg class="ph nic" width="20" height="20" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path class="r" d="M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Zm0,16V152h-28.7A15.86,15.86,0,0,0,168,156.69L148.69,176H107.31L88,156.69A15.86,15.86,0,0,0,76.69,152H48V48Zm0,160H48V168H76.69L96,187.31A15.86,15.86,0,0,0,107.31,192h41.38A15.86,15.86,0,0,0,160,187.31L179.31,168H208v40Z"/><path class="f" d="M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Zm0,176H48V168H76.69L96,187.32A15.89,15.89,0,0,0,107.31,192h41.38A15.86,15.86,0,0,0,160,187.31L179.31,168H208v40Z"/></svg><span class="nm">Perlu tindakan</span><span class="ns">Tindakan</span><i class="hotn">2</i></a><p class="ngl">Alur</p><details class="nfg fl-o2c" name="n3-alur"><summary class="ni"><svg class="ph nic" width="20" height="20" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path class="r" d="M72,104a8,8,0,0,1,8-8h96a8,8,0,0,1,0,16H80A8,8,0,0,1,72,104Zm8,40h96a8,8,0,0,0,0-16H80a8,8,0,0,0,0,16ZM232,56V208a8,8,0,0,1-11.58,7.15L192,200.94l-28.42,14.21a8,8,0,0,1-7.16,0L128,200.94,99.58,215.15a8,8,0,0,1-7.16,0L64,200.94,35.58,215.15A8,8,0,0,1,24,208V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56Zm-16,0H40V195.06l20.42-10.22a8,8,0,0,1,7.16,0L96,199.06l28.42-14.22a8,8,0,0,1,7.16,0L160,199.06l28.42-14.22a8,8,0,0,1,7.16,0L216,195.06Z"/><path class="f" d="M216,40H40A16,16,0,0,0,24,56V208a8,8,0,0,0,11.58,7.15L64,200.94l28.42,14.21a8,8,0,0,0,7.16,0L128,200.94l28.42,14.21a8,8,0,0,0,7.16,0L192,200.94l28.42,14.21A8,8,0,0,0,232,208V56A16,16,0,0,0,216,40ZM176,144H80a8,8,0,0,1,0-16h96a8,8,0,0,1,0,16Zm0-32H80a8,8,0,0,1,0-16h96a8,8,0,0,1,0,16Z"/></svg><span class="nm">Order ke kas</span><span class="ns">Order</span><i>306</i><svg class="ph ncv" width="14" height="14" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg></summary><div class="stg"><p>Order ke kas</p><a class="sg" href="E10-tindakan-massal.dc.html"><span>Faktur</span><i>214</i></a><a class="sg" href="E8-grid-data.dc.html#masuk"><span>Pembayaran masuk</span><i>92</i></a></div></details><details class="nfg fl-p2p" name="n3-alur"><summary class="ni"><svg class="ph nic" width="20" height="20" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path class="r" d="M230.14,58.87A8,8,0,0,0,224,56H62.68L56.6,22.57A8,8,0,0,0,48.73,16H24a8,8,0,0,0,0,16h18L67.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,160,204a28,28,0,1,0,28-28H91.17a8,8,0,0,1-7.87-6.57L80.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,230.14,58.87ZM104,204a12,12,0,1,1-12-12A12,12,0,0,1,104,204Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,200,204Zm4-74.57A8,8,0,0,1,196.1,136H77.22L65.59,72H214.41Z"/><path class="f" d="M230.14,58.87A8,8,0,0,0,224,56H62.68L56.6,22.57A8,8,0,0,0,48.73,16H24a8,8,0,0,0,0,16h18L67.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,160,204a28,28,0,1,0,28-28H91.17a8,8,0,0,1-7.87-6.57L80.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,230.14,58.87ZM104,204a12,12,0,1,1-12-12A12,12,0,0,1,104,204Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,200,204Z"/></svg><span class="nm">Beli ke bayar</span><span class="ns">Beli</span><i>47</i><svg class="ph ncv" width="14" height="14" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg></summary><div class="stg"><p>Beli ke bayar</p><a class="sg" href="E21-tombol-tabel-padat.dc.html"><span>Tagihan pemasok</span><i>29</i></a><a class="sg" href="E22-persetujuan-pembayaran.dc.html"><span>Pembayaran keluar</span><i>18</i></a></div></details><details class="nfg fl-gl" name="n3-alur"><summary class="ni"><svg class="ph nic" width="20" height="20" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path class="r" d="M208,24H72A32,32,0,0,0,40,56V224a8,8,0,0,0,8,8H192a8,8,0,0,0,0-16H56a16,16,0,0,1,16-16H208a8,8,0,0,0,8-8V32A8,8,0,0,0,208,24Zm-8,160H72a31.82,31.82,0,0,0-16,4.29V56A16,16,0,0,1,72,40H200Z"/><path class="f" d="M216,32V192a8,8,0,0,1-8,8H72a16,16,0,0,0-16,16H192a8,8,0,0,1,0,16H48a8,8,0,0,1-8-8V56A32,32,0,0,1,72,24H208A8,8,0,0,1,216,32Z"/></svg><span class="nm">Pembukuan</span><span class="ns">Buku</span><svg class="ph ncv" width="14" height="14" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg></summary><div class="stg"><p>Pembukuan</p><a class="sg" href="E8-grid-data.dc.html"><span>Jurnal</span></a><a class="sg" href="E19-berkas-periode.dc.html"><span>Periode</span></a><a class="sg" href="L1-insight.dc.html"><span>Laporan</span></a><a class="sg" href="E6-rekap-hari-ini.dc.html"><span>Rekap hari ini</span></a></div></details><p class="ngl">Aplikasi tambahan</p><a class="ni " href="S7-W12-aplikasi-flow.dc.html"><svg class="ph nic" width="20" height="20" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path class="r" d="M220.27,158.54a8,8,0,0,0-7.7-.46,20,20,0,1,1,0-36.16A8,8,0,0,0,224,114.69V72a16,16,0,0,0-16-16H171.78a35.36,35.36,0,0,0,.22-4,36.11,36.11,0,0,0-11.36-26.24,36,36,0,0,0-60.55,23.62,36.56,36.56,0,0,0,.14,6.62H64A16,16,0,0,0,48,72v32.22a35.36,35.36,0,0,0-4-.22,36.12,36.12,0,0,0-26.24,11.36,35.7,35.7,0,0,0-9.69,27,36.08,36.08,0,0,0,33.31,33.6,35.68,35.68,0,0,0,6.62-.14V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V165.31A8,8,0,0,0,220.27,158.54ZM208,208H64V165.31a8,8,0,0,0-11.43-7.23,20,20,0,1,1,0-36.16A8,8,0,0,0,64,114.69V72h46.69a8,8,0,0,0,7.23-11.43,20,20,0,1,1,36.16,0A8,8,0,0,0,161.31,72H208v32.23a35.68,35.68,0,0,0-6.62-.14A36,36,0,0,0,204,176a35.36,35.36,0,0,0,4-.22Z"/><path class="f" d="M165.78,224H208a16,16,0,0,0,16-16V170.35A8,8,0,0,0,212.94,163a23.37,23.37,0,0,1-8.94,1.77c-13.23,0-24-11.1-24-24.73s10.77-24.73,24-24.73a23.37,23.37,0,0,1,8.94,1.77A8,8,0,0,0,224,109.65V72a16,16,0,0,0-16-16H171.78a35.36,35.36,0,0,0,.22-4,36,36,0,0,0-72,0,35.36,35.36,0,0,0,.22,4H64A16,16,0,0,0,48,72v32.22a35.36,35.36,0,0,0-4-.22,36,36,0,0,0,0,72,35.36,35.36,0,0,0,4-.22V208a16,16,0,0,0,16,16h42.22"/></svg><span class="nm">Ekspedisi Kilat</span><span class="ns">Ekspedisi</span></a><div class="low"><details class="nfg fl-dt" name="n3-alur"><summary class="ni nq"><svg class="ph nic" width="20" height="20" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path class="r" d="M128,24C74.17,24,32,48.6,32,80v96c0,31.4,42.17,56,96,56s96-24.6,96-56V80C224,48.6,181.83,24,128,24Zm80,104c0,9.62-7.88,19.43-21.61,26.92C170.93,163.35,150.19,168,128,168s-42.93-4.65-58.39-13.08C55.88,147.43,48,137.62,48,128V111.36c17.06,15,46.23,24.64,80,24.64s62.94-9.68,80-24.64ZM69.61,53.08C85.07,44.65,105.81,40,128,40s42.93,4.65,58.39,13.08C200.12,60.57,208,70.38,208,80s-7.88,19.43-21.61,26.92C170.93,115.35,150.19,120,128,120s-42.93-4.65-58.39-13.08C55.88,99.43,48,89.62,48,80S55.88,60.57,69.61,53.08ZM186.39,202.92C170.93,211.35,150.19,216,128,216s-42.93-4.65-58.39-13.08C55.88,195.43,48,185.62,48,176V159.36c17.06,15,46.23,24.64,80,24.64s62.94-9.68,80-24.64V176C208,185.62,200.12,195.43,186.39,202.92Z"/><path class="f" d="M128,24C74.17,24,32,48.6,32,80v96c0,31.4,42.17,56,96,56s96-24.6,96-56V80C224,48.6,181.83,24,128,24Zm80,104c0,9.62-7.88,19.43-21.61,26.92C170.93,163.35,150.19,168,128,168s-42.93-4.65-58.39-13.08C55.88,147.43,48,137.62,48,128V111.36c17.06,15,46.23,24.64,80,24.64s62.94-9.68,80-24.64Zm-21.61,74.92C170.93,211.35,150.19,216,128,216s-42.93-4.65-58.39-13.08C55.88,195.43,48,185.62,48,176V159.36c17.06,15,46.23,24.64,80,24.64s62.94-9.68,80-24.64V176C208,185.62,200.12,195.43,186.39,202.92Z"/></svg><span class="nm">Data</span><span class="ns">Data</span><svg class="ph ncv" width="14" height="14" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg></summary><div class="stg"><p>Data</p><a class="sg" href="E28-daftar-data.dc.html#pelanggan"><span>Pelanggan</span></a><a class="sg" href="E28-daftar-data.dc.html#pemasok"><span>Pemasok</span></a><a class="sg" href="E28-daftar-data.dc.html#produk"><span>Produk</span></a><a class="sg" href="E14-daftar-harga.dc.html"><span>Daftar harga</span></a></div></details><a class="ni nq" href="E3-pantau-alur.dc.html"><svg class="ph nic" width="20" height="20" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path class="r" d="M216,48H40a8,8,0,0,0-8,8V208a16,16,0,0,0,16,16H88a16,16,0,0,0,16-16V160h48v16a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V56A8,8,0,0,0,216,48ZM88,208H48V128H88Zm0-96H48V64H88Zm64,32H104V64h48Zm56,32H168V128h40Zm0-64H168V64h40Z"/><path class="f" d="M160,56v96a8,8,0,0,1-8,8H112a8,8,0,0,1-8-8V56a8,8,0,0,1,8-8h40A8,8,0,0,1,160,56Zm64-8H184a8,8,0,0,0-8,8v52a4,4,0,0,0,4,4h48a4,4,0,0,0,4-4V56A8,8,0,0,0,224,48Zm4,80H180a4,4,0,0,0-4,4v44a16,16,0,0,0,16,16h24a16,16,0,0,0,16-16V132A4,4,0,0,0,228,128ZM80,48H40a8,8,0,0,0-8,8v52a4,4,0,0,0,4,4H84a4,4,0,0,0,4-4V56A8,8,0,0,0,80,48Zm4,80H36a4,4,0,0,0-4,4v76a16,16,0,0,0,16,16H72a16,16,0,0,0,16-16V132A4,4,0,0,0,84,128Z"/></svg><span class="nm">Pantau alur</span><span class="ns">Pantau</span></a><a class="ni nq on" href="E4-atur-alur.dc.html" aria-current="page"><svg class="ph nic" width="20" height="20" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path class="r" d="M245.66,74.34l-32-32a8,8,0,0,0-11.32,11.32L220.69,72H208c-49.33,0-61.05,28.12-71.38,52.92-9.38,22.51-16.92,40.59-49.48,42.84a40,40,0,1,0,.1,16c43.26-2.65,54.34-29.15,64.14-52.69C161.41,107,169.33,88,208,88h12.69l-18.35,18.34a8,8,0,0,0,11.32,11.32l32-32A8,8,0,0,0,245.66,74.34ZM48,200a24,24,0,1,1,24-24A24,24,0,0,1,48,200Z"/><path class="f" d="M245.66,85.66l-32,32a8,8,0,0,1-11.32-11.32L220.69,88H208c-38.67,0-46.59,19-56.62,43.08C141.05,155.88,129.33,184,80,184H79a32,32,0,1,1,0-16h1c38.67,0,46.59-19,56.62-43.08C147,100.12,158.67,72,208,72h12.69L202.34,53.66a8,8,0,0,1,11.32-11.32l32,32A8,8,0,0,1,245.66,85.66Z"/></svg><span class="nm">Atur alur</span><span class="ns">Atur</span></a><a class="ni nq" href="E11-pengaturan.dc.html"><svg class="ph nic" width="20" height="20" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path class="r" d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm88-29.84q.06-2.16,0-4.32l14.92-18.64a8,8,0,0,0,1.48-7.06,107.21,107.21,0,0,0-10.88-26.25,8,8,0,0,0-6-3.93l-23.72-2.64q-1.48-1.56-3-3L186,40.54a8,8,0,0,0-3.94-6,107.71,107.71,0,0,0-26.25-10.87,8,8,0,0,0-7.06,1.49L130.16,40Q128,40,125.84,40L107.2,25.11a8,8,0,0,0-7.06-1.48A107.6,107.6,0,0,0,73.89,34.51a8,8,0,0,0-3.93,6L67.32,64.27q-1.56,1.49-3,3L40.54,70a8,8,0,0,0-6,3.94,107.71,107.71,0,0,0-10.87,26.25,8,8,0,0,0,1.49,7.06L40,125.84Q40,128,40,130.16L25.11,148.8a8,8,0,0,0-1.48,7.06,107.21,107.21,0,0,0,10.88,26.25,8,8,0,0,0,6,3.93l23.72,2.64q1.49,1.56,3,3L70,215.46a8,8,0,0,0,3.94,6,107.71,107.71,0,0,0,26.25,10.87,8,8,0,0,0,7.06-1.49L125.84,216q2.16.06,4.32,0l18.64,14.92a8,8,0,0,0,7.06,1.48,107.21,107.21,0,0,0,26.25-10.88,8,8,0,0,0,3.93-6l2.64-23.72q1.56-1.48,3-3L215.46,186a8,8,0,0,0,6-3.94,107.71,107.71,0,0,0,10.87-26.25,8,8,0,0,0-1.49-7.06Zm-16.1-6.5a73.93,73.93,0,0,1,0,8.68,8,8,0,0,0,1.74,5.48l14.19,17.73a91.57,91.57,0,0,1-6.23,15L187,173.11a8,8,0,0,0-5.1,2.64,74.11,74.11,0,0,1-6.14,6.14,8,8,0,0,0-2.64,5.1l-2.51,22.58a91.32,91.32,0,0,1-15,6.23l-17.74-14.19a8,8,0,0,0-5-1.75h-.48a73.93,73.93,0,0,1-8.68,0,8,8,0,0,0-5.48,1.74L100.45,215.8a91.57,91.57,0,0,1-15-6.23L82.89,187a8,8,0,0,0-2.64-5.1,74.11,74.11,0,0,1-6.14-6.14,8,8,0,0,0-5.1-2.64L46.43,170.6a91.32,91.32,0,0,1-6.23-15l14.19-17.74a8,8,0,0,0,1.74-5.48,73.93,73.93,0,0,1,0-8.68,8,8,0,0,0-1.74-5.48L40.2,100.45a91.57,91.57,0,0,1,6.23-15L69,82.89a8,8,0,0,0,5.1-2.64,74.11,74.11,0,0,1,6.14-6.14A8,8,0,0,0,82.89,69L85.4,46.43a91.32,91.32,0,0,1,15-6.23l17.74,14.19a8,8,0,0,0,5.48,1.74,73.93,73.93,0,0,1,8.68,0,8,8,0,0,0,5.48-1.74L155.55,40.2a91.57,91.57,0,0,1,15,6.23L173.11,69a8,8,0,0,0,2.64,5.1,74.11,74.11,0,0,1,6.14,6.14,8,8,0,0,0,5.1,2.64l22.58,2.51a91.32,91.32,0,0,1,6.23,15l-14.19,17.74A8,8,0,0,0,199.87,123.66Z"/><path class="f" d="M216,130.16q.06-2.16,0-4.32l14.92-18.64a8,8,0,0,0,1.48-7.06,107.6,107.6,0,0,0-10.88-26.25,8,8,0,0,0-6-3.93l-23.72-2.64q-1.48-1.56-3-3L186,40.54a8,8,0,0,0-3.94-6,107.29,107.29,0,0,0-26.25-10.86,8,8,0,0,0-7.06,1.48L130.16,40Q128,40,125.84,40L107.2,25.11a8,8,0,0,0-7.06-1.48A107.6,107.6,0,0,0,73.89,34.51a8,8,0,0,0-3.93,6L67.32,64.27q-1.56,1.49-3,3L40.54,70a8,8,0,0,0-6,3.94,107.71,107.71,0,0,0-10.87,26.25,8,8,0,0,0,1.49,7.06L40,125.84Q40,128,40,130.16L25.11,148.8a8,8,0,0,0-1.48,7.06,107.6,107.6,0,0,0,10.88,26.25,8,8,0,0,0,6,3.93l23.72,2.64q1.49,1.56,3,3L70,215.46a8,8,0,0,0,3.94,6,107.71,107.71,0,0,0,26.25,10.87,8,8,0,0,0,7.06-1.49L125.84,216q2.16.06,4.32,0l18.64,14.92a8,8,0,0,0,7.06,1.48,107.21,107.21,0,0,0,26.25-10.88,8,8,0,0,0,3.93-6l2.64-23.72q1.56-1.48,3-3L215.46,186a8,8,0,0,0,6-3.94,107.71,107.71,0,0,0,10.87-26.25,8,8,0,0,0-1.49-7.06ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z"/></svg><span class="nm">Pengaturan</span><span class="ns">Pengaturan</span></a></div><div class="shd"><span>Direktur Keuangan</span><label class="szb" for="n3" title="Lebarkan atau kecilkan menu"><svg class="ph" width="20" height="20" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM40,56H80V200H40ZM216,200H96V56H216V200Z"/></svg></label></div></div></nav>
 <main data-skullet="{{ k7.sk }}" style="max-width:1320px;margin:0;padding:28px 28px 56px">
-<div class="eyebrow">Atur alur · Order ke kas</div>
-<h1 class="minc" style="margin:8px 0 6px;font-size:34px;font-weight:600;line-height:1.2">Draf v3 alur Order ke kas</h1>
-<p style="margin:0 0 18px;font-size:16px;line-height:1.5;color:#4A4A52;max-width:820px">Pilih satu langkah untuk melihat aturan dan kontraknya. Diagramnya tersusun sendiri, dan tiap langkah bisa Anda geser.</p>
-<div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:18px">
-<button class="b g" type="button" onClick="{{ toggleCfo }}">{{cfoLabel}}</button>
-<button class="b g" type="button" onClick="{{ toggleCut }}">{{cutLabel}}</button>
-</div>
+<sc-if value="{{ diDaftar }}" hint-placeholder-val="{{ true }}">
+<h1 class="minc" id="jdl" tabindex="-1" style="margin:0 0 6px;font-size:34px;font-weight:600;line-height:1.2">Atur alur</h1>
+<p style="margin:0 0 22px;font-size:16px;line-height:1.5;color:#4A4A52;max-width:820px">Pilih alur untuk melihat langkah, aturan, dan versinya.</p>
+<ul class="alr" data-sb="8" data-sk="new">
+<sc-for list="{{kartu}}" as="a" hint-placeholder-count="3"><li class="alk"><div class="alh"><span class="ali" style="background:{{a.warna}}" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 256 256" fill="currentColor"><path d="{{a.ikon}}"/></svg></span><div><h2><button type="button" class="alb" onClick="{{ a.buka }}">{{a.nama}}</button></h2><p>{{a.buku}}</p></div></div>
+<svg class="alm" viewBox="{{a.kotak}}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><sc-for list="{{a.garis}}" as="g" hint-placeholder-count="5"><path d="{{g.d}}" fill="none" stroke="{{g.c}}" stroke-width="2"/></sc-for><sc-for list="{{a.langkah}}" as="k" hint-placeholder-count="5"><rect x="{{k.x}}" y="{{k.y}}" width="34" height="18" rx="5" fill="#fff" stroke="#5F5F67" stroke-width="2"/></sc-for></svg>
+<p class="alv"><span class="vsc {{a.cls}}">{{a.status}}</span><span>{{a.ringkas}}</span></p>
+<p class="alj">{{a.jalan}}</p>
+<sc-if value="{{ a.draf }}" hint-placeholder-val="{{ false }}"><button type="button" class="b g ald" onClick="{{ a.bukaDraf }}">{{a.draf}}</button></sc-if></li></sc-for>
+<li class="alk alt"><button type="button" class="alb" onClick="{{ keBaru }}"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 5v18M5 14h18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Tambah alur</button><p>Mulai dari kosong atau salin alur yang sudah ada.</p></li>
+</ul>
+</sc-if>
 
-<section data-sb="4" data-sk="new" class="spn" aria-labelledby="spn-h">
-<h2 id="spn-h">Tampil di spine</h2>
-<div class="f"><label for="spn-short">Kata di rel</label><input id="spn-short" class="{{sp.cls}}" type="text" value="{{sp.val}}" onInput="{{ sp.onInput }}" aria-describedby="spn-msg" aria-invalid="{{ sp.bad }}" autocomplete="off" maxlength="14"></div>
-<div class="f"><span class="k">Di rel</span><span class="prev" aria-hidden="true"><svg class="ph ic" width="20" height="20" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path class="r" d="M72,104a8,8,0,0,1,8-8h96a8,8,0,0,1,0,16H80A8,8,0,0,1,72,104Zm8,40h96a8,8,0,0,0,0-16H80a8,8,0,0,0,0,16ZM232,56V208a8,8,0,0,1-11.58,7.15L192,200.94l-28.42,14.21a8,8,0,0,1-7.16,0L128,200.94,99.58,215.15a8,8,0,0,1-7.16,0L64,200.94,35.58,215.15A8,8,0,0,1,24,208V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56Zm-16,0H40V195.06l20.42-10.22a8,8,0,0,1,7.16,0L96,199.06l28.42-14.22a8,8,0,0,1,7.16,0L160,199.06l28.42-14.22a8,8,0,0,1,7.16,0L216,195.06Z"/><path class="f" d="M216,40H40A16,16,0,0,0,24,56V208a8,8,0,0,0,11.58,7.15L64,200.94l28.42,14.21a8,8,0,0,0,7.16,0L128,200.94l28.42,14.21a8,8,0,0,0,7.16,0L192,200.94l28.42,14.21A8,8,0,0,0,232,208V56A16,16,0,0,0,216,40ZM176,144H80a8,8,0,0,1,0-16h96a8,8,0,0,1,0,16Zm0-32H80a8,8,0,0,1,0-16h96a8,8,0,0,1,0,16Z"/></svg>{{sp.show}}</span></div>
-<div class="f"><span class="k">Buku</span><span class="v">Penjualan</span></div>
-<div class="f"><span class="k">Peran yang melihatnya</span><span class="v">Sales, Staf AR, Direktur Keuangan</span></div>
-<div class="f" style="flex:1 1 300px"><span class="k">Pemeriksaan</span><span id="spn-msg" class="msg" style="color:{{sp.color}}" aria-live="polite">{{sp.msg}}</span>
-<div class="try">Coba: <sc-for list="{{sp.tries}}" as="t" hint-placeholder-count="4"><button type="button" onClick="{{ t.pick }}">{{t.label}}</button></sc-for></div></div>
-<p class="rule">Kata di rel wajib, paling banyak 10 karakter, unik di organisasi, dan tidak sama dengan item tetap spine. Naik versi tidak mengubahnya. Alur muncul di spine setelah dipublikasikan dan diberi ke peran, bukan saat drafnya dibuat. Peran yang punya lebih dari tujuh alur melihatnya di kelompok Penjualan, kecuali ia menyematkannya.</p>
-</section>
+<sc-if value="{{ diBaru }}" hint-placeholder-val="{{ false }}">
+<button type="button" class="blk" onClick="{{ keDaftar }}">Atur alur</button>
+<h1 class="minc" id="jdl" tabindex="-1" style="margin:8px 0 6px;font-size:34px;font-weight:600;line-height:1.2">Tambah alur</h1>
+<p style="margin:0 0 22px;font-size:16px;line-height:1.5;color:#4A4A52;max-width:720px">Alur baru dibuat sebagai draf v1. Belum ada yang memakainya sampai versi itu disetujui dan diterbitkan.</p>
+<form class="fbr" onSubmit="{{ baru.kirim }}" novalidate>
+<div class="f"><label for="br-n">Nama alur</label><input id="br-n" type="text" value="{{baru.nama}}" onInput="{{ baru.isiNama }}" autocomplete="off" maxlength="40" aria-invalid="{{ baru.nBad }}" aria-describedby="br-nm"><span id="br-nm" class="ps {{baru.nCls}}">{{baru.nMsg}}</span></div>
+<div class="f"><label for="br-r">Kata di rel</label><input id="br-r" type="text" value="{{baru.rel}}" onInput="{{ baru.isiRel }}" autocomplete="off" maxlength="14" aria-invalid="{{ baru.rBad }}" aria-describedby="br-rm"><span id="br-rm" class="ps {{baru.rCls}}">{{baru.rMsg}}</span></div>
+<fieldset><legend>Mulai dari</legend><sc-for list="{{baru.asal}}" as="o" hint-placeholder-count="4"><label class="opt"><input type="radio" name="br-asal" checked="{{ o.on }}" onChange="{{ o.pilih }}"><span><b>{{o.t}}</b><small>{{o.k}}</small></span></label></sc-for></fieldset>
+<sc-if value="{{ baru.kosong }}" hint-placeholder-val="{{ true }}"><div class="f"><label for="br-l">Langkah pertama</label><select id="br-l" onChange="{{ baru.isiAwal }}"><sc-for list="{{baru.awal}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}" selected="{{ o.on }}">{{o.t}}</option></sc-for></select></div></sc-if>
+<div class="fbt"><button type="submit" class="b">Buat draf</button><button type="button" class="b g" onClick="{{ keDaftar }}">Batal</button></div>
+</form>
+</sc-if>
 
-<div style="display:flex;flex-wrap:wrap;gap:0;border:1px solid #E4E4E8;background:#FFFFFF">
+<sc-if value="{{ diAlur }}" hint-placeholder-val="{{ false }}">
+<button type="button" class="blk" onClick="{{ keDaftar }}">Atur alur</button>
+<div class="kpl"><h1 class="minc" id="jdl" tabindex="-1" style="margin:0;font-size:34px;font-weight:600;line-height:1.2">{{nama}}</h1><span class="vsc {{v.cls}}">{{v.status}}</span></div>
+<p style="margin:6px 0 16px;font-size:16px;line-height:1.5;color:#4A4A52;max-width:820px">{{v.kalimat}}</p>
+<div class="akv" data-sb="3" data-sk="new"><sc-for list="{{aksi}}" as="x" hint-placeholder-count="1"><button class="b {{x.cls}}" type="button" disabled="{{ x.off }}" onClick="{{ x.k }}">{{x.t}}</button></sc-for><span class="akk" role="status">{{aksiKet}}</span></div>
+<sc-if value="{{ tanya }}" hint-placeholder-val="{{ false }}"><section class="tny" aria-labelledby="tny-h"><h2 id="tny-h" tabindex="-1">{{tanya.t}}</h2><p>{{tanya.k}}</p><div class="fbt"><button type="button" class="b" onClick="{{ tanya.ya }}">{{tanya.y}}</button><button type="button" class="b g" onClick="{{ tanya.batal }}">Batal</button></div></section></sc-if>
+
+<section class="vsn" data-sb="7" data-sk="adj" aria-labelledby="vsn-h"><h2 id="vsn-h">Versi</h2>
+<ul><sc-for list="{{versi}}" as="r" hint-placeholder-count="4"><li><button type="button" class="vsr" aria-pressed="{{ r.on }}" onClick="{{ r.pilih }}"><b>v{{r.no}}</b><span class="vsc {{r.cls}}">{{r.status}}</span><span class="vsu">{{r.ubah}}</span><span class="vso">{{r.oleh}}</span><span class="vsj">{{r.jalan}}</span></button></li></sc-for></ul></section>
+
+<div style="display:flex;flex-wrap:wrap;gap:0;border:1px solid #E4E4E8;background:#FFFFFF;margin-bottom:18px">
 <div class="kanb">
+<sc-if value="{{ beda }}" hint-placeholder-val="{{ false }}"><p class="bda"><b>{{bedaJ}}</b> {{beda}}</p></sc-if>
 <div class="kant" data-sb="5" data-sk="new"><p role="status">{{kabar}}</p><sc-if value="{{ bisaUrung }}" hint-placeholder-val="{{ false }}"><button class="b g" type="button" onClick="{{ urung }}">Urungkan</button></sc-if><button class="b g" type="button" onClick="{{ rapi }}" disabled="{{ takRapi }}">Rapikan</button></div>
 <div class="kans">
 <div class="kan" data-sb="6" data-sk="new" style="width:{{lebar}}px;height:{{tinggi}}px">
@@ -529,6 +571,10 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 <div class="land" style="background:#F3F3F5;border-left:4px solid var(--m-gagal,#BA1A2B);padding:12px 16px;font-size:16px;line-height:1.5">{{pick.rule}}</div>
 <div class="mono" style="font-size:13px;color:#6B6B73">Kontrak</div>
 <div class="mono" style="font-size:15px;font-weight:500">{{pick.contract}}</div>
+<sc-if value="{{ bisaUbah }}" hint-placeholder-val="{{ false }}"><div class="ubh"><sc-for list="{{pick.sambung}}" as="g" hint-placeholder-count="1"><label>{{g.l}}<select onChange="{{ g.ubah }}"><sc-for list="{{g.opsi}}" as="o" hint-placeholder-count="4"><option value="{{o.v}}" selected="{{ o.on }}">{{o.t}}</option></sc-for></select></label></sc-for>
+<label>Tambah langkah sesudahnya<select onChange="{{ pick.tambah }}"><sc-for list="{{pick.katalog}}" as="o" hint-placeholder-count="4"><option value="{{o.v}}" selected="{{ o.on }}">{{o.t}}</option></sc-for></select></label>
+<sc-if value="{{ pick.bisaHapus }}" hint-placeholder-val="{{ false }}"><button type="button" class="b g" onClick="{{ pick.hapus }}">Hapus langkah ini</button></sc-if></div></sc-if>
+<sc-if value="{{ kunci }}" hint-placeholder-val="{{ false }}"><p class="knc">{{kunci}}</p></sc-if>
 <div class="mono" style="font-size:13px;color:#6B6B73">Posisi</div>
 <div style="font-size:15px;line-height:1.45">{{pick.pos}}</div>
 <div class="gsr" role="group" aria-label="Geser langkah ini"><sc-for list="{{pick.arah}}" as="a" hint-placeholder-count="4"><button class="b g" type="button" aria-label="{{ a.n }}" title="{{ a.n }}" disabled="{{ a.off }}" onClick="{{ a.go }}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="{{a.d}}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></sc-for><sc-if value="{{ pick.taruh }}" hint-placeholder-val="{{ false }}"><button class="b g" type="button" onClick="{{ pick.lepas }}">Kembalikan ke otomatis</button></sc-if></div>
@@ -536,6 +582,16 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 <div style="font-size:16px;font-weight:600;line-height:1.45;color:{{vcolor}}">{{vlong}}</div>
 </aside>
 </div>
+<section data-sb="4" data-sk="new" class="spn" aria-labelledby="spn-h">
+<h2 id="spn-h">Tampil di spine</h2>
+<div class="f"><label for="spn-short">Kata di rel</label><input id="spn-short" class="{{sp.cls}}" type="text" value="{{sp.val}}" onInput="{{ sp.onInput }}" aria-describedby="spn-msg" aria-invalid="{{ sp.bad }}" autocomplete="off" maxlength="14"></div>
+<div class="f"><span class="k">Di rel</span><span class="prev" aria-hidden="true" style="background:{{warna}}"><svg width="20" height="20" viewBox="0 0 256 256" fill="currentColor"><path d="{{ikon}}"/></svg>{{sp.show}}</span></div>
+<div class="f"><span class="k">Buku</span><span class="v">{{buku}}</span></div>
+<div class="f"><span class="k">Peran yang melihatnya</span><span class="v">{{peran}}</span></div>
+<div class="f" style="flex:1 1 300px"><span class="k">Pemeriksaan</span><span id="spn-msg" class="msg" style="color:{{sp.color}}" aria-live="polite">{{sp.msg}}</span></div>
+<p class="rule">Berlaku untuk semua versi alur ini. Kata di rel wajib, paling banyak 10 karakter, unik di organisasi, dan tidak sama dengan item tetap spine. Naik versi tidak mengubahnya. Alur muncul di spine setelah dipublikasikan dan diberi ke peran, bukan saat drafnya dibuat. Peran yang punya lebih dari tujuh alur melihatnya di kelompok {{buku}}, kecuali ia menyematkannya.</p>
+</section>
+</sc-if>
 </main>
 </div>
 <footer style="max-width:1320px;margin:0 auto;padding:0 28px 40px"><div class="mono" style="font-size:13px;color:#6B6B73">[DATA CONTOH] arah desain, bukan fitur yang sudah ada. Di repositori, mesin proses masih ditunda sampai alur inti berjalan.</div></footer>
@@ -621,26 +677,34 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
   if (document.body) mulai(); else addEventListener('DOMContentLoaded', mulai);
 })();
 // Tata letak diagram (ADR-0179). Satu fungsi: langkah dan garis masuk, posisi keluar, jadi mesinnya bisa diganti.
-// Urutannya cara ELK: bagi ke lapisan, urutkan tiap lapisan, lalu beri koordinat. Langkah yang diletakkan orang tidak pernah dipindah.
+// Langkah yang diletakkan orang tidak pernah dipindah.
 const LB = 260, TB = 70, JX = 360, JY = 120, TEPI = 30;
+// Mesinnya elkjs dari steveruizok (EPL-2.0). Ia hanya dipanggil di sini, jadi bisa diganti tanpa menyentuh yang lain.
+let mesin;
+const elk = () => mesin || (mesin = new (window.ELK.default || window.ELK)());
+const susun = (ids, garis, u) => elk().layoutSync({
+  id: 'alur', layoutOptions: { 'elk.algorithm': 'layered', 'elk.direction': u.mendatar ? 'RIGHT' : 'DOWN', 'elk.layered.spacing.nodeNodeBetweenLayers': String(u.antara), 'elk.spacing.nodeNode': String(u.sela), 'elk.padding': `[top=${u.tepi[0]},left=${u.tepi[1]},bottom=${u.tepi[0]},right=${u.tepi[1]}]` },
+  children: ids.map((id) => ({ id, width: u.l, height: u.t, layoutOptions: { 'elk.portConstraints': 'FIXED_POS' }, ports: (u.mendatar ? [['m', 0, u.t / 2, 'WEST'], ['k', u.l, u.t / 2, 'EAST']] : [['m', u.l / 2, 0, 'NORTH'], ['k', u.l / 2, u.t, 'SOUTH']]).map(([p, x, y, sisi]) => ({ id: id + '.' + p, x, y, width: 0, height: 0, layoutOptions: { 'elk.port.side': sisi } })) })),
+  edges: garis.map(([a, b], n) => ({ id: 'g' + n, sources: [a + '.k'], targets: [b + '.m'] }))
+}).children;
+const BESAR = { l: LB, t: TB, antara: JY - TB, sela: JX - LB, tepi: [20, TEPI] }, KECIL = { l: 34, t: 18, antara: 18, sela: 16, tepi: [4, 4], mendatar: true };
+// Dua putaran: yang pertama memberi lapisan, yang kedua memberi ruang untuk garis yang melompati lapisan supaya jalur utama tetap lurus.
+const simpan = {};
+const otomatis = (langkah, sambungan, u) => {
+  const ids = langkah.map((n) => n.id), G = sambungan.map((e) => [e.from, e.to]), kunci = JSON.stringify([u.l, ids, G]), arah = u.mendatar ? 'x' : 'y';
+  if (simpan[kunci]) return simpan[kunci];
+  const l = Object.fromEntries(susun(ids, G, u).map((n) => [n.id, n[arah]])), tingkat = [...new Set(Object.values(l))].sort((a, b) => a - b), F = [];
+  G.forEach(([a, b], i) => { let dari = a; tingkat.filter((v) => v > l[a] && v < l[b]).forEach((v, k) => { F.push([dari, '~' + i + '.' + k]); dari = '~' + i + '.' + k; }); F.push([dari, b]); });
+  const urut = [], telusur = (n) => { if (urut.includes(n)) return; urut.push(n); F.filter((e) => e[0] === n).forEach((e) => telusur(e[1])); };
+  ids.filter((n) => !G.some((e) => e[1] === n)).forEach(telusur); ids.forEach(telusur);
+  return (simpan[kunci] = Object.fromEntries(susun(urut, F, u).filter((n) => n.id[0] !== '~').map((n) => [n.id, { x: Math.round(n.x), y: Math.round(n.y) }])));
+};
 const tata = (langkah, sambungan, taruh) => {
-  const lapis = {}, masuk = (id) => sambungan.filter((e) => e.to === id);
-  const dalam = (id, jejak) => lapis[id] ?? (lapis[id] = Math.max(0, ...masuk(id).filter((e) => !jejak.includes(e.from)).map((e) => dalam(e.from, [...jejak, id]) + 1)));
-  langkah.forEach((n) => dalam(n.id, [n.id]));
-  // Garis yang melompati lapisan mendapat tempat kosong di tiap lapisan yang dilewatinya.
-  const isi = [], induk = {};
-  const taruhDi = (l, id, dari) => { (isi[l] = isi[l] || []).includes(id) || isi[l].push(id); (induk[id] = induk[id] || []).push(dari); };
-  langkah.filter((n) => !masuk(n.id).length).forEach((n) => taruhDi(lapis[n.id], n.id, null));
-  sambungan.forEach((e, i) => { let dari = e.from; for (let l = lapis[e.from] + 1; l < lapis[e.to]; l++) { const k = '~' + i + '.' + l; taruhDi(l, k, dari); dari = k; } taruhDi(lapis[e.to], e.to, dari); });
-  const kol = {}, pos = {};
-  isi.forEach((baris) => {
-    const berat = (id) => { const v = induk[id].map((d) => kol[d]).filter((x) => x !== undefined); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; };
-    baris.map((id, i) => [id, berat(id), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).forEach(([id], i) => { kol[id] = i; });
-  });
+  const pos = {}, oto = otomatis(langkah, sambungan, BESAR);
   langkah.forEach((n) => { if (taruh[n.id]) pos[n.id] = taruh[n.id]; });
   langkah.forEach((n) => {
     if (pos[n.id]) return;
-    let x = TEPI + kol[n.id] * JX; const y = 20 + lapis[n.id] * JY;
+    let { x, y } = oto[n.id];
     while (Object.values(pos).some((q) => Math.abs(q.x - x) < LB + 20 && Math.abs(q.y - y) < TB + 20)) x += 40;
     pos[n.id] = { x, y };
   });
@@ -668,86 +732,181 @@ const jalur = (pos, sambungan) => {
     return { ...e, d: 'M' + t.map((q) => q.join(' ')).join('L'), lx: (l[0] + l[2]) / 2, ly: (l[1] + l[3]) / 2 };
   });
 };
+const IKON = {'o2c': 'M72,104a8,8,0,0,1,8-8h96a8,8,0,0,1,0,16H80A8,8,0,0,1,72,104Zm8,40h96a8,8,0,0,0,0-16H80a8,8,0,0,0,0,16ZM232,56V208a8,8,0,0,1-11.58,7.15L192,200.94l-28.42,14.21a8,8,0,0,1-7.16,0L128,200.94,99.58,215.15a8,8,0,0,1-7.16,0L64,200.94,35.58,215.15A8,8,0,0,1,24,208V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56Zm-16,0H40V195.06l20.42-10.22a8,8,0,0,1,7.16,0L96,199.06l28.42-14.22a8,8,0,0,1,7.16,0L160,199.06l28.42-14.22a8,8,0,0,1,7.16,0L216,195.06Z', 'p2p': 'M230.14,58.87A8,8,0,0,0,224,56H62.68L56.6,22.57A8,8,0,0,0,48.73,16H24a8,8,0,0,0,0,16h18L67.56,172.29a24,24,0,0,0,5.33,11.27,28,28,0,1,0,44.4,8.44h45.42A27.75,27.75,0,0,0,160,204a28,28,0,1,0,28-28H91.17a8,8,0,0,1-7.87-6.57L80.13,152h116a24,24,0,0,0,23.61-19.71l12.16-66.86A8,8,0,0,0,230.14,58.87ZM104,204a12,12,0,1,1-12-12A12,12,0,0,1,104,204Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,200,204Zm4-74.57A8,8,0,0,1,196.1,136H77.22L65.59,72H214.41Z', 'gl': 'M208,24H72A32,32,0,0,0,40,56V224a8,8,0,0,0,8,8H192a8,8,0,0,0,0-16H56a16,16,0,0,1,16-16H208a8,8,0,0,0,8-8V32A8,8,0,0,0,208,24Zm-8,160H72a31.82,31.82,0,0,0-16,4.29V56A16,16,0,0,1,72,40H200Z', 'baru': 'M245.66,74.34l-32-32a8,8,0,0,0-11.32,11.32L220.69,72H208c-49.33,0-61.05,28.12-71.38,52.92-9.38,22.51-16.92,40.59-49.48,42.84a40,40,0,1,0,.1,16c43.26-2.65,54.34-29.15,64.14-52.69C161.41,107,169.33,88,208,88h12.69l-18.35,18.34a8,8,0,0,0,11.32,11.32l32-32A8,8,0,0,0,245.66,74.34ZM48,200a24,24,0,1,1,24-24A24,24,0,0,1,48,200Z'};
+// Katalog langkah: yang boleh dipakai alur. Aturan bisnisnya tetap milik modulnya.
+const KAT = {
+  so: ['Perintah', 'cmd', 'Sales Order', 'Sales order dibuat dari penawaran yang sudah disetujui pelanggan.', 'SalesOrder.create'],
+  kredit: ['Kondisi', 'cond', 'Cek Kredit', 'Jika total order ditambah piutang melebihi batas kredit, ikuti cabang gagal.', 'Credit.check'],
+  tahan: ['Perintah', 'cmd', 'Tahan Order', 'Order ditahan sampai pelanggan membayar piutangnya.', 'SalesOrder.hold', 1],
+  review: ['Tugas manusia', 'human', 'Tinjauan manual', 'Analis kredit meninjau dalam satu hari kerja, lalu alur kembali ke persetujuan.', 'Task.review'],
+  appr: ['Persetujuan', 'appr', 'Persetujuan Manajer', 'Manajer menyetujui nilai dan diskon order.', 'SalesOrder.approve'],
+  direksi: ['Persetujuan', 'appr', 'Persetujuan Direksi', 'Hanya untuk order di atas Rp500 jt, sebelum stok dicadangkan.', 'SalesOrder.approveBoard'],
+  stok: ['Perintah', 'cmd', 'Cadangkan Stok', 'Cadangkan stok untuk baris yang tersedia di gudang asal.', 'Stock.reserve'],
+  faktur: ['Perintah', 'cmd', 'Terbitkan Faktur', 'Terbitkan faktur dari barang yang sudah dikirim, dengan harga dan pajak dari order.', 'Invoice.issue', 1],
+  po: ['Perintah', 'cmd', 'Pesanan Pembelian', 'Pesanan dibuat dari permintaan barang yang sudah disetujui.', 'PurchaseOrder.create'],
+  pappr: ['Persetujuan', 'appr', 'Persetujuan Pembelian', 'Kepala pembelian menyetujui pemasok, harga, dan jumlah.', 'PurchaseOrder.approve'],
+  dirkeu: ['Persetujuan', 'appr', 'Persetujuan Direktur', 'Hanya untuk pesanan di atas Rp100 jt.', 'PurchaseOrder.approveFinance'],
+  terima: ['Tugas manusia', 'human', 'Terima Barang', 'Gudang mencatat jumlah yang benar-benar datang.', 'PurchaseReceipt.record'],
+  cocok: ['Kondisi', 'cond', 'Cocokkan Tagihan', 'Bandingkan tagihan dengan pesanan dan penerimaan. Jika berbeda, ikuti cabang gagal.', 'SupplierBill.match'],
+  selisih: ['Tugas manusia', 'human', 'Tinjau Selisih', 'Staf AP menyelesaikan selisih dengan pemasok sebelum tagihan dibayar.', 'Task.review'],
+  bayar: ['Perintah', 'cmd', 'Bayar Pemasok', 'Bayar tagihan yang cocok pada tanggal jatuh temponya.', 'Payment.pay', 1],
+  jurnal: ['Perintah', 'cmd', 'Catat Jurnal', 'Jurnal dicatat dari dokumen periode ini.', 'Journal.post'],
+  rekon: ['Tugas manusia', 'human', 'Rekonsiliasi Bank', 'Mutasi bank dicocokkan dengan pembayaran yang tercatat.', 'BankStatement.reconcile'],
+  cek: ['Kondisi', 'cond', 'Cek Kelengkapan', 'Jika masih ada dokumen yang belum dicatat, ikuti cabang gagal.', 'Period.check'],
+  lengkapi: ['Tugas manusia', 'human', 'Lengkapi Dokumen', 'Akuntan mencatat dokumen yang tertinggal.', 'Task.complete'],
+  tutup: ['Persetujuan', 'appr', 'Tutup Periode', 'Direktur Keuangan menutup periode. Setelah itu jurnal periode ini tidak bisa ditambah.', 'Period.close'],
+  lapor: ['Perintah', 'cmd', 'Terbitkan Laporan', 'Laba rugi dan neraca periode ini dibuat.', 'Report.publish', 1]
+};
+const garisDari = (t) => t.split(' ').map((x) => { const [a, b, l] = x.split('>'); return { from: a, to: b, ...(l === 'gagal' ? { t: l, g: 1 } : l ? { t: l.replace(/_/g, ' ') } : {}) }; });
+const alurAwal = () => [
+  { id: 'o2c', nama: 'Order ke kas', rel: 'Order', buku: 'Penjualan', peran: 'Sales, Staf AR, Direktur Keuangan', warna: '#B7CFC4', ikon: IKON.o2c, satuan: 'order', versi: [
+    { no: 4, st: 'draf', oleh: 'Dewi L.', tgl: 'diubah 26 Nov 2026', ubah: 'Order yang gagal cek kredit ditinjau dulu, tidak langsung ditahan', g: garisDari('so>kredit kredit>appr>lolos kredit>review>gagal review>appr appr>stok appr>direksi>di_atas_Rp500_jt direksi>stok stok>faktur') },
+    { no: 3, st: 'jalan', oleh: 'Dewi L.', tgl: 'sejak 1 Jul 2026', jml: 418, ubah: 'Order di atas Rp500 jt butuh persetujuan Direksi', g: garisDari('so>kredit kredit>appr>lolos kredit>tahan>gagal appr>stok appr>direksi>di_atas_Rp500_jt direksi>stok stok>faktur') },
+    { no: 2, st: 'lama', oleh: 'Dewi L.', tgl: '2 Feb – 30 Jun 2026', jml: 3, ubah: 'Cek kredit sebelum persetujuan', g: garisDari('so>kredit kredit>appr>lolos kredit>tahan>gagal appr>stok stok>faktur') },
+    { no: 1, st: 'lama', oleh: 'Hendra T.', tgl: '5 Jan – 1 Feb 2026', jml: 0, ubah: 'Versi pertama', g: garisDari('so>appr appr>stok stok>faktur') }] },
+  { id: 'p2p', nama: 'Beli ke bayar', rel: 'Beli', buku: 'Pembelian', peran: 'Pembelian, Gudang, Staf AP, Direktur Keuangan', warna: '#D5C2D7', ikon: IKON.p2p, satuan: 'pesanan', versi: [
+    { no: 4, st: 'jalan', oleh: 'Rina W.', tgl: 'sejak 1 Sep 2026', jml: 96, ubah: 'Pesanan di atas Rp100 jt butuh Direktur Keuangan', g: garisDari('po>pappr pappr>terima pappr>dirkeu>di_atas_Rp100_jt dirkeu>terima terima>cocok cocok>bayar>lolos cocok>selisih>gagal selisih>bayar') },
+    { no: 3, st: 'lama', oleh: 'Rina W.', tgl: '4 Mei – 31 Agu 2026', jml: 2, ubah: 'Selisih tagihan ditinjau sebelum dibayar', g: garisDari('po>pappr pappr>terima terima>cocok cocok>bayar>lolos cocok>selisih>gagal selisih>bayar') },
+    { no: 2, st: 'lama', oleh: 'Rina W.', tgl: '2 Feb – 3 Mei 2026', jml: 0, ubah: 'Pesanan disetujui sebelum dikirim ke pemasok', g: garisDari('po>pappr pappr>terima terima>bayar') },
+    { no: 1, st: 'lama', oleh: 'Hendra T.', tgl: '5 Jan – 1 Feb 2026', jml: 0, ubah: 'Versi pertama', g: garisDari('po>terima terima>bayar') }] },
+  { id: 'gl', nama: 'Pembukuan', rel: 'Buku', buku: 'Keuangan', peran: 'Akuntan, Direktur Keuangan', warna: '#D9DADF', ikon: IKON.gl, satuan: 'periode', versi: [
+    { no: 2, st: 'jalan', oleh: 'Sari M.', tgl: 'sejak 1 Apr 2026', jml: 1, ubah: 'Kelengkapan dicek sebelum periode ditutup', g: garisDari('jurnal>rekon rekon>cek cek>tutup>lolos cek>lengkapi>gagal lengkapi>tutup tutup>lapor') },
+    { no: 1, st: 'lama', oleh: 'Sari M.', tgl: '5 Jan – 31 Mar 2026', jml: 0, ubah: 'Versi pertama', g: garisDari('jurnal>tutup tutup>lapor') }] }
+];
+const KATA = { draf: 'Draf', tunggu: 'Menunggu persetujuan', jalan: 'Berlaku', lama: 'Diganti' }, SAYA = 'Hendra T.', FIXED = ['CARI', 'ATUR', 'DATA', 'PANTAU', 'TINDAKAN'];
+const langkahDari = (v) => [...new Set([v.awal, ...v.g.flatMap((e) => [e.from, e.to])].filter(Boolean))].map((id) => { const [kind, t, title, rule, contract, akhir] = KAT[id]; return { id, kind, t, title, rule, contract, akhir }; });
+const awalDari = (v) => v.awal || v.g[0].from;
+// Semua yang membuat alur belum bisa diterbitkan, dalam kalimat yang bisa langsung dikerjakan.
+const periksa = (v) => {
+  const L = langkahDari(v), m = [], sampai = new Set(), jalan = (id) => { if (sampai.has(id)) return; sampai.add(id); v.g.filter((e) => e.from === id).forEach((e) => jalan(e.to)); };
+  jalan(awalDari(v));
+  if (L.length < 2) m.push('Tambahkan langkah sesudah ' + L[0].title + '.');
+  else L.forEach((n) => {
+    const k = v.g.filter((e) => e.from === n.id);
+    if (!sampai.has(n.id)) m.push(n.title + ' tidak tersambung dari awal alur.');
+    else if (!k.length && !n.akhir) m.push('Sambungkan ' + n.title + ' ke langkah berikutnya, karena alurnya berhenti di situ.');
+    else if (n.t === 'cond' && k.length < 2) m.push(n.title + ' butuh dua cabang, lolos dan gagal.');
+  });
+  return m;
+};
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { sel: 'appr', cfo: false, linked: true, short: 'Order', taruh: {}, lama: null, tarik: null };
+    const [a, no] = (typeof location === 'object' ? location.hash.slice(1) : '').split('-v'), alur = alurAwal(), x = alur.find((y) => y.id === a);
+    this.state = { hal: x ? 'alur' : a === 'baru' ? 'baru' : 'daftar', aid: x ? a : 'o2c', no: x ? (x.versi.find((v) => v.no === +no) || x.versi.find((v) => v.st === 'jalan')).no : 3, sel: '', alur, taruh: {}, lama: null, tarik: null, tanya: null, kata: '', br: { nama: '', rel: '', asal: '', awal: 'so', coba: false } };
+  }
+  pindah(hal, lain) {
+    this.setState({ hal, sel: '', lama: null, tanya: null, kata: '', ...lain });
+    setTimeout(() => { const j = document.getElementById('jdl'); if (j) j.focus({ preventScroll: true }); scrollTo(0, 0); }, 30);
   }
   // Satu tempat untuk mengubah posisi, dari mouse, tombol panah, maupun tombol geser.
-  letak(id, x, y) { this.setState((s) => ({ taruh: { ...s.taruh, [id]: { x: Math.max(20, Math.round(x / 10) * 10), y: Math.max(10, Math.round(y / 10) * 10) } }, lama: null })); }
+  letak(id, x, y) { this.setState((s) => { const k = s.aid + s.no; return { taruh: { ...s.taruh, [k]: { ...s.taruh[k], [id]: { x: Math.max(20, Math.round(x / 10) * 10), y: Math.max(10, Math.round(y / 10) * 10) } } }, lama: null }; }); }
+  // Hanya draf yang bisa diubah. Yang mengubah tercatat, karena ia tidak boleh menyetujui drafnya sendiri.
+  ubahDraf(f, sel) { this.setState((s) => ({ kata: '', tanya: null, ...(sel ? { sel } : {}), alur: s.alur.map((a) => a.id !== s.aid ? a : { ...a, versi: a.versi.map((v) => v.no !== s.no || v.st !== 'draf' ? v : { ...v, ...f(v), oleh: v.oleh.includes(SAYA) ? v.oleh : v.oleh + ' dan ' + SAYA, tgl: 'diubah hari ini' }) }) })); }
+  cekRel(kata, id) {
+    const sv = (kata || '').trim(), n = Array.from(sv).length, up = sv.toUpperCase(), lain = this.state.alur.find((a) => a.id !== id && a.rel.toUpperCase() === up);
+    if (!n) return 'Kata di rel wajib. Tanpa itu alur tidak bisa diterbitkan.';
+    if (n < 2 || n > 10) return 'Harus 2 sampai 10 karakter, supaya muat di rel 88 px. Sekarang ' + n + '.';
+    if (lain) return sv + ' sudah dipakai alur ' + lain.nama + '. Pilih nama lain.';
+    return FIXED.includes(up) ? sv + ' sama dengan item tetap spine. Pilih nama lain.' : '';
+  }
+  daftar() {
+    return this.state.alur.map((a) => {
+      const jalan = a.versi.find((v) => v.st === 'jalan'), draf = a.versi.find((v) => v.st === 'draf' || v.st === 'tunggu'), v = jalan || draf, L = langkahDari(v), pos = otomatis(L, v.g, KECIL), q = Object.values(pos);
+      const jml = a.versi.reduce((n, x) => n + (x.jml || 0), 0);
+      return {
+        nama: a.nama, buku: a.buku, warna: a.warna, ikon: a.ikon, cls: v.st, status: 'v' + v.no + ' ' + KATA[v.st].toLowerCase(), ringkas: jalan ? jalan.tgl : v.tgl,
+        jalan: L.length + ' langkah' + (jalan ? ', ' + jml + ' ' + a.satuan + ' sedang berjalan' : ', belum dipakai'),
+        kotak: ((l) => (l < 280 ? (l - 280) / 2 : 0) + ' 0 ' + Math.max(l, 280))(Math.max(...q.map((p) => p.x)) + 38) + ' ' + (Math.max(...q.map((p) => p.y)) + 22),
+        langkah: q, garis: v.g.map((e) => { const s = pos[e.from], t = pos[e.to], x1 = s.x + 34, y1 = s.y + 9, y2 = t.y + 9, m = y1 <= y2 ? x1 + 9 : t.x - 9; return { c: e.g ? 'var(--m-gagal,#BA1A2B)' : '#5F5F67', d: `M${x1} ${y1}H${m}V${y2}H${t.x}` }; }),
+        buka: () => this.pindah('alur', { aid: a.id, no: v.no }),
+        draf: jalan && draf ? (draf.st === 'draf' ? 'Buka draf v' + draf.no : 'Buka v' + draf.no + ', menunggu persetujuan') : '', bukaDraf: () => this.pindah('alur', { aid: a.id, no: draf.no })
+      };
+    });
+  }
+  formBaru() {
+    const { br, alur } = this.state, isi = (x) => this.setState((s) => ({ br: { ...s.br, ...x } })), nama = br.nama.trim();
+    const nMsg = !nama ? 'Nama alur wajib diisi.' : alur.some((a) => a.nama.toLowerCase() === nama.toLowerCase()) ? 'Sudah ada alur bernama ' + nama + '.' : '', rMsg = this.cekRel(br.rel, ''), nB = nMsg && (br.coba || nama), rB = rMsg && (br.coba || br.rel.trim());
+    const acuan = alur.filter((a) => a.versi.some((v) => v.st === 'jalan')).map((a) => [a, a.versi.find((v) => v.st === 'jalan')]);
+    return {
+      nama: br.nama, rel: br.rel, kosong: !br.asal, isiNama: (e) => isi({ nama: e.target.value }), isiRel: (e) => isi({ rel: e.target.value }), isiAwal: (e) => isi({ awal: e.target.value }),
+      nBad: nB ? 'true' : 'false', nCls: nB ? 'bad' : '', nMsg: nB ? nMsg : 'Contoh: Retur pelanggan', rBad: rB ? 'true' : 'false', rCls: rB ? 'bad' : '', rMsg: rB ? rMsg : 'Kata pendek di menu kiri, paling banyak 10 karakter.',
+      asal: [{ t: 'Kosong', k: 'Pilih langkah pertamanya, lalu tambahkan sisanya.', on: !br.asal, pilih: () => isi({ asal: '' }) }, ...acuan.map(([a, v]) => ({ t: 'Salin ' + a.nama + ' v' + v.no, k: langkahDari(v).length + ' langkah. Alur aslinya tidak berubah.', on: br.asal === a.id, pilih: () => isi({ asal: a.id }) }))],
+      awal: ['so', 'po', 'jurnal'].map((v) => ({ v, t: KAT[v][2], on: br.awal === v })),
+      kirim: (e) => {
+        e.preventDefault();
+        if (nMsg || rMsg) { isi({ coba: true }); setTimeout(() => document.getElementById(nMsg ? 'br-n' : 'br-r').focus(), 30); return; }
+        const dari = acuan.find(([a]) => a.id === br.asal), awal = dari ? awalDari(dari[1]) : br.awal, id = 'baru' + alur.length;
+        const a = { id, nama, rel: br.rel.trim(), buku: dari ? dari[0].buku : { so: 'Penjualan', po: 'Pembelian', jurnal: 'Keuangan' }[awal], peran: 'Belum diberikan ke peran mana pun', warna: '#B5D2D8', ikon: IKON.baru, satuan: dari ? dari[0].satuan : { so: 'order', po: 'pesanan', jurnal: 'periode' }[awal], versi: [{ no: 1, st: 'draf', oleh: SAYA, tgl: 'dibuat hari ini', ubah: dari ? 'Disalin dari ' + dari[0].nama + ' v' + dari[1].no : 'Versi pertama', awal, g: dari ? dari[1].g : [] }] };
+        this.pindah('alur', { alur: [...alur, a], aid: id, no: 1, br: { nama: '', rel: '', asal: '', awal: 'so', coba: false } });
+      }
+    };
+  }
   renderVals() {
-    const { sel, cfo, linked, short, taruh, lama, tarik } = this.state;
-    const TAKEN = { 'BELI': 'Beli ke bayar', 'BUKU': 'Pembukuan', 'PRODUKSI': 'Produksi', 'KLAIM': 'Klaim garansi' };
-    const FIXED = ['CARI', 'ATUR'];
-    const sv = (short || '').trim();
-    const len = Array.from(sv).length;
-    const up = sv.toUpperCase();
-    let spOk = false; let spMsg;
-    if (!len) spMsg = 'Kata di rel wajib. Tanpa itu alur tidak bisa dipublikasikan.';
-    else if (len < 2 || len > 10) spMsg = 'Harus 2 sampai 10 karakter, supaya muat di rel 88 px. Sekarang ' + len + '.';
-    else if (TAKEN[up]) spMsg = sv + ' sudah dipakai alur ' + TAKEN[up] + '. Pilih nama lain.';
-    else if (FIXED.indexOf(up) >= 0) spMsg = sv + ' sama dengan item tetap spine. Pilih nama lain.';
-    else { spOk = true; spMsg = 'Bisa dipakai: unik di organisasi ini dan muat di rel.'; }
+    const { hal, aid, no, alur, lama, tarik, tanya, kata } = this.state, S = (x) => this.setState(x);
+    const A = alur.find((a) => a.id === aid) || alur[0], V = A.versi.find((v) => v.no === no) || A.versi[0], kunciPos = A.id + V.no, taruh = this.state.taruh[kunciPos] || {};
+    const spMsg0 = this.cekRel(A.rel, A.id), spOk = !spMsg0, G = 'var(--m-gagal,#BA1A2B)';
     const col = { cmd: '#5F5F67', cond: 'var(--m-stok,#3A6594)', appr: '#3E574F', human: 'var(--m-lain,#287684)' };
-    const all = [
-      { id: 'so', kind: 'Perintah', t: 'cmd', title: 'Sales Order', rule: 'Sales order dibuat dari penawaran yang sudah disetujui pelanggan.', contract: 'SalesOrder.create' },
-      { id: 'kredit', kind: 'Kondisi', t: 'cond', title: 'Cek Kredit', rule: 'Jika total order ditambah piutang melebihi batas kredit, ikuti cabang gagal.', contract: 'Credit.check' },
-      { id: 'review', kind: 'Tugas manusia', t: 'human', title: 'Tinjauan manual', rule: 'Analis kredit meninjau dalam satu hari kerja, lalu alur kembali ke persetujuan.', contract: 'Task.review' },
-      { id: 'appr', kind: 'Persetujuan', t: 'appr', title: 'Persetujuan Manajer', rule: 'Jika nilai order di atas Rp500 jt, tambahkan persetujuan CFO.', contract: 'SalesOrder.approve' },
-      { id: 'stok', kind: 'Perintah', t: 'cmd', title: 'Cadangkan Stok', rule: 'Cadangkan stok untuk baris yang tersedia di gudang asal.', contract: 'Stock.reserve' },
-      { id: 'faktur', kind: 'Perintah', t: 'cmd', title: 'Terbitkan Faktur', rule: 'Terbitkan faktur dari barang yang sudah dikirim, dengan harga dan pajak dari order.', contract: 'Invoice.issue' }
-    ];
-    if (cfo) all.push({ id: 'cfo', kind: 'Persetujuan', t: 'appr', title: 'Persetujuan CFO', rule: 'Persetujuan CFO untuk order di atas Rp500 jt, sebelum stok dicadangkan.', contract: 'SalesOrder.approveCfo' });
-    const G = 'var(--m-gagal,#BA1A2B)';
-    const sambungan = [{ from: 'so', to: 'kredit' }, { from: 'kredit', to: 'appr', t: 'lolos' }, { from: 'kredit', to: 'review', t: 'gagal', g: 1 },
-      ...(linked ? [{ from: 'review', to: 'appr' }] : []), { from: 'appr', to: 'stok' },
-      ...(cfo ? [{ from: 'appr', to: 'cfo', t: 'di atas Rp500 jt' }, { from: 'cfo', to: 'stok' }] : []), { from: 'stok', to: 'faktur' }];
-    const pos = tata(all, sambungan, taruh), garis = jalur(pos, sambungan);
-    const tepi = Object.values(pos), jml = all.filter((n) => taruh[n.id]).length;
+    const all = langkahDari(V), awal = awalDari(V), sel = all.some((n) => n.id === this.state.sel) ? this.state.sel : all[0].id, bisaUbah = V.st === 'draf';
+    const sebelum = A.versi.find((v) => v.no < V.no), dulu = sebelum ? langkahDari(sebelum) : [], baruAda = sebelum ? all.filter((n) => !dulu.some((d) => d.id === n.id)) : [], hilang = dulu.filter((d) => !all.some((n) => n.id === d.id));
+    const pos = tata(all, V.g, taruh), garis = jalur(pos, V.g), tepi = Object.values(pos), jml = all.filter((n) => taruh[n.id]).length;
     const geser = (id, dx, dy) => this.letak(id, pos[id].x + dx, pos[id].y + dy);
     const nodes = all.map((n) => ({
-      ...n, ...pos[n.id], color: col[n.t], sel: sel === n.id, cls: (sel === n.id ? 'sel' : '') + (tarik === n.id ? ' tarik' : ''), tanda: taruh[n.id] ? ' · digeser' : '',
-      pick: () => this.setState({ sel: n.id }),
+      ...n, ...pos[n.id], color: col[n.t], sel: sel === n.id, cls: (sel === n.id ? 'sel' : '') + (tarik === n.id ? ' tarik' : ''), tanda: (baruAda.includes(n) ? ' · baru' : '') + (taruh[n.id] ? ' · digeser' : ''),
+      pick: () => S({ sel: n.id }),
       tarik: (e) => {
         // Jari dipakai untuk menggulir. Di layar sentuh, langkah digeser lewat tombol di panel kanan.
         if (e.button || e.pointerType === 'touch') return;
         const x0 = e.clientX, y0 = e.clientY, p0 = pos[n.id]; let mulai = false;
-        const gerak = (v) => { if (!mulai && Math.hypot(v.clientX - x0, v.clientY - y0) < 5) return; if (!mulai) { mulai = true; this.setState({ sel: n.id, tarik: n.id }); } this.letak(n.id, p0.x + v.clientX - x0, p0.y + v.clientY - y0); };
-        const lepas = () => { removeEventListener('pointermove', gerak); removeEventListener('pointerup', lepas); removeEventListener('pointercancel', lepas); if (mulai) this.setState({ tarik: null }); };
+        const gerak = (v) => { if (!mulai && Math.hypot(v.clientX - x0, v.clientY - y0) < 5) return; if (!mulai) { mulai = true; S({ sel: n.id, tarik: n.id }); } this.letak(n.id, p0.x + v.clientX - x0, p0.y + v.clientY - y0); };
+        const lepas = () => { removeEventListener('pointermove', gerak); removeEventListener('pointerup', lepas); removeEventListener('pointercancel', lepas); if (mulai) S({ tarik: null }); };
         addEventListener('pointermove', gerak); addEventListener('pointerup', lepas); addEventListener('pointercancel', lepas);
       },
-      panah: (e) => { const g = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[e.key]; if (!g) return; e.preventDefault(); this.setState({ sel: n.id }); geser(n.id, ...g); }
+      panah: (e) => { const g = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[e.key]; if (!g) return; e.preventDefault(); S({ sel: n.id }); geser(n.id, ...g); }
     }));
-    const cur = all.find((n) => n.id === sel) || all[3];
-    const ok = linked && spOk;
+    const cur = all.find((n) => n.id === sel), keluar = V.g.filter((e) => e.from === sel), salah = periksa(V), ok = !salah.length && spOk;
+    const draf = A.versi.find((v) => v.st === 'draf' || v.st === 'tunggu'), kini = A.versi.find((v) => v.st === 'jalan'), sendiri = V.oleh.includes(SAYA);
+    const setTaruh = (t, l) => this.setState((s) => ({ taruh: { ...s.taruh, [kunciPos]: t }, lama: l }));
+    const ganti = (f) => ({ alur: alur.map((a) => a.id !== A.id ? a : { ...a, versi: f(a.versi) }) });
+    const terbit = () => S({ ...ganti((x) => x.map((v) => v.no === V.no ? { ...v, st: 'jalan', tgl: 'sejak 29 Nov 2026', jml: 0 } : v.st === 'jalan' ? { ...v, st: 'lama', tgl: v.tgl.replace('sejak ', '') + ' – hari ini' } : v)), tanya: null, kata: 'v' + V.no + ' berlaku mulai sekarang.' });
+    const buatDraf = () => { const n = Math.max(...A.versi.map((v) => v.no)) + 1; this.pindah('alur', { ...ganti((x) => [{ no: n, st: 'draf', oleh: SAYA, tgl: 'dibuat hari ini', ubah: 'Disalin dari v' + V.no, awal, g: V.g }, ...x]), taruh: { ...this.state.taruh, [A.id + n]: taruh }, no: n }); };
+    const tanyaTerbit = () => { S({ tanya: 'terbit', kata: '' }); setTimeout(() => { const h = document.getElementById('tny-h'); if (h) h.focus(); }, 30); };
+    const aksi = tanya ? [] : V.st === 'draf' ? [sendiri ? { t: 'Ajukan persetujuan', off: !ok, k: () => S({ ...ganti((x) => x.map((v) => v.no === V.no ? { ...v, st: 'tunggu', tgl: 'diajukan hari ini' } : v)), kata: 'Diajukan ke Sari M.' }) } : { t: 'Setujui dan terbitkan v' + V.no, off: !ok, k: tanyaTerbit }]
+      : V.st === 'tunggu' ? [{ t: 'Tarik kembali', cls: 'g', k: () => S({ ...ganti((x) => x.map((v) => v.no === V.no ? { ...v, st: 'draf', tgl: 'ditarik hari ini' } : v)), kata: 'v' + V.no + ' kembali menjadi draf.' }) }]
+        : draf ? [{ t: draf.st === 'draf' ? 'Buka draf v' + draf.no : 'Buka v' + draf.no + ', menunggu persetujuan', cls: 'g', k: () => this.pindah('alur', { no: draf.no }) }] : [{ t: 'Buat draf dari v' + V.no, k: buatDraf }];
+    const ket = tanya ? '' : kata || (V.st === 'draf' ? (!ok ? (salah[0] || 'Perbaiki dulu kata di rel.') : sendiri ? 'Anda ikut mengubah draf ini, jadi Sari M. yang menyetujuinya.' : '') : V.st === 'tunggu' ? 'Tidak bisa diubah selama menunggu Sari M.' : draf ? 'Satu alur hanya punya satu draf dalam satu waktu.' : '');
+    const sambungKe = (e, i, ke) => this.ubahDraf((v) => { const g = v.g.filter((x) => x !== e), k = v.g.indexOf(e); if (!ke) return { g }; const b = { ...(e || { from: sel }), to: ke }; if (k < 0) g.push(b); else g.splice(k, 0, b); return { awal: awalDari(v), g }; });
+    const tempat = cur.t === 'cond' ? ['lolos', 'gagal'].map((t) => keluar.find((e) => e.t === t) || { from: sel, t, ...(t === 'gagal' ? { g: 1 } : {}), kosong: 1 }) : keluar.length ? keluar : cur.akhir ? [] : [{ from: sel, kosong: 1 }];
+    const dipakai = (id) => all.some((n) => n.id === id);
     return {
-      k7: { on: !!this.state.k7load, sk: this.state.k7load ? 'loading' : 'shown', views: [['Normal', false], ['Memuat', true]].map(([l, v]) => ({ label: l, on: !!this.state.k7load === v ? 'true' : 'false', cls: !!this.state.k7load === v ? 'on' : '', pick: () => this.setState({ k7load: v }) })) },
-      nodes, cfo, linked,
-      lebar: Math.max(0, ...tepi.map((q) => q.x + LB + 50)), tinggi: Math.max(...tepi.map((q) => q.y + TB + 30)),
+      k7: { on: !!this.state.k7load, sk: this.state.k7load ? 'loading' : 'shown', views: [['Normal', false], ['Memuat', true]].map(([l, v]) => ({ label: l, on: !!this.state.k7load === v ? 'true' : 'false', cls: !!this.state.k7load === v ? 'on' : '', pick: () => S({ k7load: v }) })) },
+      diDaftar: hal === 'daftar', diBaru: hal === 'baru', diAlur: hal === 'alur', keDaftar: () => this.pindah('daftar'), keBaru: () => this.pindah('baru'),
+      palet: hal === 'daftar' ? 'Atur alur' : hal === 'baru' ? 'Atur alur · Tambah alur' : 'Atur alur · ' + A.nama + ' · v' + V.no,
+      kartu: hal === 'daftar' ? this.daftar() : [], baru: hal === 'baru' ? this.formBaru() : { asal: [], awal: [] },
+      nama: A.nama, buku: A.buku, warna: A.warna, ikon: A.ikon, peran: A.peran, aksi, aksiKet: ket, bisaUbah, adaChip: hal === 'alur' && V.st === 'draf',
+      kunci: bisaUbah ? '' : V.st === 'tunggu' ? 'Langkah dan aturan terkunci sampai versi ini diputuskan.' : 'Versi yang sudah terbit tidak bisa diubah. Perubahan dibuat di draf baru.',
+      v: { cls: V.st, status: 'v' + V.no + ' ' + KATA[V.st].toLowerCase(), kalimat: V.ubah + '.' },
+      versi: A.versi.map((v) => ({ no: v.no, cls: v.st, status: KATA[v.st], ubah: v.ubah, oleh: v.oleh + ', ' + v.tgl, jalan: v.st === 'draf' || v.st === 'tunggu' ? 'Belum dipakai' : v.jml ? v.jml + ' ' + A.satuan : 'Tidak ada', on: v.no === V.no ? 'true' : 'false', pilih: () => S({ no: v.no, sel: '', lama: null, tanya: null, kata: '' }) })),
+      tanya: tanya ? { t: 'Terbitkan v' + V.no + ' ' + A.nama + '?', y: 'Terbitkan v' + V.no, k: (kini ? 'Setiap ' + A.satuan + ' baru memakai v' + V.no + '. ' + kini.jml + ' ' + A.satuan + ' yang sedang berjalan tetap memakai v' + kini.no + ' sampai selesai. ' : '') + 'Setelah terbit, versi ini tidak bisa diubah lagi.', ya: terbit, batal: () => S({ tanya: null }) } : null,
+      bedaJ: sebelum ? 'Beda dari v' + sebelum.no + ':' : '', beda: sebelum ? [baruAda.length && 'ditambah ' + baruAda.map((n) => n.title).join(', '), hilang.length && 'dihapus ' + hilang.map((n) => n.title).join(', ')].filter(Boolean).join('; ') || 'langkahnya sama.' : '',
+      nodes, lebar: Math.max(0, ...tepi.map((q) => q.x + LB + 50)), tinggi: Math.max(...tepi.map((q) => q.y + TB + 30)),
       garis: garis.map((g) => ({ d: g.d, c: g.g ? G : '#1C1C1E', p: g.g ? '6 5' : 'none', m: g.g ? 'url(#ar)' : 'url(#ah)' })),
       label: garis.filter((g) => g.t).map((g) => ({ t: g.t, x: g.lx, y: g.ly, c: g.g ? G : '#4A4A52' })),
       kabar: lama ? 'Diagram dirapikan. Semua langkah kembali ke posisi otomatis.' : jml ? jml + ' langkah Anda geser sendiri. Langkah lain diatur otomatis.' : 'Semua langkah diatur otomatis.',
-      takRapi: !jml, bisaUrung: !!lama,
-      rapi: () => this.setState({ taruh: {}, lama: taruh }), urung: () => this.setState({ taruh: lama, lama: null }),
+      takRapi: !jml, bisaUrung: !!lama, rapi: () => setTaruh({}, taruh), urung: () => setTaruh(lama, null),
       pick: {
-        title: cur.title, rule: cur.rule, contract: cur.contract, taruh: !!taruh[cur.id],
-        pos: taruh[cur.id] ? 'Anda geser sendiri. Tata letak otomatis tidak akan memindahkannya.' : 'Diatur otomatis.',
-        lepas: () => { const t = { ...taruh }; delete t[cur.id]; this.setState({ taruh: t, lama: null }); },
-        arah: [['Geser ke kiri', -20, 0, 'M13 8H3M7 4L3 8l4 4'], ['Geser ke atas', 0, -20, 'M8 13V3M4 7l4-4 4 4'], ['Geser ke bawah', 0, 20, 'M8 3v10M4 9l4 4 4-4'], ['Geser ke kanan', 20, 0, 'M3 8h10M9 4l4 4-4 4']].map(([n, dx, dy, d]) => ({ n, d, off: (dx < 0 && pos[cur.id].x <= 20) || (dy < 0 && pos[cur.id].y <= 10), go: () => geser(cur.id, dx, dy) }))
+        title: cur.title, rule: cur.rule, contract: cur.contract, taruh: !!taruh[sel],
+        pos: taruh[sel] ? 'Anda geser sendiri. Tata letak otomatis tidak akan memindahkannya.' : 'Diatur otomatis.',
+        lepas: () => { const t = { ...taruh }; delete t[sel]; setTaruh(t, null); },
+        sambung: tempat.map((e, i) => ({ l: e.t ? 'Kalau ' + e.t + ', lanjut ke' : 'Lanjut ke', ubah: (x) => sambungKe(e.kosong ? { ...e, kosong: undefined } : e, i, x.target.value), opsi: [{ v: '', t: 'Belum disambungkan', on: !!e.kosong }, ...all.filter((n) => n.id !== sel && n.id !== awal).map((n) => ({ v: n.id, t: n.title, on: e.to === n.id }))] })),
+        katalog: [{ v: '', t: 'Pilih dari katalog', on: true }, ...Object.keys(KAT).filter((id) => !dipakai(id) && !['so', 'po', 'jurnal'].includes(id)).map((id) => ({ v: id, t: KAT[id][2] + ' (' + KAT[id][0].toLowerCase() + ')', on: false }))],
+        tambah: (x) => { const id = x.target.value; if (!id) return; x.target.value = ''; this.ubahDraf((v) => { const e = v.g.find((y) => y.from === sel), sisip = { from: id, to: e && e.to, ...(KAT[id][1] === 'cond' ? { t: 'lolos' } : {}) }, baru = { ...(e || { from: sel, ...(cur.t === 'cond' ? { t: 'lolos' } : {}) }), to: id }; const g = e ? v.g.map((y) => y === e ? baru : y) : [...v.g, baru]; if (e && !KAT[id][5]) g.splice(g.indexOf(baru) + 1, 0, sisip); return { awal: awalDari(v), g }; }, id); },
+        bisaHapus: sel !== awal,
+        hapus: () => { const ke = keluar[0] && keluar[0].to; this.ubahDraf((v) => { const g = []; v.g.filter((e) => e.from !== sel).map((e) => e.to === sel ? { ...e, to: ke } : e).forEach((e) => { if (e.to && e.to !== e.from && !g.some((y) => y.from === e.from && y.to === e.to)) g.push(e); }); const a = awalDari(v), s = new Set(), t = (id) => { if (s.has(id)) return; s.add(id); g.filter((e) => e.from === id).forEach((e) => t(e.to)); }; t(a); return { awal: a, g: g.filter((e) => s.has(e.from)) }; }, awal); },
+        arah: [['Geser ke kiri', -20, 0, 'M13 8H3M7 4L3 8l4 4'], ['Geser ke atas', 0, -20, 'M8 13V3M4 7l4-4 4 4'], ['Geser ke bawah', 0, 20, 'M8 3v10M4 9l4 4 4-4'], ['Geser ke kanan', 20, 0, 'M3 8h10M9 4l4 4-4 4']].map(([n, dx, dy, d]) => ({ n, d, off: (dx < 0 && pos[sel].x <= 20) || (dy < 0 && pos[sel].y <= 10), go: () => geser(sel, dx, dy) }))
       },
-      vcls: ok ? 'ok3' : '', vshort: ok ? 'Validasi lolos' : 'Validasi gagal',
-      vlong: ok ? 'Lolos: semua cabang berakhir di status final, dan nama pendek sah.' : !linked ? 'Alur belum bisa dipublikasikan. Sambungkan Tinjauan manual ke langkah berikutnya, karena cabangnya berhenti di situ.' : 'Alur belum bisa dipublikasikan. Perbaiki dulu nama pendeknya di spine.',
-      sp: {
-        val: short, show: spOk ? sv : '?', bad: spOk ? 'false' : 'true', cls: spOk ? '' : 'bad', msg: spMsg, color: spOk ? '#4A4A52' : 'var(--m-gagal,#BA1A2B)',
-        onInput: (e) => this.setState({ short: e.target.value }),
-        tries: ['Order', 'Jual', 'Beli', 'Order ke kas'].map((v) => ({ label: v, pick: () => this.setState({ short: v }) }))
-      },
-      vcolor: ok ? '#4A4A52' : 'var(--m-gagal,#BA1A2B)',
-      vbg: ok ? '#4A4A52' : 'var(--m-gagal,#BA1A2B)',
-      cfoLabel: cfo ? 'Hapus persetujuan CFO' : 'Tambahkan persetujuan CFO',
-      cutLabel: linked ? 'Putuskan Tinjauan manual dari Persetujuan' : 'Sambungkan kembali Tinjauan manual',
-      toggleCfo: () => this.setState({ cfo: !cfo, sel: !cfo ? 'cfo' : 'appr' }),
-      toggleCut: () => this.setState({ linked: !linked, sel: 'review' })
+      vcls: ok ? 'ok3' : '', vshort: ok ? 'Validasi lolos' : 'Validasi gagal', vlong: salah.length ? salah.join(' ') : !spOk ? 'Perbaiki dulu kata di rel.' : 'Lolos: semua cabang sampai ke akhir.', vcolor: ok ? '#4A4A52' : G, vbg: ok ? '#4A4A52' : G,
+      sp: { val: A.rel, show: spOk ? A.rel.trim() : '?', bad: spOk ? 'false' : 'true', cls: spOk ? '' : 'bad', msg: spMsg0 || 'Bisa dipakai: unik di organisasi ini dan muat di rel.', color: spOk ? '#4A4A52' : G, onInput: (e) => S({ alur: alur.map((a) => a.id === A.id ? { ...a, rel: e.target.value } : a) }) }
     };
   }
 }
@@ -756,10 +915,12 @@ class Component extends DCLogic {
   const P = Component.prototype, asli = P.renderVals, KATA = { ok: 'Ada', adj: 'Sesuaikan', new: 'Baru' };
   const ISI = [["adj", "Aturan dan kontrak tiap langkah: ada di katalog, belum di draf alur", "/process/catalog"],
     ["adj", "Pemeriksaan: rujukan langkah diperiksa, nama dan cabang alur belum", "/process/definitions/validate"],
-    ["new", "Simpan draf, terbitkan, dan versi alur", "menunggu mesin proses"],
+    ["new", "Menyimpan draf, mengajukan, menyetujui, dan menarik kembali", "catatan terbitan sudah ada tanpa rute dan tanpa isi alur (process.releases)"],
     ["new", "Kata di rel dan peran yang melihat alur", "menunggu mesin proses"],
     ["new", "Posisi langkah, disimpan terpisah untuk tiap versi", "ADR-0179, menunggu mesin proses"],
-    ["new", "Pengenal dan nama tiap garis (lolos, gagal)", "ProcessDefinitionEdge baru punya from dan to"]];
+    ["new", "Pengenal dan nama tiap garis (lolos, gagal)", "ProcessDefinitionEdge baru punya from dan to"],
+    ["adj", "Versi: nomor, penyetuju, dan alasan ada. Isi, ringkasan perubahan, dan jumlah yang berjalan belum", "process.releases, menunggu mesin proses"],
+    ["new", "Daftar alur dan alur baru, kosong atau disalin", "menunggu mesin proses"]];
   // Label digambar di lapisan sendiri, supaya tidak menggeser atau terpotong isi layar.
   const label = (on) => {
     document.documentElement.classList.toggle('sb7on', on);

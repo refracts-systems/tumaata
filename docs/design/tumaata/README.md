@@ -34,8 +34,9 @@ The primary visual reference for the web application
   - S7, the role homes that set the look: `S7-W8-beranda-normal` (normal day),
     `S7-W11-beranda-ramai` (busy day), `S7-W12-aplikasi-flow` (flow apps), and
     `S7-W13-perlu-tindakan` (from a task to its document, with the rules in `DS-pop-up`);
-  - E, the work screens: `E2-dokumen`, `E3-pantau-alur` (flow board), `E4-atur-alur` (flow
-    editor, which arranges its steps by itself and never moves one that a person placed, ADR-0179), `E5-cari` (search), `E6-rekap-hari-ini` (day recap), `E7-entri-padat` (dense entry),
+  - E, the work screens: `E2-dokumen`, `E3-pantau-alur` (flow board), `E4-atur-alur` (the
+    flows as cards, a new flow, and the editor of one flow with its versions; its steps are arranged with `elkjs`, and one that
+    a person placed never moves, ADR-0179 and ADR-0294), `E5-cari` (search), `E6-rekap-hari-ini` (day recap), `E7-entri-padat` (dense entry),
     `E8-grid-data` (data grid), `E9-keadaan-tab` (tab states: unsaved, failed save, more tabs
     than fit, the thirteenth tab, lost access), `E10-tindakan-massal` (bulk actions: a preview
     and a result per row, run in the background), `E11-pengaturan` (settings, whose list
@@ -100,6 +101,7 @@ The primary visual reference for the web application
   `DS-skala-tipe-sebelum`.
   So are the two experiments of 31 December 2026: `EX-Pengaturan-0` to `EX-Pengaturan-4` (the menu of settings; 2b was
   chosen, ADR-0283) and `EX-Data-0` to `EX-Data-3` (where data stands in the spine; 2 was chosen, ADR-0284).
+
 - The boards on pages 0 to 2 are drawn on the frame of ADR-0177, except A6, the partner portal, which
   keeps its own form.
 - The boards are set in Rubik and Golos Text since 28 December 2026
@@ -115,6 +117,8 @@ The primary visual reference for the web application
   RSituasi, RGrup, RLot, RHelpdesk). Older ADRs and proposals use those names.
 - The screens are in the canvas format and need the canvas runtime (`support.js`), so read them for
   markup and values. Each has a "Keadaan" control for reviewers that switches a loading state.
+- E4 also loads `elk-tumaata.js`, which is not kept here: it is upstream's `elk.bundled.js`, built from the commit that
+  `packages/elkjs/UPSTREAM.md` names.
 - `mockups/skullet-tumaata.js.txt`: the canvas build of Skullet 0.0.3 (MIT, Lochie Axon) with a small
   adapter that draws a skeleton over any `data-skullet="loading"` region;
   `skullet-tumaata.entry.js.txt` is its source. It is the reference for the application adapter
