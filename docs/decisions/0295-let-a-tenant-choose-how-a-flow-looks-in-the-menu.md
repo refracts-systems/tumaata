@@ -28,8 +28,9 @@ two themes and three kinds of color vision that was checked before the release.
 
 ## Decision
 
-1. **The short word, the icon, the color, and the roles that see a flow belong to the flow, not to a version.** Saving them takes
-   effect at once for every version, needs no approval, and is recorded with who changed what. A published version stays as it is.
+1. **The name, the short name, the icon, the color, and the roles that see a flow belong to the flow, not to a version.** Saving them takes
+   effect at once for every version, needs no approval, and is recorded with who changed what. A published version stays as it is. The name stands in the open menu and in titles; the short name of at most ten
+   characters stands in the collapsed menu. The form shows both, side by side, with a picture of each menu.
 2. **The icon comes from a fixed list,** and two flows of one tenant never share one. The list leaves out every picture that
    already has another meaning (ADR-0282). An icon shows its word beside it.
 3. **A flow that a tenant made takes one of the five flow colors.** Each is offered with the kind of work it stands for, such as
