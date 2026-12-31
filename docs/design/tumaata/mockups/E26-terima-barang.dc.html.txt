@@ -553,6 +553,33 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 <style>/* Bagian bawah spine selalu terlihat, alurnya yang bergulir (ADR-0284) */
 @media (min-height:600px) and (min-width:721px){.nv3 .low{position:sticky;bottom:49px;padding-bottom:4px;z-index:1;background:#E9E9EC}.dk .nv3 .low{background:#111614}.nv3 .low::before{content:"";position:absolute;inset:-14px 0 auto;height:14px;background:linear-gradient(to top,#E9E9EC,rgba(233,233,236,0));pointer-events:none}.dk .nv3 .low::before{background:linear-gradient(to top,#111614,rgba(17,22,20,0))}.nv3 .low:has(details:is(:hover,:focus-within)){z-index:31}}@media (min-height:600px) and (max-height:800px) and (min-width:721px){.nv3 .low{padding-top:8px;box-shadow:0 -1px 0 #D5D6DB}.dk .nv3 .low{box-shadow:0 -1px 0 #2C3431}}
 </style>
+<style>
+/* Status backend: hanya untuk peninjau kanvas, bukan bagian dari produk. */
+.sb7b{min-height:36px;padding:0 12px;display:inline-flex;align-items:center;gap:7px;align-self:flex-start;border:0;border-radius:10px;background:#fff;color:#1C1C1E;font:600 13px 'Rubik',Arial,sans-serif;cursor:pointer;white-space:nowrap;flex:none}
+.sb7r{display:flex;margin:0;padding:0 16px 8px}
+.sb7b:hover{background:#F3F3F5}
+.sb7b[aria-pressed="true"]{background:#1C1C1E;color:#fff}
+.sb7b:focus-visible,.sb7x:focus-visible,.sb7p:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
+.sb7d{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}
+.sb7d.ok{background:#4A6E4D}.sb7d.adj{background:#6E4E00}.sb7d.new{background:#B23B12}
+.sb7p{position:fixed;right:16px;bottom:16px;z-index:70;width:min(480px,calc(100vw - 32px));max-height:min(620px,72vh);overflow:auto;box-sizing:border-box;padding:16px 18px;background:#fff;color:#1C1C1E;border-radius:14px;box-shadow:0 0 0 1px #E0E0E5,0 18px 48px rgba(20,20,30,.2);font:400 14px/1.45 'Golos Text',Arial,sans-serif}
+.sb7h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.sb7p h2{margin:0;font:600 18px/1.3 'Rubik',Arial,sans-serif;letter-spacing:-.02em}
+.sb7p p{margin:4px 0 0;font-size:13px;color:#4A4A52}
+.sb7c{display:flex;flex-wrap:wrap;gap:4px 14px;margin:12px 0 8px;font-weight:600;font-size:13px}
+.sb7c span{display:inline-flex;align-items:center;gap:6px}
+.sb7p ol{list-style:none;margin:0;padding:0;border-top:1px solid #E4E4E8}
+.sb7p li{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:2px 8px;padding:9px 0;border-bottom:1px solid #EFEFF2}
+.sb7p li>i{font:600 13px/1.5 'Golos Text',Arial,sans-serif;color:#4A4A52}
+.sb7p li>small{grid-column:2/4;font-size:12px;color:#5F5F67;overflow-wrap:anywhere}
+.sb7k{font-weight:600;font-size:13px}.sb7k.ok{color:#2F5233}.sb7k.adj{color:#6E4E00}.sb7k.new{color:#A33410}
+.sb7x{min-height:36px;padding:0 12px;border:0;border-radius:10px;background:#F0F0F3;color:#1C1C1E;font:600 13px 'Rubik',Arial,sans-serif;cursor:pointer;flex:none}
+.sb7on [data-sb]{outline:2px dashed #2F5233;outline-offset:3px}
+.sb7on [data-sk="adj"]{outline-color:#6E4E00}.sb7on [data-sk="new"]{outline-color:#B23B12}
+.sb7t{position:absolute;z-index:60;padding:4px 7px;border-radius:6px;font:600 12px/1 'Golos Text',Arial,sans-serif;white-space:nowrap;pointer-events:none;background:#E3ECE0;color:#2F5233}
+.sb7t.adj{background:#F5E7C4;color:#5C4100}.sb7t.new{background:#FBE3DA;color:#8F2D0D}
+@media (max-width:700px){.sb7b{min-height:44px}.sb7x{min-height:44px}.sb7p{left:12px;right:12px;bottom:12px;width:auto;max-height:66vh}}
+</style>
 </helmet>
 <div class="pk {{tema}}">
 <header class="bar">
@@ -564,6 +591,7 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 <span class="who"><span class="ava" aria-hidden="true">DP</span><span><span class="who-n">Dimas P.</span><span class="who-r">Kepala Gudang</span></span></span></div>
 <sc-if value="{{ k7.on }}" hint-placeholder-val="{{ false }}"><span role="status" class="k7sr">Memuat isi layar…</span></sc-if>
 </header>
+<div class="sb7r"><button class="sb7b" type="button" aria-pressed="{{ sb7.p }}" onClick="{{ sb7.k }}"><i class="sb7d {{sb7.w}}" aria-hidden="true"></i>Status backend</button></div>
 
 
 <div class="k7body">
@@ -572,8 +600,8 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 <p class="lead">{{lead}}</p>
 <sc-if value="{{ isi }}" hint-placeholder-val="{{ true }}"><div class="atas"><span style="font-size:13px;color:#5F5F67;flex:none">Untuk peninjau, coba:</span><div class="fl4" role="group" aria-label="Contoh untuk peninjau"><sc-for list="{{coba}}" as="m" hint-placeholder-count="5"><button class="{{m.cls}}" type="button" aria-pressed="{{ m.on }}" onClick="{{ m.pick }}">{{m.name}}</button></sc-for></div></div></sc-if>
 <div class="dk4"><dl><sc-for list="{{fakta}}" as="f" hint-placeholder-count="4"><div><dt>{{f.k}}</dt><dd>{{f.v}}</dd></div></sc-for></dl>
-<sc-if value="{{ isi }}" hint-placeholder-val="{{ true }}"><div class="is5 th7"><div class="i7" onKeyDown="{{ tgf.esc }}"><label class="lab" for="{{tgf.id}}">Tanggal datang</label><div class="f7  {{tgf.er}}"><input class="in7" id="{{tgf.id}}" autocomplete="off" inputmode="text" dir="{{tgf.ar}}" placeholder="Ketik atau pilih" aria-describedby="{{tgf.id}}-k" role="combobox" aria-autocomplete="list" aria-expanded="{{tgf.exp}}" aria-controls="{{tgf.id}}-l" aria-activedescendant="{{tgf.akt}}" disabled="{{ tgf.mati }}" value="{{tgf.val}}" onInput="{{ tgf.ketik }}" onKeyDown="{{ tgf.key }}" onFocus="{{ tgf.fokus }}" onBlur="{{ tgf.lepas }}"><span class="hr7">{{tgf.baca}}</span><button type="button" class="bk7 dn" aria-label="{{tgf.dnL}}" aria-expanded="{{tgf.kal}}" onClick="{{ tgf.toggle }}"><sc-if value="{{ tgf.dnA }}" hint-placeholder-val="{{ true }}"><span class="dn7" aria-hidden="true"><b>{{tgf.dnH}}</b><span>{{tgf.dnD}}</span></span></sc-if><sc-if value="{{ tgf.dnK }}" hint-placeholder-val="{{ false }}"><svg class="ph" width="18" height="18" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"/></svg></sc-if></button></div><div class="kn7" role="status" id="{{tgf.id}}-k">{{tgf.k1}}<b>{{tgf.k2}}</b>{{tgf.k3}}<sc-if value="{{ tgf.cat }}" hint-placeholder-val="{{ false }}"><span class="ct7 {{tgf.catc}}">{{tgf.cat}}</span></sc-if></div><sc-if value="{{ tgf.buka }}" hint-placeholder-val="{{ false }}"><div class="pp7 ls7"><p>{{tgf.lsJ}}</p><div role="listbox" id="{{tgf.id}}-l" aria-label="Pilihan"><sc-for list="{{ tgf.ls }}" as="q" hint-placeholder-count="4"><button type="button" role="option" tabindex="-1" id="{{q.id}}" class="{{q.c}}" aria-selected="{{q.on}}" onClick="{{ q.pick }}"><span class="ki7"><b>{{q.t}}</b><sc-if value="{{ q.ket }}" hint-placeholder-val="{{ false }}"><span class="ke7 {{q.w}}">{{q.ket}}</span></sc-if></span><span class="kt7">{{q.k}}</span></button></sc-for></div></div></sc-if><sc-if value="{{ tgf.kal }}" hint-placeholder-val="{{ false }}"><div class="pp7" role="group" aria-label="Kalender"><div class="kb7"><div class="kh7"><strong>{{tgf.bulan}}</strong><span class="pr7">{{tgf.per}}</span><button type="button" aria-label="Bulan sebelumnya" onClick="{{ tgf.mundur }}">‹</button><button type="button" aria-label="Bulan berikutnya" onClick="{{ tgf.maju }}">›</button></div><sc-if value="{{ tgf.damp }}" hint-placeholder-val="{{ false }}"><div class="dp7">{{tgf.dampJ}}: <b>{{tgf.damp}}</b></div></sc-if><div class="kg7" onKeyDown="{{ tgf.gkey }}"><sc-for list="{{ tgf.hd }}" as="h" hint-placeholder-count="7"><span class="hd7">{{h.t}}</span></sc-for><sc-for list="{{ tgf.sel }}" as="k" hint-placeholder-count="42"><button type="button" class="{{k.c}}" id="{{k.id}}" tabindex="{{k.ti}}" aria-pressed="{{k.on}}" aria-label="{{k.lab}}" onClick="{{ k.pick }}">{{k.d}}<sc-if value="{{ k.ada }}" hint-placeholder-val="{{ false }}"><i></i></sc-if></button></sc-for></div></div><button type="button" class="sl7" onClick="{{ tgf.toggle }}">Selesai</button></div></sc-if></div></div></sc-if>
-<sc-if value="{{ adaP }}" hint-placeholder-val="{{ true }}"><section class="ps6" aria-labelledby="ps6"><h2 id="ps6">{{psJudul}}</h2><p>{{psKet}}</p>
+<sc-if value="{{ isi }}" hint-placeholder-val="{{ true }}"><div data-sb="3" data-sk="ok" class="is5 th7"><div class="i7" onKeyDown="{{ tgf.esc }}"><label class="lab" for="{{tgf.id}}">Tanggal datang</label><div class="f7  {{tgf.er}}"><input class="in7" id="{{tgf.id}}" autocomplete="off" inputmode="text" dir="{{tgf.ar}}" placeholder="Ketik atau pilih" aria-describedby="{{tgf.id}}-k" role="combobox" aria-autocomplete="list" aria-expanded="{{tgf.exp}}" aria-controls="{{tgf.id}}-l" aria-activedescendant="{{tgf.akt}}" disabled="{{ tgf.mati }}" value="{{tgf.val}}" onInput="{{ tgf.ketik }}" onKeyDown="{{ tgf.key }}" onFocus="{{ tgf.fokus }}" onBlur="{{ tgf.lepas }}"><span class="hr7">{{tgf.baca}}</span><button type="button" class="bk7 dn" aria-label="{{tgf.dnL}}" aria-expanded="{{tgf.kal}}" onClick="{{ tgf.toggle }}"><sc-if value="{{ tgf.dnA }}" hint-placeholder-val="{{ true }}"><span class="dn7" aria-hidden="true"><b>{{tgf.dnH}}</b><span>{{tgf.dnD}}</span></span></sc-if><sc-if value="{{ tgf.dnK }}" hint-placeholder-val="{{ false }}"><svg class="ph" width="18" height="18" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"/></svg></sc-if></button></div><div class="kn7" role="status" id="{{tgf.id}}-k">{{tgf.k1}}<b>{{tgf.k2}}</b>{{tgf.k3}}<sc-if value="{{ tgf.cat }}" hint-placeholder-val="{{ false }}"><span class="ct7 {{tgf.catc}}">{{tgf.cat}}</span></sc-if></div><sc-if value="{{ tgf.buka }}" hint-placeholder-val="{{ false }}"><div class="pp7 ls7"><p>{{tgf.lsJ}}</p><div role="listbox" id="{{tgf.id}}-l" aria-label="Pilihan"><sc-for list="{{ tgf.ls }}" as="q" hint-placeholder-count="4"><button type="button" role="option" tabindex="-1" id="{{q.id}}" class="{{q.c}}" aria-selected="{{q.on}}" onClick="{{ q.pick }}"><span class="ki7"><b>{{q.t}}</b><sc-if value="{{ q.ket }}" hint-placeholder-val="{{ false }}"><span class="ke7 {{q.w}}">{{q.ket}}</span></sc-if></span><span class="kt7">{{q.k}}</span></button></sc-for></div></div></sc-if><sc-if value="{{ tgf.kal }}" hint-placeholder-val="{{ false }}"><div class="pp7" role="group" aria-label="Kalender"><div class="kb7"><div class="kh7"><strong>{{tgf.bulan}}</strong><span class="pr7">{{tgf.per}}</span><button type="button" aria-label="Bulan sebelumnya" onClick="{{ tgf.mundur }}">‹</button><button type="button" aria-label="Bulan berikutnya" onClick="{{ tgf.maju }}">›</button></div><sc-if value="{{ tgf.damp }}" hint-placeholder-val="{{ false }}"><div class="dp7">{{tgf.dampJ}}: <b>{{tgf.damp}}</b></div></sc-if><div class="kg7" onKeyDown="{{ tgf.gkey }}"><sc-for list="{{ tgf.hd }}" as="h" hint-placeholder-count="7"><span class="hd7">{{h.t}}</span></sc-for><sc-for list="{{ tgf.sel }}" as="k" hint-placeholder-count="42"><button type="button" class="{{k.c}}" id="{{k.id}}" tabindex="{{k.ti}}" aria-pressed="{{k.on}}" aria-label="{{k.lab}}" onClick="{{ k.pick }}">{{k.d}}<sc-if value="{{ k.ada }}" hint-placeholder-val="{{ false }}"><i></i></sc-if></button></sc-for></div></div><button type="button" class="sl7" onClick="{{ tgf.toggle }}">Selesai</button></div></sc-if></div></div></sc-if>
+<sc-if value="{{ adaP }}" hint-placeholder-val="{{ true }}"><section data-sb="1" data-sk="ok" class="ps6" aria-labelledby="ps6"><h2 id="ps6">{{psJudul}}</h2><p>{{psKet}}</p>
 <sc-for list="{{pesanan}}" as="p" hint-placeholder-count="3"><div class="kp6 {{p.c}}"><button class="hd6" type="button" role="checkbox" aria-checked="{{ p.on }}" disabled="{{ p.mati }}" onClick="{{ p.tukar }}"><span class="cx6" aria-hidden="true"><svg class="ph" width="14" height="14" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"/></svg></span><span><b>{{p.no}}</b><span class="kt6 {{p.kc}}">{{p.ket}}</span></span><span class="nl6 {{p.nc}}">{{p.nilai}}</span></button>
 <sc-for list="{{ p.isian }}" as="r" hint-placeholder-count="1"><div class="br6 th7 s6"><div class="nm6">{{r.nm}}<small>{{r.sub}}</small></div><div class="i7" onKeyDown="{{ r.j.esc }}"><label class="lab" for="{{r.j.id}}">{{labJ}}</label><div class="f7  {{r.j.er}}"><input class="in7" id="{{r.j.id}}" autocomplete="off" inputmode="text" dir="{{r.j.ar}}" placeholder="Angka dan satuan" aria-describedby="{{r.j.id}}-k"  disabled="{{ r.j.mati }}" value="{{r.j.val}}" onInput="{{ r.j.ketik }}" onKeyDown="{{ r.j.key }}" onFocus="{{ r.j.fokus }}" onBlur="{{ r.j.lepas }}"><span class="hr7">{{r.j.baca}}</span><sc-if value="{{ r.j.gbc }}" hint-placeholder-val="{{ false }}"><span class="gb7 {{r.j.gbc}}" aria-hidden="true"><sc-for list="{{ r.j.gb }}" as="z" hint-placeholder-count="3"><i class="{{z.c}}" style="{{z.s}}"></i></sc-for></span></sc-if></div><div class="kn7" role="status" id="{{r.j.id}}-k">{{r.j.k1}}<b>{{r.j.k2}}</b>{{r.j.k3}}<sc-if value="{{ r.j.cat }}" hint-placeholder-val="{{ false }}"><span class="ct7 {{r.j.catc}}">{{r.j.cat}}</span></sc-if></div></div></div></sc-for>
 <sc-for list="{{ p.baca }}" as="r" hint-placeholder-count="0"><div class="sd6"><span>{{r.nm}}</span><span>{{r.t}}</span></div></sc-for></div></sc-for></section></sc-if>
@@ -583,6 +611,13 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 <p class="kt2">[DATA CONTOH] semua nama dan nilai karangan.</p></main>
 </div>
 
+<sc-if value="{{ sb7.on }}" hint-placeholder-val="{{ false }}">
+<aside class="sb7p" aria-labelledby="sb7-h" tabindex="0">
+<div class="sb7h"><div><h2 id="sb7-h">Status backend</h2><p>Dicocokkan dengan kode di main, 31 Des 2026. Layarnya sendiri dibangun mulai Januari.</p></div><button class="sb7x" type="button" onClick="{{ sb7.k }}">Tutup</button></div>
+<div class="sb7c"><span><i class="sb7d ok"></i>{{sb7.a}} ada</span><span><i class="sb7d adj"></i>{{sb7.s}} sesuaikan</span><span><i class="sb7d new"></i>{{sb7.n}} baru</span></div>
+<ol><sc-for list="{{sb7.isi}}" as="b" hint-placeholder-count="5"><li><i>{{b.no}}</i><span>{{b.t}}</span><span class="sb7k {{b.k}}">{{b.w}}</span><small>{{b.b}}</small></li></sc-for></ol>
+</aside>
+</sc-if>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
@@ -902,6 +937,41 @@ class Component extends DCLogic {
       catat: () => { const v = { ...s.v, tgf: tg }; grup.forEach((g) => g.br.forEach((b, l) => { v['j' + g.o + l] = this.kini('j' + g.o + l, b.j); })); set({ v, tx: {}, pop: '', sudah: true }); }, lagi: () => set({ v: { ...C.dua[0], tgf: null }, on: {}, tx: {}, vw: {}, cur: null, pop: '', sudah: false }),
     };
   }
+}
+// Status backend: hanya untuk peninjau kanvas. Isinya hasil pencocokan dengan kode, bukan bagian dari produk.
+{
+  const P = Component.prototype, asli = P.renderVals, KATA = { ok: 'Ada', adj: 'Sesuaikan', new: 'Baru' };
+  const ISI = [["ok", "Satu penerimaan untuk beberapa pesanan, sampai 50", "/procurement/combined-receipts (ADR-0281)"],
+    ["ok", "Menerima sebagian, dan lot atau nomor seri", "/procurement/combined-receipts: identity"],
+    ["ok", "Tanggal datang diperiksa terhadap periode", "/accounting/periods"],
+    ["ok", "Pesanan yang masih punya sisa", "/procurement/purchase-orders/:id/receipts, /due-arrivals"]];
+  // Label digambar di lapisan sendiri, supaya tidak menggeser atau terpotong isi layar.
+  const label = (on) => {
+    document.documentElement.classList.toggle('sb7on', on);
+    document.querySelectorAll('.sb7t').forEach((x) => x.remove());
+    if (!on) return;
+    const pakai = [];
+    document.querySelectorAll('[data-sb]').forEach((x) => {
+      if (!x.checkVisibility()) return;
+      const r = x.getBoundingClientRect(), t = document.createElement('span');
+      if (!r.width) return;
+      t.className = 'sb7t ' + x.dataset.sk; t.setAttribute('aria-hidden', 'true'); t.textContent = x.dataset.sb + ' \u00b7 ' + KATA[x.dataset.sk];
+      document.body.append(t);
+      const w = t.offsetWidth, l = Math.max(4, Math.min(r.right, document.documentElement.clientWidth - 4) - w - 6) + scrollX;
+      let y = r.top - 12 + scrollY;
+      while (pakai.some((p) => Math.abs(p[1] - y) < 21 && l < p[0] + p[2] + 4 && p[0] < l + w + 4)) y += 22;
+      pakai.push([l, y, w]); t.style.left = l + 'px'; t.style.top = y + 'px';
+    });
+  };
+  let hidup = false, jam = 0;
+  const lagi = () => { if (!hidup) return; clearTimeout(jam); jam = setTimeout(() => label(hidup), 60); };
+  if (typeof document === 'object' && document.body && !window.__sb7) { window.__sb7 = 1; addEventListener('resize', () => window.__sb7f && window.__sb7f()); addEventListener('scroll', () => window.__sb7f && window.__sb7f(), true); addEventListener('click', () => setTimeout(() => window.__sb7f && window.__sb7f(), 120)); }
+  if (typeof window === 'object') window.__sb7f = lagi;
+  P.renderVals = function () {
+    const on = !!(this.state || {}).sb7, n = (k) => ISI.filter((x) => x[0] === k).length;
+    if (on !== hidup) { hidup = on; setTimeout(() => label(on), 60); }
+    return { ...asli.call(this), sb7: { on, p: on ? 'true' : 'false', k: () => this.setState({ sb7: !on }), a: n('ok'), s: n('adj'), n: n('new'), w: n('new') ? 'new' : n('adj') ? 'adj' : 'ok', isi: ISI.map((x, i) => ({ no: i + 1, k: x[0], w: KATA[x[0]], t: x[1], b: x[2] })) } };
+  };
 }
 </script>
 </body>

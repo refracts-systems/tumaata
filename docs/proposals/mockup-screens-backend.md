@@ -150,8 +150,9 @@ posting cut-off is separate; [day close](./day-close.md) holds the owner's decis
 What the mockup boards need from the backend that the code did not have when they were compared on
 2026-12-23. A gap is **built**, **decided** (the rule is set, the code is missing), or **owner**
 (someone must decide first; the question is stated). The owner answered most questions on 2026-12-24; the
-sources are in the [ERP comparison](../architecture/reference/owner-decisions-erp-comparison.md). The "Status backend" markers on every board match
-this list since 2026-12-24.
+sources are in the [ERP comparison](../architecture/reference/owner-decisions-erp-comparison.md). The "Status backend" markers of the home, insight, and shape
+boards match this list since 2026-12-24. The work boards (E2 to E28) have markers since 2026-12-31; each was
+checked against the routes on that day, and [what is still missing](#work-boards-2026-12-31) is below.
 
 Markers that were already built when compared: G-01 to G-03, G-06 to G-11, G-13, G-18, B-07
 (approval policies over HTTP), B-23 (a ticket's creation time), the boards E14 and E15, and
@@ -289,6 +290,37 @@ use, and `POST /process/definitions/validate` checks their references, not names
 
 E7, E8, and E9 read what the document routes already serve. A1 to A5 were compared by their visible
 text only, not field by field.
+
+### Work boards (2026-12-31)
+
+What the routes do not give yet, for each work board. Everything else on these boards exists.
+
+| Board | Partly there | Missing |
+| --- | --- | --- |
+| E2 | One timeline of events; the tax invoice of an advance | The process panel (ADR-0278); shop, factory, contract, and project examples (ADR-0135) |
+| E3 | Which stage to highlight | A company or group level above one legal entity |
+| E4 | Rules and checks of a step, from the catalog | Saving, publishing, and versions of a flow; its short name and roles |
+| E5 | | One search over numbers and names; counted filters; text of attachments; recent searches. Sentences and misspelling are left out on purpose (ADR-0201) |
+| E6 | The hour something waits for | Closing a personal recap, which ADR-0161 says locks nothing: the button needs a second look |
+| E7 | Quantities are whole numbers | Changing a saved draft |
+| E8 | Filters by status and text; totals over everything | Columns kept per person |
+| E9 | | Changing a saved draft |
+| E10 | E-mail leaves only where a deployment has a relay (ADR-0204) | A bulk action other than reminders |
+| E11 | Correcting a legal name or an address; inviting by e-mail and exporting; a step limited to one legal entity; the list of service accounts; step-up is off (ADR-0240) | The logo (ADR-0249); flows of a role; SCIM; signature and key exchange per hop; language and color vision of an account |
+| E11c | A rule by currency; the logo, codes, and conditions, which only the full form has | Custom fields as columns; ready styles, stamps, attachments, and channels |
+| E12 | The reason of a credit limit; a preview of the next invoice before saving; correcting a name or an address | The history of one customer |
+| E13 | A module's code list as a target | Fields for anything but customers and products |
+| E14 | Search and category inside a price list | |
+| E17 | Adding a second factor happens in ZITADEL; step-up is off; choosing the emergency account | |
+| E18 | Exporting the sign-in history | Who has no second factor; integration secrets |
+| E19 | Reading a stock count back; the monthly VAT return | The cash flow statement; the files a period needs and which are missing |
+| E21 | | The process panel (ADR-0278) |
+| E22 | Supplier, document, and account in one list | |
+| E25 | The balance beside each account to pay from | |
+| E27 | | Printing a delivery note |
+| E28 | A customer number and group in the list; what is open and overdue; supplier names and terms; filter by group; a list of outlets | One row per company for all legal entities; delivery rates of an add-on |
+
+E15, E16b, E23, E24, and E26 lack nothing.
 
 ## Decisions (2026-11-25)
 
