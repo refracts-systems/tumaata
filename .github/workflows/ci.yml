@@ -99,7 +99,7 @@ jobs:
             args: --project repository --project lingui-solid --shard=2/2
             browser: false
           - name: frontend
-            args: --project frontend --project skullet
+            args: --project frontend --project skullet --project squircle-solid
             browser: true
     services:
       postgres:

@@ -1,0 +1,29 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #f6f6f7; color: #1c1c1f; font: 15px/1.5 system-ui, sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 40px 24px 72px; }
+h1 { margin: 0; font-size: 26px; }
+h2 { margin: 0 0 14px; font-size: 16px; }
+h3 { margin: 0; font-size: 17px; }
+p { margin: 4px 0 0; color: #55555c; }
+section { margin-top: 36px; }
+button { border: 0; font: inherit; cursor: pointer; }
+button:active { opacity: .85; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 28px; }
+.shapes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px; }
+figure { margin: 0; }
+figcaption { margin-top: 10px; color: #55555c; font-size: 13px; }
+.box { width: 100%; height: 200px; background: #2f5bea; }
+.over { position: relative; height: 200px; }
+.over > * { position: absolute; inset: 0; height: 200px; }
+.round { background: #e8590c; }
+label { display: grid; gap: 4px; min-width: 200px; font-size: 13px; }
+input { accent-color: #2f5bea; }
+.primary { padding: 11px 22px; background: #4f46e5; color: #fff; font-weight: 600; }
+.card { padding: 22px; background: #fff; }
+.badge { min-width: 22px; padding: 2px 7px; background: #dc2626; color: #fff; font-weight: 700; font-size: 12px; text-align: center; }
+.icon { display: grid; place-items: center; background: #e4e4e7; font-size: 20px; }
+.icon:hover { background: #d4d4d8; }
+.tag { display: grid; place-items: center; background: #dbeafe; color: #1e40af; font-size: 13px; }
+.stretch { width: 260px; max-width: 100%; min-width: 120px; overflow: auto; resize: horizontal; }
+.stretch > div { padding: 20px; background: #047857; color: #fff; }
