@@ -860,10 +860,12 @@ it.live.skipIf(databaseUrl === undefined)(
         ]
 
         const listQuery = { legalEntityId, filter: status }
+
         const sold = yield* api.Sales.listSalesOrders({
           headers,
           query: { ...listQuery, limit: 1 },
         })
+
         assert.deepInclude(sold.documents[0], { id: orderId, status: "confirmed" })
         assert.deepStrictEqual(yield* api.Sales.countSalesOrders({ headers, query: listQuery }), {
           count: 1,
