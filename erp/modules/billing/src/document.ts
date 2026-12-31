@@ -6,12 +6,11 @@ import {
   createDocumentSnapshot,
   DocumentSnapshot,
   DocumentSnapshotInput,
-  DocumentTableNode,
-  DocumentTextNode,
   uuidv7,
 } from "../../../../framework/foundation/mod.ts"
 import { BillingDocument, BillingDocumentLine } from "./contract.ts"
 import { DocumentBillingAddress } from "../../party/mod.ts"
+import { type InvoiceForm, standardInvoiceForm } from "./invoice-form.ts"
 
 const NonEmptyString = Schema.String.check(Schema.isPattern(/\S/))
 
@@ -118,62 +117,20 @@ export const makeInvoiceDocumentSnapshot = Effect.fn("Billing.makeInvoiceDocumen
   },
 )
 
+/** The page description of an invoice, in the standard form unless its company has another. */
 export const makeInvoiceDocumentAst = Effect.fn("Billing.makeInvoiceDocumentAst")(function* (
   snapshot: Schema.Codec.Encoded<typeof InvoiceDocumentSnapshot>,
   input: Schema.Codec.Encoded<typeof InvoiceDocumentAstInput>,
+  form?: InvoiceForm,
 ) {
   const decoded = yield* Schema.decodeUnknownEffect(InvoiceDocumentSnapshot)(snapshot)
-  const decodedInput = yield* Schema.decodeUnknownEffect(InvoiceDocumentAstInput)(input)
-  const payload = decoded.payload
-  const address = payload.billingAddress
-  const terms = payload.originalTerms
-  const currency = payload.currency === undefined ? "" : ` ${payload.currency}`
+  const { astId } = yield* Schema.decodeUnknownEffect(InvoiceDocumentAstInput)(input)
 
   return yield* createDocumentAst({
-    astId: decodedInput.astId,
+    astId,
     snapshotId: decoded.snapshotId,
     documentType: "customer_invoice",
-    astVersion: 1,
-    nodes: [
-      DocumentTextNode.make({ value: `INVOICE ${payload.number}` }),
-      DocumentTextNode.make({ value: `From: ${payload.issuerName}` }),
-      DocumentTextNode.make({ value: `To: ${payload.customerName}` }),
-      ...(address === undefined
-        ? []
-        : [
-            DocumentTextNode.make({
-              value: [
-                address.line1,
-                address.line2,
-                address.city,
-                address.region,
-                address.postalCode,
-                address.countryCode,
-              ]
-                .filter((line) => line !== null)
-                .join(", "),
-            }),
-          ]),
-      DocumentTextNode.make({ value: `Date: ${payload.invoiceDate}` }),
-      ...(terms === undefined
-        ? []
-        : [
-            DocumentTextNode.make({ value: `Payment terms: ${terms.name ?? "Due on receipt"}` }),
-            DocumentTextNode.make({ value: `Due date: ${terms.dueDate}` }),
-          ]),
-      DocumentTableNode.make({
-        headers: ["Description", "Quantity", "Unit price", "Net", "Tax"],
-        rows: payload.lines.map((line) => [
-          line.description,
-          line.quantity,
-          line.unitPrice,
-          line.netAmount,
-          line.taxAmount,
-        ]),
-      }),
-      DocumentTextNode.make({ value: `Subtotal: ${payload.subtotal}` }),
-      DocumentTextNode.make({ value: `Tax: ${payload.taxTotal}` }),
-      DocumentTextNode.make({ value: `Total: ${payload.total}${currency}` }),
-    ],
+    astVersion: 2,
+    layout: (form ?? standardInvoiceForm(decoded)).layout,
   })
 })

@@ -11,7 +11,8 @@
 - Supersedes: None
 - Superseded by: None
 - Amended by: ADR-0236, ADR-0237 (decisions 9 and 13: simple and advanced forms), ADR-0271 (what a
-  form is checked for)
+  form is checked for),
+  ADR-0287 (the server runs the engine, more scripts)
 - Changes: `docs/architecture/document-rendering.md`, `docs/document-designer/02-architecture.md`,
   `docs/document-designer/03-engine-decision.md`, `docs/document-designer/05-roadmap.md`
 

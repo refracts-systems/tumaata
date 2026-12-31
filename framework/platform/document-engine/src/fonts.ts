@@ -19,3 +19,44 @@ export const fontFiles = {
     "noto-sans-mono/700Bold/NotoSansMono_700Bold.ttf",
   ],
 } as const satisfies Record<FontFamily, ReadonlyArray<string>>
+
+/**
+ * The fonts for the scripts that `fontFiles` lacks (ADR-0287). The engine takes the first added font
+ * that has a character, so their order decides whose shape a Chinese character gets.
+ */
+const scriptFonts = [
+  {
+    // Also the Arabic comma, digits, and vowel signs, which other scripts share.
+    needs: /\p{Script_Extensions=Arabic}/u,
+    files: [
+      "noto-sans-arabic/400Regular/NotoSansArabic_400Regular.ttf",
+      "noto-sans-arabic/700Bold/NotoSansArabic_700Bold.ttf",
+    ],
+  },
+  {
+    needs: /[\p{Script=Hiragana}\p{Script=Katakana}]/u,
+    files: [
+      "noto-sans-jp/400Regular/NotoSansJP_400Regular.ttf",
+      "noto-sans-jp/700Bold/NotoSansJP_700Bold.ttf",
+    ],
+  },
+  {
+    needs: /\p{Script=Hangul}/u,
+    files: [
+      "noto-sans-kr/400Regular/NotoSansKR_400Regular.ttf",
+      "noto-sans-kr/700Bold/NotoSansKR_700Bold.ttf",
+    ],
+  },
+  {
+    // With the punctuation and full-width letters of East Asia, which belong to no script.
+    needs: /[\p{Script=Han}\u3000-\u303f\uff00-\uffef]/u,
+    files: [
+      "noto-sans-sc/400Regular/NotoSansSC_400Regular.ttf",
+      "noto-sans-sc/700Bold/NotoSansSC_700Bold.ttf",
+    ],
+  },
+] as const
+
+/** The font files the characters of a text need beyond `fontFiles`; most documents need none. */
+export const scriptFontFiles = (text: string): ReadonlyArray<string> =>
+  scriptFonts.flatMap(({ needs, files }) => (needs.test(text) ? files : []))

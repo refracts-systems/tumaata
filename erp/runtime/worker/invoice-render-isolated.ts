@@ -121,9 +121,12 @@ export const superviseInvoiceRenderChild = (
     })
   })
 
-const defaultSpawn = () =>
+/** One process for one invoice, without the environment of the worker. */
+export const spawnInvoiceRenderChild = () =>
   fork(fileURLToPath(new URL("./invoice-render-child.ts", import.meta.url)), [], {
-    execArgv: ["--max-old-space-size=256", "--import", "tsx"],
+    // V8 counts the memory of the engine too: at 256 it collects without end, and 1,000 lines take
+    // three times as long. What bounds the process is its memory cgroup.
+    execArgv: ["--max-old-space-size=384", "--import", "tsx"],
     env: {
       PATH: process.env["PATH"] ?? "",
       SystemRoot: process.env["SystemRoot"] ?? "",
@@ -138,7 +141,7 @@ const defaultSpawn = () =>
 const runChild = (
   input: Schema.Schema.Type<typeof IsolatedInvoiceRenderInput>,
   timeoutMs: number,
-  spawn = defaultSpawn,
+  spawn = spawnInvoiceRenderChild,
 ) => superviseInvoiceRenderChild(input, timeoutMs, spawn)
 
 /** Disposable-database evaluation only. Process isolation is not an operating-system sandbox. */

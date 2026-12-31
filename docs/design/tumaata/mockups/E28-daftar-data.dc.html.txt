@@ -5,6 +5,7 @@
 <title>E28 daftar data</title>
 <!-- E25 · Rekening tujuan dipilih sebelum uang keluar (ADR-0262). Acuan aturan tombol: DS-tombol. -->
 <script src="./support.js"></script>
+<script src="./saringan-tumaata.js"></script>
 <script src="./skullet-tumaata.js"></script>
 </head>
 <body>
@@ -506,6 +507,7 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 .bsp.bsp.bsp.bsp,.sb7p.sb7p.sb7p{position:fixed!important;inset:auto 16px calc(var(--sb8,16px) + 56px) auto!important;z-index:70;width:min(480px,calc(100vw - 32px))!important;max-width:none;max-height:min(620px,calc(100vh - var(--sb8,16px) - 76px))!important;overflow:auto;box-sizing:border-box}
 .rvw.rvw:not(:has(>:not(.bsw,.sb7b))),.sb7r{display:contents!important}
 </style>
+<style>.dlt.rpt .dlr{min-height:36px;padding-top:4px;padding-bottom:4px}</style>
 </helmet>
 <div class="pk {{tema}}">
 <header class="bar">
@@ -525,10 +527,10 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 <main class="pd dt28 {{mB}}"><div class="ix8"><h1>Data</h1><sc-for list="{{ kel }}" as="g" hint-placeholder-count="2"><div><h2>{{g.n}}</h2><sc-for list="{{ g.isi }}" as="i" hint-placeholder-count="3"><button type="button" onClick="{{ i.go }}">{{i.n}}</button></sc-for></div></sc-for></div><div class="kr8"><button type="button" onClick="{{ bukaIx }}"><svg class="ph nic" width="20" height="20" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"/></svg>Semua data</button></div><div><h1>{{judul}}</h1><p class="lead">{{lead}}</p></div>
 <div class="atas"><span style="font-size:13px;color:#5F5F67;flex:none">Untuk peninjau, bentuk usaha:</span><div class="fl4" role="group" aria-label="Bentuk usaha untuk peninjau"><sc-for list="{{ bentuk }}" as="m" hint-placeholder-count="4"><button class="{{m.cls}}" type="button" aria-pressed="{{ m.on }}" onClick="{{ m.pick }}">{{m.name}}</button></sc-for></div></div>
 <div class="atas"><span style="font-size:13px;color:#5F5F67;flex:none">Keadaan:</span><div class="fl4" role="group" aria-label="Keadaan untuk peninjau"><sc-for list="{{coba}}" as="m" hint-placeholder-count="4"><button class="{{m.cls}}" type="button" aria-pressed="{{ m.on }}" onClick="{{ m.pick }}">{{m.name}}</button></sc-for></div></div>
-<div class="dlw" data-skullet="{{ sk }}"><sc-if value="{{ isi }}" hint-placeholder-val="{{ true }}"><div data-sb="5" data-sk="adj" class="dla"><input type="text" autocomplete="off" aria-label="Cari di daftar ini" placeholder="{{ ph }}" value="{{ q }}" onInput="{{ ketik }}"><sc-if value="{{ adaPT }}" hint-placeholder-val="{{ false }}"><select class="dlp" aria-label="PT" onChange="{{ pilihPT }}"><option value="">Semua PT</option><option value="PT Abadi Beton">PT Abadi Beton</option><option value="PT Abadi Logistik">PT Abadi Logistik</option><option value="PT Abadi Sentosa">PT Abadi Sentosa</option></select></sc-if><sc-if value="{{ adaG }}" hint-placeholder-val="{{ true }}"><div class="fl4" role="group" aria-label="Grup pelanggan"><sc-for list="{{ grup }}" as="g" hint-placeholder-count="4"><button type="button" class="{{ g.c }}" aria-pressed="{{ g.on }}" onClick="{{ g.go }}">{{g.n}}</button></sc-for></div></sc-if></div>
-<div data-sb="1" data-sk="adj" class="dlt" role="table" aria-label="{{ judul }}"><div class="dlr h" role="row"><sc-for list="{{ kepala }}" as="h" hint-placeholder-count="5"><span role="columnheader" class="{{ h.c }}">{{h.n}}</span></sc-for></div>
+<div class="dlw" data-skullet="{{ sk }}"><sc-if value="{{ isi }}" hint-placeholder-val="{{ true }}"><div data-sb="5" data-sk="adj" data-tmsr="{{ srId }}" style="margin-bottom:12px"></div>
+<div data-sb="1" data-sk="adj" class="{{ dlt }}" role="table" aria-label="{{ judul }}"><div class="dlr h" role="row"><sc-for list="{{ kepala }}" as="h" hint-placeholder-count="5"><span role="columnheader" class="{{ h.c }}">{{h.n}}</span></sc-for></div>
 <sc-for list="{{ baris }}" as="r" hint-placeholder-count="8"><div class="{{ r.k }}" role="row"><span role="cell"><sc-if value="{{ r.href }}" hint-placeholder-val="{{ true }}"><a class="dla1" href="{{ r.href }}"><b>{{r.a}}</b></a></sc-if><sc-if value="{{ r.buka }}" hint-placeholder-val="{{ false }}"><button type="button" class="bk" aria-expanded="{{ r.bs }}" onClick="{{ r.buka }}"><svg class="ph" width="14" height="14" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg><b>{{r.a}}</b></button></sc-if><sc-if value="{{ r.mati }}" hint-placeholder-val="{{ false }}"><b>{{r.a}}</b></sc-if><em>{{r.b}}<sc-if value="{{ r.juga }}" hint-placeholder-val="{{ false }}"><span class="dls">{{r.juga}}</span></sc-if></em></span><span role="cell" class="{{ r.cc }}" data-n="{{ n1 }}">{{r.c}}</span><span role="cell" data-n="{{ n2 }}">{{r.d}}</span><span role="cell" class="{{ r.ec }}" data-n="{{ n3 }}">{{r.e}}</span><span role="cell" class="{{ r.fc }}" data-n="{{ n4 }}">{{r.f}}</span></div></sc-for></div>
-<sc-if value="{{ takAda }}" hint-placeholder-val="{{ false }}"><p class="dlk">Tidak ada yang cocok. Hapus kata carinya atau pilih grup Semua.</p></sc-if></sc-if></div>
+<sc-if value="{{ takAda }}" hint-placeholder-val="{{ false }}"><p class="dlk">Tidak ada yang cocok. Lepas satu syarat, atau pilih tampilan Semua.</p></sc-if></sc-if></div>
 <sc-if value="{{ pesan }}" hint-placeholder-val="{{ false }}"><div class="dlx" role="status"><h2>{{pesanJ}}</h2><p>{{pesanK}}</p><sc-if value="{{ ulang }}" hint-placeholder-val="{{ false }}"><button class="kn k" type="button" onClick="{{ lagi }}">Coba lagi</button></sc-if></div></sc-if>
 <p class="kt2">[DATA CONTOH] semua nama, nomor, dan nilai karangan.</p></main>
 </div>
@@ -661,21 +663,29 @@ class Component extends DCLogic {
     };
   }
   renderVals() {
-    const s = this.state, set = (o) => () => this.setState(o), DT = this[s.b](), kunci = DT[s.d] ? s.d : 'pelanggan', d = DT[kunci], q = s.q.trim().toLowerCase(), prd = kunci === 'produk', kc = d.t.toLowerCase(), isi = s.st === 'isi' || s.st === 'muat', bsr = s.b === 'waralaba', grup = s.b === 'grup' && !!d.per, adaG = s.b === 'dagang' && kunci === 'pelanggan', uangAda = !!d.h[3] && d.h[4];
-    const pindah = (k) => ({ d: k, q: '', g: '', pt: '', st: 'isi', ix: false, buka: {} });
+    const s = this.state, set = (o) => () => this.setState(o), DT = this[s.b](), kunci = DT[s.d] ? s.d : 'pelanggan', d = DT[kunci], prd = kunci === 'produk', kc = d.t.toLowerCase(), isi = s.st === 'isi' || s.st === 'muat', bsr = s.b === 'waralaba', grup = s.b === 'grup' && !!d.per, uangAda = !!d.h[3] && d.h[4];
+    const pindah = (k) => ({ d: k, st: 'isi', ix: false, buka: {} });
     const nav = (n) => { const k = n.toLowerCase(), on = kunci === k; return { c: 'sg' + (on ? ' now' : ''), cur: on ? 'page' : undefined, go: (e) => { e.preventDefault(); this.setState(pindah(k)); } }; };
     const TEN = { kecil: 'PT Studio Empat', dagang: 'PT Abadi Sentosa · Jakarta', grup: 'Grup Abadi · semua PT', waralaba: 'PT Kopi Pagi · Bandung' }[s.b], PT = TEN.split(' · ')[0];
     const P = { kosong: ['Belum ada ' + kc, prd ? 'Produk dibuat sekali dan dipakai semua PT di grup ini. Mulai dari + Buat di bar atas.' : kunci === 'pelanggan' || kunci === 'pemasok' ? 'Mulai dari + Buat di bar atas. Perusahaan yang sudah dicatat sebagai ' + (kunci === 'pelanggan' ? 'pemasok' : 'pelanggan') + ' tidak perlu ditulis ulang.' : 'Mulai dari + Buat di bar atas.'], gagal: ['Daftar ' + kc + ' tidak bisa dimuat', 'Sambungannya terputus. Tidak ada data yang berubah.'] }[s.st];
+    const nl = (x) => typeof x === 'number' ? [x || null, 'IDR'] : !x ? [null, 'IDR'] : [+x.slice(4).replace(x[0] === 'U' ? /,/g : /\./g, ''), x.slice(0, 3)], jml = (r, i) => { const L = r[2].map((x) => nl(x[i])).filter((x) => x[0]); return !L.length ? [null, 'IDR'] : [L.reduce((a, x) => a + x[0], 0), L[0][1]]; };
+    const bid = (n, i) => /dibayar|tempo|Tarif/.test(n) ? { k: 'h' + i, n, j: 'uang', kosong: true, mata: kunci === 'pelanggan' && (grup || s.b === 'dagang') ? ['IDR', 'USD'] : ['IDR'], nilai: (r) => grup ? jml(r, i) : nl(r[i + 1]) } : n === 'Berlaku dari' ? { k: 'h' + i, n, j: 'tanggal', nilai: (r) => TmSaring.tanggal(r[i + 1], 20261201) } : n === 'Jumlah gerai' ? { k: 'h' + i, n, j: 'uang', polos: true, nilai: (r) => +r[i + 1] } : { k: 'h' + i, n: grup && i === 1 ? 'PT' : n, j: 'pilihan', nilai: (r) => grup ? [...new Set(r[2].map((x) => x[i === 1 ? 0 : 2]))] : r[i + 1] };
+    const srId = 'e28-' + s.b + '-' + kunci, adaLewat = d.h[4] === 'Lewat jatuh tempo', jg = (r) => grup ? r[1] : r[7], semuaR = grup ? d.per : d.r;
+    const sr = TmSaring.pakai(srId, {
+      kini: 20261201, izin: false, cari: d.ph, benda: kc, baris: semuaR, teks: (r) => grup ? r[0] + ' ' + r[2].map((x) => x[1]).join(' ') : r[0] + ' ' + r[1],
+      bidang: d.h.map((n, i) => [n, i]).filter(([n, i]) => i && n).map(([n, i]) => bid(n, i)).concat(semuaR.some(jg) ? [{ k: 'juga', n: 'Juga sebagai', j: 'pilihan', nilai: (r) => (jg(r) || '').replace(/^Juga /, '').replace(/^./, (x) => x.toUpperCase()) }] : [], s.b === 'dagang' && kunci === 'pelanggan' ? [{ k: 'sales', n: 'Tenaga penjual', g: 'tambahan', j: 'pilihan', nilai: (r) => ['Andi W.', 'Sari K.', ''][r[1].charCodeAt(8) % 3] }] : []),
+      tampilan: [{ k: 'semua', n: 'Semua' }].concat(adaLewat ? [{ k: 'lewat', n: 'Lewat jatuh tempo', s: [{ k: 'h4', o: 'isi', v: [] }] }] : [], s.b === 'dagang' && kunci === 'pelanggan' ? [{ k: 'gov', n: 'Instansi pemerintah', s: [{ k: 'h1', o: 'ya', v: ['Instansi pemerintah'] }] }, { k: 'valas', n: 'Tagihan USD', pin: false, g: 'Perusahaan', u: 'Untuk peran Staf Keuangan', s: [{ k: 'h3', o: 'atas', v: [0], m: 'USD' }] }] : []),
+    }, () => this.setState({ v7: Date.now() })), cPT = grup && sr.st.s.find((c) => c.k === 'h1'), ptOk = (x) => !cPT || cPT.v.includes(x[0]) === (cPT.o === 'ya'), padat = sr.st.rapat ? ' rpt' : '';
     const satu = (a, b, c, t, e, f, key, juga, x) => ({ a, b, c, cc: c ? '' : 'nol', d: t, e: uang(e) || (uangAda ? '-' : ''), f: uang(f) || (uangAda ? '-' : ''), ec: e ? 'ka' : 'ka nol', fc: f ? 'ka lw' : 'ka nol', href: key ? 'E12-pelanggan.dc.html#' + key : '', mati: !key, buka: null, bs: 'false', juga: juga || '', k: key ? 'dlr k' : 'dlr', ...x });
     let R = [];
-    if (grup) d.per.forEach(([nm, juga, per], n) => {
-      const p = per.filter((x) => !s.pt || x[0] === s.pt); if (!p.length || (q && !(nm + ' ' + p.map((x) => x[1]).join(' ')).toLowerCase().includes(q))) return;
+    if (grup) d.per.forEach((rr, n) => { if (!sr.cocok(rr)) return; const [nm, juga, per] = rr;
+      const p = per.filter(ptOk); if (!p.length) return;
       if (p.length === 1) { const x = p[0]; R.push(satu(nm, x[1], x[0], x[2], x[3], x[4], x[5], juga)); return; }
       const j = (i) => p.reduce((a, x) => a + x[i], 0), T = [...new Set(p.map((x) => x[2]))], id = kunci + n, o = !!s.buka[id];
       R.push(satu(nm, '', p.length + ' PT', T.length > 1 ? 'Berbeda tiap PT' : T[0], j(3), j(4), '', juga, { mati: false, bs: o ? 'true' : 'false', buka: () => this.setState({ buka: { ...s.buka, [id]: !o } }), k: 'dlr k gb' }));
       if (o) p.forEach((x) => R.push(satu(x[0], x[1], '', x[2], x[3], x[4], x[5], '', { k: 'dlr an' + (x[5] ? ' k' : '') })));
     });
-    else R = d.r.filter((r) => (!q || (r[0] + ' ' + r[1]).toLowerCase().includes(q)) && (!adaG || !s.g || r[2] === s.g)).map((r) => satu(...r));
+    else R = d.r.filter((r) => sr.cocok(r)).map((r) => satu(...r));
     const nPT = grup && new Set(d.per.flatMap((x) => x[2].map((y) => y[0]))).size, lead = grup ? 'Grup Abadi · ' + d.per.length + ' ' + kc + ' di ' + nPT + ' PT. Satu perusahaan satu baris; buka barisnya untuk melihat tiap PT.' : d.l;
     const isiK = (k) => Object.entries(DT).filter(([, v]) => v.k === k).map(([i, v]) => ({ n: v.t, h: '#' + i, now: i === kunci ? 'now' : '', cur: i === kunci ? 'page' : undefined, go: (e) => { e.preventDefault(); this.setState(pindah(i)); } }));
     return {
@@ -684,7 +694,7 @@ class Component extends DCLogic {
       bentuk: [['kecil', 'Usaha kecil'], ['dagang', 'Dagang'], ['grup', 'Grup'], ['waralaba', 'Waralaba, 7 daftar']].map(([k, n]) => ({ name: n, on: k === s.b ? 'true' : 'false', cls: k === s.b ? 'on' : '', pick: () => { const c = document.querySelector('.nv3>.n3t'); if (c && k === 'waralaba') c.checked = false; this.setState({ ...pindah(this[k]()[kunci] ? kunci : 'pelanggan'), b: k }); } })),
       navPelanggan: nav('Pelanggan'), navPemasok: nav('Pemasok'), navProduk: nav('Produk'), sk: s.st === 'muat' ? 'loading' : '', judul: d.t, lead: s.st === 'isi' ? lead : prd ? 'Semua PT di grup ini' : PT,
       coba: [['isi', 'Terisi'], ['muat', 'Memuat'], ['kosong', 'Kosong'], ['gagal', 'Gagal']].map(([k, n]) => ({ name: n, on: k === s.st ? 'true' : 'false', cls: k === s.st ? 'on' : '', pick: set({ st: k }) })),
-      isi, ph: d.ph, q: s.q, ketik: (e) => this.setState({ q: e.target.value }), adaG, adaPT: grup && isi, pilihPT: (e) => this.setState({ pt: e.target.value, buka: {} }), grup: ['', 'Umum', 'Instansi pemerintah', 'Distributor'].map((g) => ({ n: g || 'Semua', c: s.g === g ? 'on' : '', on: s.g === g ? 'true' : 'false', go: set({ g }) })),
+      isi, srId, dlt: 'dlt' + padat, 
       kepala: d.h.map((n, i) => ({ n, c: i > 2 ? 'ka' : '' })), n1: grup ? '' : d.h[1], n2: d.h[2], n3: d.h[3], n4: d.h[4],
       baris: R, takAda: isi && !R.length, pesan: !!P, pesanJ: P ? P[0] : '', pesanK: P ? P[1] : '', ulang: s.st === 'gagal', lagi: set({ st: 'isi' }),
     };
@@ -697,7 +707,7 @@ class Component extends DCLogic {
     ["adj", "Belum dibayar dan lewat jatuh tempo: ada per pihak, belum di daftarnya", "/settlement/aging"],
     ["adj", "Pemasok: daftar akun pemasok ada tanpa nama dan termin", "/procurement/supplier-accounts"],
     ["ok", "Produk, kategori, dan daftar harga", "/product/products, /product/categories, /sales/price-lists"],
-    ["adj", "Cari nama ada. Saring grup dari backend belum", "/sales/customers?search="],
+    ["adj", "Cari nama dan bidang tambahan ada. Syarat lain, jumlah per nilai, dan tampilan yang disimpan belum", "/sales/customers?search="],
     ["ok", "\"Juga pemasok\": satu perusahaan dengan beberapa peran", "/parties/:id (roles)"],
     ["new", "Satu perusahaan satu baris untuk semua PT di grup", "hari ini dibaca per badan hukum"],
     ["adj", "Mitra dan cabang tersimpan, daftar gerai belum bisa dibaca sendiri", "/parties/:id, /legal-entities/:id/branches"],

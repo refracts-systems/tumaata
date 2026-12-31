@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>E11 pengaturan dan akses</title>
 <script src="./support.js"></script>
+<script src="./saringan-tumaata.js"></script>
 </head>
 <body>
 <x-dc>
@@ -539,6 +540,7 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 .bsp.bsp.bsp.bsp,.sb7p.sb7p.sb7p{position:fixed!important;inset:auto 16px calc(var(--sb8,16px) + 56px) auto!important;z-index:70;width:min(480px,calc(100vw - 32px))!important;max-width:none;max-height:min(620px,calc(100vh - var(--sb8,16px) - 76px))!important;overflow:auto;box-sizing:border-box}
 .rvw.rvw:not(:has(>:not(.bsw,.sb7b))),.sb7r{display:contents!important}
 </style>
+<style>.gt.rpt .gr:not(.h){min-height:36px}.gt.rpt .gr .sub{display:inline;margin-inline-start:8px}</style>
 </helmet>
 <div class="page">
 <div style="display:flex;flex-direction:column;gap:8px"><span class="eyebrow">Inti · pola Settings · ADR-0169, ADR-0170, ADR-0171, ADR-0173, ADR-0174</span><h1 style="font-size:34px">E11 · Pengaturan</h1><p class="lead">Pengaturan dibuka dari bagian bawah spine atau menu akun. Selama terbuka, spine berisi daftar pengaturan, jadi hanya ada satu menu dan isinya memakai seluruh lembar. Bagian Akses dirancang untuk ratusan pengguna dan peran kustom: daftar dengan filter dan aksi massal, pemberian peran per orang, peran dari templat, kebijakan terpisah dari peran, dan tinjauan berkala. Bagian Identitas mengikuti ADR-0169. Konsep hanya tampil bila data organisasi memakainya (DESIGN.md, Show by tenant shape): board dibuka sebagai usaha kecil; pilih Grup untuk melihat semua bagian Akses.</p></div>
@@ -576,10 +578,9 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 <div class="gt" role="table" aria-label="Riwayat perubahan"><div class="gr h tgh" role="row"><span role="columnheader">Kapan</span><span role="columnheader">Oleh</span><span role="columnheader">Perubahan</span></div><sc-for list="{{tgRiw}}" as="h" hint-placeholder-count="1"><div class="gr tgh" role="row"><span role="cell">{{h.when}}</span><span role="cell">{{h.who}}</span><span role="cell">{{h.what}}<sc-if value="{{ h.al }}" hint-placeholder-val="{{ false }}"><span class="sub">{{h.al}}</span></sc-if></span></div></sc-for></div>
 </section></sc-if><sc-if value="{{ is_pengguna }}" hint-placeholder-val="{{ false }}"><section class="surf {{shapeCls}}">
 <div class="hd"><div><h2 data-sb="6" data-sk="adj">Pengguna</h2><span class="cap">{{uCap}}</span></div><div class="btns"><button class="btn s" type="button">Ekspor</button><button class="btn s" type="button">+ Undang pengguna</button></div></div>
-<div class="kp"><sc-for list="{{kpis}}" as="k" hint-placeholder-count="3"><span><b>{{k.n}}</b> {{k.t}}</span></sc-for></div>
-<div class="fl"><input class="srch" type="search" aria-label="Cari pengguna" placeholder="Cari nama, email, atau kode karyawan" value="{{uq}}" onInput="{{ onUq }}"><sc-for list="{{uFilters}}" as="f" hint-placeholder-count="5"><button class="fc" type="button" aria-pressed="{{ f.on }}" onClick="{{ f.pick }}">{{f.label}}</button></sc-for></div>
+<div data-tmsr="{{ srId }}"></div>
 <sc-if value="{{ hasSel }}" hint-placeholder-val="{{ false }}"><div class="bulk" role="region" aria-label="Aksi massal"><b>{{selCount}} dipilih</b><span style="flex:1"></span><button class="btn s" type="button">Beri peran</button><button class="btn s scp" type="button">Ubah cakupan</button><button class="btn s" type="button">Nonaktifkan</button><span class="cap" style="color:#C8C8CF">Dijalankan sebagai tindakan massal (E10)</span></div></sc-if>
-<div class="gt" role="table" aria-label="Pengguna"><div class="gr h u5" role="row"><span role="columnheader"><span class="sr">Pilih</span></span><span role="columnheader">Nama</span><span role="columnheader">Pemberian peran</span><span role="columnheader">Sumber</span><span role="columnheader">Masuk terakhir</span><span role="columnheader">Status</span></div>
+<div class="gt {{ rpt }}" role="table" aria-label="Pengguna"><div class="gr h u5" role="row"><span role="columnheader"><span class="sr">Pilih</span></span><span role="columnheader">Nama</span><span role="columnheader">Pemberian peran</span><span role="columnheader">Sumber</span><span role="columnheader">Masuk terakhir</span><span role="columnheader">Status</span></div>
 <sc-for list="{{urows}}" as="u" hint-placeholder-count="6"><div class="gr u5 {{u.cls}}" role="row"><span role="cell"><button class="cbx" type="button" role="checkbox" aria-label="Pilih {{u.name}}" aria-checked="{{ u.ck }}" onClick="{{ u.toggle }}"></button></span><span role="cell"><sc-if value="{{ u.link }}" hint-placeholder-val="{{ false }}"><button class="lk" type="button" onClick="{{ u.open }}">{{u.name}}</button></sc-if><sc-if value="{{ u.plain }}" hint-placeholder-val="{{ true }}"><b>{{u.name}}</b></sc-if><span class="sub">{{u.title}}</span></span><span role="cell">{{u.grants}}<span class="sub">{{u.scopes}}</span></span><span role="cell">{{u.src}}</span><span role="cell" class="num">{{u.last}}</span><span role="cell"><span class="ch {{u.stc}}">{{u.st}}</span></span></div></sc-for>
 </div>
 <div class="fl" style="justify-content:space-between"><span class="cap">{{uShown}}</span><span class="cap">Baris dimuat bertahap saat menggulir · urutan: nama</span></div>
@@ -1230,11 +1231,13 @@ class Component extends DCLogic {
       ['Lina Kartika', 'Akuntan', 'Admin keuangan', '', 'Undangan', '2 Des', 'Aktif', 'ok', 'aktif'],
       ['Rudi Hartono', 'Penjualan', 'Penagihan', '', 'Undangan', 'Belum pernah', 'Undangan terkirim', 'tg', 'undangan'],
     ];
-    const FIL_K = [['semua', 'Semua 6'], ['aktif', 'Aktif 5'], ['undangan', 'Undangan 1']];
-    const FIL = [['semua', 'Semua 752'], ['aktif', 'Aktif 711'], ['undangan', 'Undangan 23'], ['diam', 'Tidak masuk 90 hari 14'], ['sementara', 'Akses sementara 6'], ['nonaktif', 'Nonaktif 18']];
-    const uFilters = (SMALL ? FIL_K : FIL).map(([k, label]) => ({ label, on: s.uf === k ? 'true' : 'false', pick: set({ uf: k }) }));
-    const q = (s.uq || '').toLowerCase();
-    const shown = (SMALL ? USERS_K : USERS).filter((u) => (s.uf === 'semua' || u[8] === s.uf) && (!q || u[0].toLowerCase().includes(q)));
+    const PB = { k: 'st', n: 'Status', j: 'pilihan', nilai: (u) => u[8], semua: SMALL ? ['aktif', 'undangan'] : ['aktif', 'undangan', 'diam', 'sementara', 'nonaktif'], nama: { aktif: 'Aktif', undangan: 'Undangan', diam: 'Tidak masuk 90 hari', sementara: 'Akses sementara', nonaktif: 'Nonaktif' } }, tp = (k, n, x) => ({ k, n, s: [{ k: 'st', o: 'ya', v: [k] }], ...x });
+    const sr = TmSaring.pakai(SMALL ? 'e11-kecil' : 'e11-grup', {
+      kini: 20261203, cari: 'Nama, jabatan, atau peran', benda: SMALL ? 'pengguna' : 'pengguna contoh', baris: SMALL ? USERS_K : USERS, teks: (u) => [u[0], u[1], u[2], u[3]].join(' '),
+      ...(SMALL ? {} : { jumlah: { semua: 752, aktif: 711, undangan: 23, diam: 14, sementara: 6, nonaktif: 18 } }),
+      bidang: [PB, { k: 'pr', n: 'Peran', j: 'pilihan', nilai: (u) => u[2].split(' · ')[0].split(', ') }, ...(SMALL ? [] : [{ k: 'ck', n: 'Cakupan', j: 'pilihan', nilai: (u) => u[3].split(', ')[0] }]), { k: 'sb', n: 'Sumber akun', j: 'pilihan', nilai: (u) => u[4] }, { k: 'ms', n: 'Pernah masuk', j: 'pilihan', nilai: (u) => u[5] === 'Belum pernah' ? 'Belum pernah' : 'Pernah' }],
+      tampilan: [{ k: 'semua', n: 'Semua' }, tp('aktif', 'Aktif'), tp('undangan', 'Undangan'), ...(SMALL ? [] : [tp('diam', 'Tidak masuk 90 hari'), tp('sementara', 'Akses sementara', { pin: false }), tp('nonaktif', 'Nonaktif', { pin: false }), { k: 'audit', n: 'Untuk tinjauan akses', u: 'Untuk peran Admin akses', g: 'Perusahaan', pin: false, s: [{ k: 'st', o: 'ya', v: ['diam', 'sementara'] }] }])],
+    }, () => this.setState({ v7: Date.now() })), shown = (SMALL ? USERS_K : USERS).filter((u) => sr.cocok(u));
     const urows = shown.map((u) => ({
       name: u[0], title: u[1], grants: u[2], scopes: u[3], src: u[4], last: u[5], st: u[6], stc: u[7],
       ck: s.sel[u[0]] ? 'true' : 'false', cls: s.sel[u[0]] ? 'on' : '',
@@ -1242,8 +1245,7 @@ class Component extends DCLogic {
       open: set({ sec: 'detail' }), link: !SMALL, plain: SMALL,
     }));
     const selCount = Object.values(s.sel).filter(Boolean).length;
-    const total = SMALL ? { semua: 6, aktif: 5, undangan: 1 }[s.uf] : { semua: 752, aktif: 711, undangan: 23, diam: 14, sementara: 6, nonaktif: 18 }[s.uf];
-    const uShown = q ? `${shown.length} cocok untuk "${s.uq}"` : `Menampilkan ${shown.length} dari ${total}`;
+    const uShown = sr.st.s.length || sr.st.q ? `${shown.length} dari ${SMALL ? 6 : USERS.length + ' contoh'}` : `Menampilkan ${shown.length} dari ${SMALL ? 6 : 752}`;
 
     const grants = [
       { role: 'Pembelian', scope: 'PT Abadi Sentosa', until: 'Tetap', why: 'Jabatan', via: 'Tim Pembelian PT AS', by: 'Hendra T. · 2 Jan 2026' },
@@ -1384,7 +1386,7 @@ class Component extends DCLogic {
     return {
       ...this.perusahaan(),
       capNote: 'Step-up: mengubah data dengan izin ini meminta masuk ulang dengan MFA paling lama 5 menit sebelumnya; membaca tidak (ADR-0240).' + (SMALL ? '' : ' SoD: izin ini masuk aturan pemisahan tugas di Kebijakan.'),
-      shapeOpts, multiScope: !SMALL, shapeCls: SMALL ? 'kecil' : '', is_lanjut: is('lanjut'), lanjut, kpis,
+      rpt: sr.st.rapat ? 'rpt' : '', shapeOpts, multiScope: !SMALL, shapeCls: SMALL ? 'kecil' : '', is_lanjut: is('lanjut'), lanjut, kpis,
       uCap: SMALL ? 'PT Abadi Sentosa · satu badan hukum, satu lokasi' : 'Organisasi Abadi · 4 badan hukum, 46 cabang dan gudang',
       uNote: SMALL ? 'Menonaktifkan mencabut akses saat itu juga. Usaha ini belum memakai cakupan, tim, direktori SCIM, atau kebijakan, jadi kolom dan menunya tidak tampil; semuanya ada di Akses lanjutan.' : 'Menonaktifkan mencabut akses saat itu juga, karena setiap permintaan memeriksa ulang status akun dan keanggotaan (ADR-0058). Belum ada tingkat grup atau region di atas badan hukum dan cabang (ADR-0021, subtree belum dikirim): "4 badan hukum" berarti 4 pemberian. Tidak ada penghapusan pengguna. Pengguna dari SCIM diubah di direktori asalnya; isian identitasnya terkunci di sini.',
       navGroups, modelOpts, models,
@@ -1401,7 +1403,7 @@ class Component extends DCLogic {
         sud: T('Bahasa diganti ke Indonesia.', 'Language changed to English.'), und: T('Urungkan', 'Undo'), mt: T('Penglihatan warna', 'Colour vision'),
         mtN: T('Yang berubah hanya warna status dan warna alur. Tanda dan katanya tetap ada di semua pilihan. Dokumen cetak, foto, dan logo tidak ikut berubah.', 'Only status and flow colours change. The marks and words stay in every option. Printed documents, photos, and logos do not change.'),
         mtA: T('Contoh warnanya: empat alur, lalu gagal, ditahan, dan berhasil', 'Sample colours: four flows, then failed, on hold, and done'), g: T('Gagal', 'Failed'), t: T('Ditahan', 'On hold'), b: T('Berhasil', 'Done') }, mtO: [['b', T('Biasa', 'Standard')], ['m', T('Merah-hijau', 'Red-green')], ['k', T('Biru-kuning', 'Blue-yellow')]].map(([k, n]) => ({ n, on: (s.mt || (window.__mata ? window.__mata.baca() : 'b')) === k ? 'true' : 'false', pick: () => { window.__mata.pilih(k); this.setState({ mt: k }); } })), ...this.warna(s, set), logoOn: s.logo, logoOff: !s.logo, logoAdd: set({ logo: true }), logoDel: set({ logo: false }), is_pengguna: is('pengguna'), is_detail: is('detail'), is_peran: is('peran'), is_tim: is('tim'), teams, is_kebijakan: is('kebijakan'), is_tinjauan: is('tinjauan'), is_khusus: is('khusus'), is_identitas: is('identitas'), is_cetak: is('cetak'), ...this.plVals(s),
-      uq: s.uq, onUq: (e) => this.setState({ uq: e.target.value }), uFilters, urows, uShown, hasSel: selCount > 0, selCount,
+      srId: SMALL ? 'e11-kecil' : 'e11-grup', urows, uShown, hasSel: selCount > 0, selCount,
       backUsers: set({ sec: 'pengguna' }), grants, whyOpts, why,
       idpName: M.idp, idpShort: M.short, idpIssuer: M.iss, tenantIss: M.tenant, emIssuer: M.em, samlText: 'jika direktori hanya bicara SAML: ' + M.saml,
       roleModes, roleEdit: s.rmode === 'edit', roleCmp: s.rmode === 'cmp', roles, role, capFilters, books, cmpRows,
@@ -1419,7 +1421,7 @@ class Component extends DCLogic {
     ["ok", "Warna dokumen cetak", "/legal-entities/:id/document-color (ADR-0271)"],
     ["ok", "Tagihan yang mirip, pengecualian pemasok, dan batas selisih", "/billing/bill-lookalike-rules, /bill-exceptions, /bill-tolerances"],
     ["ok", "Riwayat perubahan dan alasannya", "/rule-changes (ADR-0277)"],
-    ["adj", "Pengguna: tambah, nonaktifkan, dan peran ada. Undangan email, ekspor, dan aksi massal belum", "/tenant-memberships, /user-accounts"],
+    ["adj", "Pengguna: tambah, nonaktifkan, dan peran ada. Saringan, tampilan yang disimpan, undangan email, ekspor, dan aksi massal belum", "/tenant-memberships, /user-accounts"],
     ["ok", "Pemberian peran, serta kenapa bisa dan kenapa tidak", "/tenant-memberships/:id/access"],
     ["ok", "Peran, templat, dan perbedaannya", "/roles, /role-templates"],
     ["new", "Alur yang diberikan ke peran, dan spine dari peran", "menunggu mesin proses"],

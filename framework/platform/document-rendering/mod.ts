@@ -1,1 +1,1 @@
-export * from "./pdfnative.ts"
+export * from "./typst.ts"

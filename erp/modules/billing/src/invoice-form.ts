@@ -1,15 +1,21 @@
+import * as Schema from "effect/Schema"
+
 import {
   type DocumentContract,
   type DocumentData,
   type FormFrame,
+  familiesOf,
+  imagesOf,
   type LocalizedText,
+  resolveTemplate,
   standardTemplate,
   sumDecimals,
 } from "../../../../framework/foundation/document-template/mod.ts"
+import type { DocumentLayout } from "../../../../framework/foundation/mod.ts"
 import type { DocumentTemplatePoint } from "../../../../framework/modules/module/mod.ts"
 import { addressData, addressField } from "../../party/mod.ts"
 import { BillingCapabilities } from "./capabilities.ts"
-import type { InvoiceDocumentPayload } from "./document.ts"
+import type { InvoiceDocumentPayload, InvoiceDocumentSnapshot } from "./document.ts"
 
 /** The form of a customer invoice: what a template may name, and the one it starts from (ADR-0235). */
 
@@ -202,6 +208,41 @@ const customerInvoiceFrame: FormFrame = {
   signatures: [{ role: { id: "Hormat kami", en: "Sincerely" }, party: "sender" }],
 }
 
+const standardInvoice = standardTemplate(customerInvoiceContract, customerInvoiceFrame)
+
+/** One invoice laid out in a form, and which form it is. */
+export interface InvoiceForm {
+  readonly templateId: string
+  readonly templateVersion: number
+  readonly layout: DocumentLayout
+}
+
+/**
+ * The form of an invoice whose company published none (ADR-0287). A change of the standard form or its
+ * frame that shows on paper raises the version.
+ */
+export const standardInvoiceForm = (
+  snapshot: typeof InvoiceDocumentSnapshot.Type,
+  accent?: string,
+): InvoiceForm => ({
+  templateId: "invoice-default",
+  templateVersion: 1,
+  layout: {
+    document: Schema.decodeUnknownSync(Schema.Json)(
+      resolveTemplate(
+        customerInvoiceContract,
+        standardInvoice,
+        customerInvoiceData(snapshot.payload),
+        accent === undefined ? {} : { accent },
+      ),
+    ),
+    identity: snapshot.source.id,
+    issuedAt: snapshot.capturedAt,
+    fonts: [...familiesOf(standardInvoice)],
+    images: [...imagesOf(standardInvoice)],
+  },
+})
+
 export const customerInvoiceTemplates: DocumentTemplatePoint = {
   kind: "document-template",
   documentType: "billing.customer_invoice",
@@ -213,7 +254,7 @@ export const customerInvoiceTemplates: DocumentTemplatePoint = {
   starters: [
     {
       name: { id: "Faktur standar", en: "Standard invoice" },
-      template: standardTemplate(customerInvoiceContract, customerInvoiceFrame),
+      template: standardInvoice,
     },
   ],
 }

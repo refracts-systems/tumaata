@@ -4,11 +4,13 @@ import * as Schema from "effect/Schema"
 
 import {
   type DatabaseFailure,
+  type DocumentAsset,
   type DocumentHashFailure,
   Uuid,
 } from "../../../../framework/foundation/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
+import type { DocumentTemplateImageNotFound } from "../../../../framework/modules/document-templates/mod.ts"
 import type { LegalEntityNotFound, PartyNotFound } from "../../party/mod.ts"
 import type { BillingDocumentNotFound } from "./errors.ts"
 import type { InvoiceDocumentSnapshot } from "./document.ts"
@@ -29,6 +31,12 @@ export const GetInvoiceRenderInput = Schema.Struct({
   principal: Principal,
   tenantId: Uuid,
   invoiceId: Uuid,
+})
+
+export const PrepareInvoiceRenderInput = Schema.Struct({
+  ...GetInvoiceRenderInput.fields,
+  rendererVersion: Schema.String,
+  correlationId: Schema.String,
 })
 
 export const InvoiceRenderArtifact = Schema.Struct({
@@ -67,6 +75,20 @@ type StageFailure =
 
 /** Isolated evaluation only; this layer is not composed into the production runtime. */
 export interface InvoiceRenderEvaluationService {
+  /** What `stage` takes for an issued invoice, in the form it prints in; null without issued facts. */
+  readonly prepare: (
+    input: Schema.Codec.Encoded<typeof PrepareInvoiceRenderInput>,
+  ) => Effect.Effect<
+    InvoiceRenderInput | null,
+    AuthorizationDenied | DatabaseFailure | DocumentHashFailure | Schema.SchemaError
+  >
+  /** The images the staged layout places. */
+  readonly getImages: (
+    input: Schema.Codec.Encoded<typeof GetInvoiceRenderInput>,
+  ) => Effect.Effect<
+    ReadonlyArray<DocumentAsset>,
+    AuthorizationDenied | DatabaseFailure | DocumentTemplateImageNotFound | Schema.SchemaError
+  >
   readonly stage: (
     input: Schema.Codec.Encoded<typeof StageInvoiceRenderInput>,
   ) => Effect.Effect<InvoiceRenderInput, StageFailure>

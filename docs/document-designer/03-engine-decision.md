@@ -5,7 +5,8 @@
 
 > **Diputuskan di [ADR-0235](../decisions/0235-design-documents-with-one-wasm-layout-engine.md)
 > (2026-12-25).** Engine: Typst 0.15.1, dibangun dari crate resminya menjadi satu modul WASM milik kita, tanpa
-> `typst.ts`. Isi halaman ini tetap sebagai bukti perbandingannya.
+> `typst.ts`. Isi halaman ini tetap sebagai bukti perbandingannya. Sejak
+> [ADR-0287](../decisions/0287-render-stored-pdfs-with-the-same-engine.md) (2026-12-31) `pdfnative` tidak dipakai lagi.
 
 ## 1. Rekomendasi
 

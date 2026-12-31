@@ -114,20 +114,20 @@
     }
   }
   let caption = node.at("caption", default: none)
-  let width = mm(node.width)
-  let height = mm(node.height)
+  let width = mm(node.wide)
+  let height = mm(node.high)
   pdf.artifact(box(width: width, height: height, paint(width, height)))
   if caption != none { linebreak(); runs(((text: caption),), node.style) }
 }
 
 #let picture(node) = {
   if node.image == none {
-    box(width: mm(node.width), height: mm(node.height))
+    box(width: mm(node.wide), height: mm(node.high))
   } else {
     box(image(
       "images/" + node.image,
-      width: mm(node.width),
-      height: mm(node.height),
+      width: mm(node.wide),
+      height: mm(node.high),
       fit: node.fit,
       alt: node.alt,
     ))
@@ -170,24 +170,19 @@
   format.prefix + (if negative { "-" } else { "" }) + digits + format.suffix
 }
 
-// What the rows on the pages before this one add up to; exact, with `decimal`.
-#let carried(node, side) = context {
-  let rows = query(metadata).filter(it => (
-    type(it.value) == array and it.value.first() == "row" and it.value.at(1) == node.instance
-  ))
-  let page = here().page()
-  let before = rows.filter(it => {
-    let at = it.location().page()
-    if side == "brought" { at < page } else { at <= page }
-  })
-  let shown = before.len() > 0 and before.len() < rows.len()
-  if shown {
-    let total = before.fold(decimal("0"), (sum, it) => sum + decimal(it.value.at(2)))
+// The last row before this place, with what the rows up to it add up to; none before the first.
+#let reached(node) = state("rows " + node.instance, none)
+
+// What the rows on the pages before this one add up to; exact, with `decimal`. Nothing on the first
+// page, which has nothing to bring forward, and nothing after the last row.
+#let carried(node, side, last) = context {
+  let row = reached(node).get()
+  if row != none and row.index < last {
     let label = node.carry.at(side)
     grid(
       columns: (1fr, auto),
       runs(((text: label),), node.carry.style),
-      runs(((text: decimal-text(total, node.carry.format)),), node.carry.style),
+      runs(((text: decimal-text(row.sum, node.carry.format)),), node.carry.style),
     )
   }
 }
@@ -211,26 +206,32 @@
   let carry-row(side) = table.cell(
     colspan: count,
     inset: (x: mm(node.cellPadding.x), y: 0pt),
-    carried(node, side),
+    carried(node, side, node.rows.filter(row => row.at("carry", default: none) != none).len()),
   )
   if carry != none { header.push(carry-row("brought")) }
   let body = ()
   let striped = 0
+  let carrying = 0
+  let sum = decimal("0")
   for row in node.rows {
     let kind = row.kind
     if kind == "row" {
       let paint = if node.stripe != none and calc.odd(striped) { rgb(node.stripe) } else { none }
       striped += 1
       let under = if node.lines.kind == "none" or row.at("note", default: none) != none { none } else { line }
+      let brings = row.at("carry", default: none) != none
+      if brings {
+        carrying += 1
+        sum += decimal(row.carry)
+      }
+      let reach = (index: carrying, sum: sum)
       for (index, cell) in row.cells.enumerate() {
         body.push(table.cell(
           fill: paint,
           stroke: (bottom: under),
           breakable: node.splitRows,
           {
-            if index == 0 and row.at("carry", default: none) != none {
-              metadata(("row", node.instance, row.carry))
-            }
+            if index == 0 and brings { reached(node).update(reach) }
             runs(cell, node.columns.at(index).style)
           },
         ))

@@ -90,7 +90,7 @@ Each item gets its own branch from `main`. Items marked **needs owner** wait for
 | --- | --- | --- | --- |
 | B10 | Let a person run Order-to-Cash without a script | The API can run both chains. The web app cannot: its customer form uses `POST /sales/customers`, whose customer has no legal entity, and some setup has no screen. Use `POST /sales/party-customers` there and add the screens. Details: F8 | [`erp-chains-next-steps.md`](./erp-chains-next-steps.md) section 4, rule `SAL-CUST-2` |
 | B1 | ADR-0107 (documents module) | Done: Accepted | n/a |
-| B2 | Invoice artifacts and email (F2) | Stored immutable PDF via `pdfnative`, then manual "Send" over SMTP; automatic send later as a per-tenant setting, off by default. Rendering stays a job. The existing `pdfnative` adapter is for evaluation only; production activation requires all eight gates | ADR-0110, [`document-rendering.md`](../architecture/document-rendering.md) section 12 |
+| B2 | Invoice artifacts and email (F2) | Stored immutable PDF via the engine of the form designer, then manual "Send" over SMTP; automatic send later as a per-tenant setting, off by default. Rendering stays a job. The renderer runs for evaluation only; production activation requires all eight gates | ADR-0110, ADR-0287, [`document-rendering.md`](../architecture/document-rendering.md) section 12 |
 | B3 | `localization_id` Stage B | PPh 23 and PPh 4(2) withholding on supplier bills (needs a Billing extension point for withheld amounts); Coretax e-Faktur export as a versioned adapter run by a job; dated tax rates are done (Tax periods, [ADR-0119](../decisions/0119-date-tax-rates-with-periods-on-the-tax-code.md)); a record linking a nota retur or replacement faktur to the original faktur of an issued invoice is not defined by ADR-0111 and needs an owner decision first | ADR-0111 |
 | B4 | Custom fields leftovers | Retire a field and purge values; embed values in the base DTO under a `custom` key (owner's choice) | ADR-0109 |
 | B5 | Pilot readiness | Party CSV import with its web workspace and product, price, address, payment term, and open item import over HTTP are built (ADR-0115), and both accept XLSX over HTTP (ADR-0183), bank statement import with manual reconciliation (ADR-0116), and Accounting's opening journal, clearing verifier, profit and loss and balance sheet (ADR-0117). Opening stock now posts against migration clearing in the load's transaction (ADR-0121). Open: a choice of the other object kinds in the Data imports screen, an import kind for opening stock, and the screen for repeated bank lines (built over HTTP), balances, and MT940 (ADR-0184) | Parity plan Phase 8, ADR-0115, ADR-0116, ADR-0117, ADR-0121 |
@@ -104,6 +104,10 @@ tables, SAP condition technique, payroll in the flagship, a BI platform. Reasons
 section 9.2.
 
 ### B2: next execution steps
+
+> **The renderer changed on 2026-12-31** ([ADR-0287](../decisions/0287-render-stored-pdfs-with-the-same-engine.md)): Typst
+> replaced `pdfnative` and `qr`. What follows is the evidence for the earlier renderer. The rows about contract, ownership, and
+> operations still hold; conformance, workload, and dependency start again with the new one.
 
 The rendering foundation already has snapshot, AST, request, and artifact contracts, an in-memory
 artifact store, a Purchase Order pilot, and an evaluation-only `pdfnative` adapter. The existing
@@ -255,7 +259,7 @@ pilot is most likely to ask for.
 ## 6. Owner decisions already made (do not reopen without a new ADR)
 
 - Coretax output is **not** required in the first pilot month; PPN is calculated from tax codes.
-- Invoice renderer is `pdfnative`, activated only after its eight gates pass.
+- Invoice renderer is the engine of the form designer (ADR-0287), activated only after its eight gates pass.
 - Email transport is SMTP first; sending is a manual action first, automatic as a tenant setting later.
 - Custom fields (ADR-0109) were approved and built before localization Stage A.
 - The credit limit counts confirmed-not-invoiced orders and runs under a customer lock (ADR-0108).

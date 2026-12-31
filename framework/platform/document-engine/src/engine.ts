@@ -1,4 +1,5 @@
 import * as Predicate from "effect/Predicate"
+import type * as Schema from "effect/Schema"
 
 import type { ResolvedDocument } from "../../../foundation/document-template/mod.ts"
 
@@ -8,7 +9,8 @@ import type { ResolvedDocument } from "../../../foundation/document-template/mod
  */
 
 export interface RenderRequest {
-  readonly document: ResolvedDocument
+  /** Fresh from the resolver, or as it was stored; the engine refuses one it cannot read. */
+  readonly document: ResolvedDocument | Schema.Json
   /** Identifies the document inside the PDF. The same request gives the same bytes. */
   readonly identity: string
   /** When the document was issued: an ISO 8601 time in UTC. */

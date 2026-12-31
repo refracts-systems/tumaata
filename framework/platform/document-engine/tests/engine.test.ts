@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
 import { gunzipSync } from "node:zlib"
-import { extractText } from "pdfnative"
+
 import { assert, beforeAll, describe, it } from "@effect/vitest"
 
 import {
@@ -23,6 +23,7 @@ import {
 } from "../../../foundation/document-template/tests/fixture.ts"
 import { type DocumentEngine, RenderRefused } from "../mod.ts"
 import { startTestEngine } from "./host.ts"
+import { pdfPages } from "../../../../tests/support/pdf-text.ts"
 
 let engine: DocumentEngine
 
@@ -50,7 +51,8 @@ const placed = (child: TemplateNode): TemplateNode => ({
 })
 
 /** The printed text, page by page. */
-const textOf = (pdf: Uint8Array) => extractText(pdf).map((page) => page.text.replace(/\s+/g, " "))
+const textOf = async (pdf: Uint8Array) =>
+  (await pdfPages(pdf)).map((page) => page.replace(/\s+/g, " "))
 
 const refusal = (run: () => void) => {
   try {
@@ -87,8 +89,8 @@ describe("document engine", () => {
     assert.include(first.toString("latin1"), "pdfaid:part")
   })
 
-  it("prints every line of a long order once, with its header and carried sums", () => {
-    const pages = textOf(engine.pdf(request(orderTemplate, orderOf(200))))
+  it("prints every line of a long order once, with its header and carried sums", async () => {
+    const pages = await textOf(engine.pdf(request(orderTemplate, orderOf(200))))
     assert.isAbove(pages.length, 4)
     let sum = 0
     let next = 1
@@ -114,10 +116,11 @@ describe("document engine", () => {
     assert.include(pages.join(" "), "Rp 25.135.050,00")
   })
 
-  it("prints text that looks like code as text", () => {
+  it("prints text that looks like code as text", async () => {
     const attack = '#panic("x") $x$ [*b*] <l> #read("/etc/passwd")'
     const node: TemplateNode = { id: "t", kind: "text", runs: [{ text: { id: attack } }] }
-    assert.include(textOf(engine.pdf(request(withNodes(node), orderOf(1)))).join(), attack)
+    const pages = await textOf(engine.pdf(request(withNodes(node), orderOf(1))))
+    assert.include(pages.join(), attack)
   })
 
   it("refuses content taller than its frame, off the page, or without a glyph", () => {
@@ -169,6 +172,53 @@ describe("document engine", () => {
     )
   })
 
+  it("places a logo and a barcode beside other nodes of a row", () => {
+    const code: TemplateNode = {
+      id: "code",
+      kind: "barcode",
+      symbology: "qr",
+      field: "number",
+      wide: 20,
+      high: 20,
+      width: { unit: "mm", value: 30 },
+    }
+
+    const image = `${"0".repeat(64)}.png`
+
+    engine.addImage(
+      image,
+      Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC",
+        "base64",
+      ),
+    )
+
+    const logo: TemplateNode = {
+      id: "logo",
+      image,
+      kind: "image",
+      wide: 24,
+      high: 12,
+      fit: "contain",
+      alt: { id: "Logo" },
+      width: { unit: "mm", value: 24 },
+    }
+
+    const name: TemplateNode = { id: "name", kind: "text", runs: [{ field: "number" }] }
+
+    const row: TemplateNode = {
+      id: "row",
+      kind: "group",
+      layout: "row",
+      children: [logo, code, name],
+    }
+
+    const { boxes, problems } = engine.preview(request(withNodes(row), orderOf(1)))
+    assert.deepStrictEqual(problems, [])
+    const [left] = boxes.filter((box) => box.node === "name")
+    assert.closeTo(left!.x, orderTemplate.sections[0]!.paper.margin.left + 54, 1)
+  })
+
   it("says where a node landed, on each page it covers", () => {
     const { boxes, pages } = engine.preview(request(orderTemplate, orderOf(60)))
     const issuer = boxes.filter((box) => box.node === "issuer")
@@ -214,8 +264,8 @@ describe("document engine", () => {
     )
   })
 
-  it("prints the status mark of the owner on every page", () => {
-    const pages = textOf(engine.pdf(request(orderTemplate, orderOf(60), { id: "DRAF" })))
+  it("prints the status mark of the owner on every page", async () => {
+    const pages = await textOf(engine.pdf(request(orderTemplate, orderOf(60), { id: "DRAF" })))
     assert.isTrue(pages.every((page) => page.includes("DRAF")))
   })
 })

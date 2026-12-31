@@ -1,17 +1,18 @@
 import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
-import { extractText } from "pdfnative"
 
 import {
+  countLayoutParts,
   createDocumentRenderRequest,
   documentContextFromSnapshot,
   type DocumentRenderer,
   sha256Hex,
 } from "../../../framework/foundation/mod.ts"
-import { pdfNativeRendererVersion } from "../../../framework/platform/mod.ts"
+import { typstRendererVersion } from "../../../framework/platform/mod.ts"
 import { makeInvoiceBubblewrapEvaluationRenderer } from "../../../tests/support/invoice-bubblewrap-evaluation.ts"
 import { makeInvoiceDocumentAst, makeInvoiceDocumentSnapshot } from "../../modules/billing/mod.ts"
 import { makeIsolatedInvoiceEvaluationRenderer } from "./invoice-render-isolated.ts"
+import { pdfPages } from "../../../tests/support/pdf-text.ts"
 
 const checkInvoiceRender = (
   renderer: DocumentRenderer,
@@ -75,10 +76,10 @@ const checkInvoiceRender = (
       templateVersion: 1,
       documentSchemaVersion: 1,
       rendererFamily: "native-transactional",
-      rendererVersion: pdfNativeRendererVersion,
+      rendererVersion: typstRendererVersion,
       assetVersions: [],
       capabilities: [],
-      astNodeCount: ast.nodes.length,
+      astNodeCount: countLayoutParts(ast.layout.document),
       pageCount: 20,
       assetBytes: 0,
       correlationId: "invoice-pagination-conformance",
@@ -88,21 +89,20 @@ const checkInvoiceRender = (
       context: documentContextFromSnapshot(snapshot),
       ast,
       request,
+      assets: [],
     })
 
-    const pages = extractText(pdf.bytes).map((page) => page.text)
+    const pages = yield* Effect.promise(() => pdfPages(pdf.bytes))
     const text = pages.join("\n")
 
     assert.isAbove(pages.length, 1)
-    assert.include(text, `INVOICE ${number}`)
+    assert.include(text, "FAKTUR")
+    assert.include(text, number)
     assert.notInclude(text, invoice.id)
     assert.notInclude(text, "customer_invoice")
-    // The native PDF font can map a Japanese glyph back to a compatibility code point.
-    assert.include(text.normalize("NFKC"), names.issuerName)
+    assert.include(text, names.issuerName)
     assert.include(text, names.customerName)
-    assert.include(text, "Subtotal: 800.00")
-    assert.include(text, "Tax: 80.00")
-    assert.include(text, "Total: 880.00")
+    assert.match(text, /Subtotal 800,00\s+Total pajak 80,00\s+Total tagihan 880,00/)
     assert.deepStrictEqual(
       text.match(/ITEM-\d{3}/g),
       invoice.lines.map((_, index) => `ITEM-${String(index + 1).padStart(3, "0")}`),
@@ -113,7 +113,7 @@ const checkInvoiceRender = (
     )
 
     for (const page of pages.filter((value) => /ITEM-\d{3}/.test(value))) {
-      for (const header of ["Description", "Quantity", "Unit price", "Net", "Tax"]) {
+      for (const header of ["Uraian", "Jumlah", "Harga satuan", "Nilai", "Pajak"]) {
         assert.include(page, header)
       }
     }
@@ -135,8 +135,8 @@ it.effect(
       const evidence = yield* checkInvoiceRender(rehearsalRenderer(), "INV-2026-0042")
 
       assert.deepStrictEqual(evidence, {
-        fingerprint: "7074d011584dce9faa8302d8b27154857426751e6cc100fd036382cd803a27e5",
-        contentHash: "aa2c50268a2421cd3adc2deae920f8e08bb38090eb9e378427ffdf12c4e07b1b",
+        fingerprint: "1f707990aa4472b85b97be2577b2e9c20c220221fe456da7bb34bd862f0edf9d",
+        contentHash: "0be80a655c4ff6100dfd64141444de1c1b193949968b83f724131246f9760702",
       })
     }),
   { timeout: resourceRehearsal ? 100_000 : 30_000 },
@@ -152,8 +152,8 @@ it.effect(
       })
 
       assert.deepStrictEqual(evidence, {
-        fingerprint: "fd1a06c1a771e06d87c1533c931503db5a4227b003ced253e1a2b4b3f62caef1",
-        contentHash: "8431ac2542facbcaa5dd5c38a256b1a23a89ddfe07cc986dfc8aad59d555a5d8",
+        fingerprint: "d01b08e647e8e0abf454f038a51d075c97fbfbcd1959a0a8c81d2ae4a493cc7b",
+        contentHash: "bd39f253ff4dc9067b4cb3e2652df66d9eb50b72db259caee45a5a78cd6ba7dc",
       })
     }),
   { timeout: resourceRehearsal ? 100_000 : 30_000 },

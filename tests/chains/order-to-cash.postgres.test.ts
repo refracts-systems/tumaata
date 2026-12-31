@@ -87,7 +87,7 @@ const postWhileRendering = <A, E, R>(
     })
 
     const render = renderer
-      .render({ context: documentContextFromSnapshot(snapshot), ast, request })
+      .render({ context: documentContextFromSnapshot(snapshot), ast, request, assets: [] })
       .pipe(
         Effect.ensuring(
           Effect.sync(() => {

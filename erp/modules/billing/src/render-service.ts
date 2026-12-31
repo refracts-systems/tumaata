@@ -4,7 +4,8 @@ import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
 
 import { invoices } from "../../../../db/schema/billing.ts"
-import { Database } from "../../../../framework/foundation/mod.ts"
+import { canonicalizeJson, Database } from "../../../../framework/foundation/mod.ts"
+import type { Principal } from "../../../../framework/modules/auth/mod.ts"
 import {
   AuthorizationService,
   reachingCommand,
@@ -14,10 +15,17 @@ import { BillingCapabilities } from "./capabilities.ts"
 import { makeBillingDocumentLoader } from "./document-store.ts"
 import {
   GetInvoiceRenderInput,
+  type InvoiceRenderInput,
   InvoiceRenderEvaluationService,
+  PrepareInvoiceRenderInput,
   StageInvoiceRenderInput,
 } from "./render-contract.ts"
-import { InvoiceRenderInputInvalid, validateInvoiceRenderInput } from "./render-input.ts"
+import { InvoiceRenderForms } from "./render-form.ts"
+import {
+  InvoiceRenderInputInvalid,
+  makeInvoiceRenderInput,
+  validateInvoiceRenderInput,
+} from "./render-input.ts"
 import { makePostgresInvoiceRenderStore } from "./render-postgres.ts"
 
 export const makeInvoiceRenderEvaluationService = Effect.gen(function* () {
@@ -26,6 +34,39 @@ export const makeInvoiceRenderEvaluationService = Effect.gen(function* () {
   const parties = yield* PartyService
   const loadDocument = yield* makeBillingDocumentLoader
   const store = yield* makePostgresInvoiceRenderStore
+  const forms = yield* InvoiceRenderForms
+
+  /** Refuses a layout that is not the invoice in the form its company prints it in. */
+  const requireOwnForm = Effect.fnUntraced(function* (
+    principal: Principal,
+    { snapshot, ast, request }: InvoiceRenderInput,
+  ) {
+    const expected = yield* makeInvoiceRenderInput(
+      snapshot,
+      yield* forms.formOf(principal, snapshot),
+      { ...request, astId: ast.astId },
+    )
+
+    const named = ({ templateId, templateVersion, assetVersions }: typeof request) =>
+      canonicalizeJson({ templateId, templateVersion, assetVersions })
+
+    const reason =
+      ast.checksum !== expected.ast.checksum
+        ? "ast"
+        : named(request) !== named(expected.request)
+          ? "request"
+          : null
+
+    if (reason !== null) {
+      yield* Effect.fail(
+        new InvoiceRenderInputInvalid({
+          tenantId: snapshot.tenantId,
+          invoiceId: snapshot.source.id,
+          reason,
+        }),
+      )
+    }
+  })
 
   /** The request, once its invoice is in a legal entity the caller may read. */
   const readable = Effect.fnUntraced(function* (
@@ -82,7 +123,11 @@ export const makeInvoiceRenderEvaluationService = Effect.gen(function* () {
           if (prior !== null) return yield* store.put(checked)
           const issued = yield* store.findIssued(decoded.tenantId, checked.snapshot.source.id)
 
-          if (issued !== null) return yield* store.put(checked)
+          if (issued !== null) {
+            yield* requireOwnForm(decoded.principal, checked)
+
+            return yield* store.put(checked)
+          }
 
           const names = yield* parties.lockDocumentParties({
             principal: decoded.principal,
@@ -111,10 +156,38 @@ export const makeInvoiceRenderEvaluationService = Effect.gen(function* () {
             )
           }
 
+          yield* requireOwnForm(decoded.principal, checked)
+
           return yield* store.put(checked)
         }),
         "billing.render_input.verify_parties",
       )
+    }),
+    prepare: Effect.fn("BillingRenderEvaluation.prepare")(function* (
+      input: Schema.Codec.Encoded<typeof PrepareInvoiceRenderInput>,
+    ) {
+      const { rendererVersion, correlationId } =
+        yield* Schema.decodeUnknownEffect(PrepareInvoiceRenderInput)(input)
+
+      const { principal, tenantId, invoiceId } = yield* readable(input)
+      const issued = yield* store.findIssued(tenantId, invoiceId)
+
+      if (issued === null) return null
+
+      return yield* makeInvoiceRenderInput(issued, yield* forms.formOf(principal, issued), {
+        rendererVersion,
+        correlationId,
+      })
+    }),
+    getImages: Effect.fn("BillingRenderEvaluation.getImages")(function* (
+      input: Schema.Codec.Encoded<typeof GetInvoiceRenderInput>,
+    ) {
+      const { principal, tenantId, invoiceId } = yield* readable(input)
+      const stored = yield* store.find(tenantId, invoiceId)
+
+      return stored === null
+        ? []
+        : yield* forms.imagesOf(principal, tenantId, stored.ast.layout.images)
     }),
     get: Effect.fn("BillingRenderEvaluation.get")(function* (
       input: Schema.Codec.Encoded<typeof GetInvoiceRenderInput>,

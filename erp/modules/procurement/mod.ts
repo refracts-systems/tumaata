@@ -51,7 +51,6 @@ export type {
 } from "./src/contract.ts"
 
 export {
-  makePurchaseOrderDocumentAst,
   makePurchaseOrderDocumentContext,
   makePurchaseOrderDocumentSnapshot,
   PurchaseOrderDocumentPayload,
@@ -60,7 +59,6 @@ export {
 } from "./src/document.ts"
 
 export type {
-  PurchaseOrderDocumentAst,
   PurchaseOrderDocumentContext,
   PurchaseOrderDocumentPayload as PurchaseOrderDocumentPayloadType,
   PurchaseOrderDocumentSnapshot as PurchaseOrderDocumentSnapshotType,

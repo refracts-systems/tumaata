@@ -8,6 +8,7 @@
 - Compatible with: ADR-0091, ADR-0102, ADR-0110
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0287 (the renderer and what it draws)
 
 > **Related documents**
 >

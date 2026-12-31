@@ -23,7 +23,7 @@ This reference explains the conceptual difference between a conventional ERP rep
 tumaata document-platform direction. The comparison is intentionally approximate: it is a design
 contrast, not a complete audit of Odoo's current implementation.
 
-The central distinction is not `pdfnative` versus `wkhtmltopdf`. It is where the document model lives.
+The central distinction is not Typst versus `wkhtmltopdf`. It is where the document model lives.
 
 ## 1. The fundamental distinction
 
@@ -294,7 +294,7 @@ not:
 ```text
 visual designer
       ↓
-HTML or pdfnative-specific API
+HTML or renderer-specific API
 ```
 
 A preview may use the same renderer contract as production output, but the preview remains a

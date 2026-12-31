@@ -6,6 +6,7 @@ import * as Layer from "effect/Layer"
 import * as TestClock from "effect/testing/TestClock"
 
 import {
+  countLayoutParts,
   createDocumentRenderRequest,
   type DocumentRenderer,
   makeDocumentRenderJobPayload,
@@ -91,7 +92,7 @@ it.effect("renews a render lease and stops when the lease is lost", () =>
       rendererVersion: "test@1",
       assetVersions: [],
       capabilities: [],
-      astNodeCount: ast.nodes.length,
+      astNodeCount: countLayoutParts(ast.layout.document),
       pageCount: 1,
       assetBytes: 0,
       correlationId: "heartbeat-test",
@@ -135,6 +136,7 @@ it.effect("renews a render lease and stops when the lease is lost", () =>
 
     const billing = partial<InvoiceRenderEvaluationService>()({
       get: () => Effect.succeed({ snapshot, ast, request }),
+      getImages: () => Effect.succeed([]),
     })
 
     const completion = partial<InvoiceRenderCompletionService>()({

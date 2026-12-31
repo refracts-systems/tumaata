@@ -1,0 +1,225 @@
+/* Primitif saringan untuk kanvas tumaata. Satu bentuk untuk semua daftar:
+   Tampilan (syarat yang disimpan dengan nama), Saring (bidang, pembanding, nilai), dan Tabel (kolom dan tinggi baris).
+   Papan hanya menyatakan bidang apa yang boleh disaring; bentuk, jumlah, dan perilakunya ada di sini. */
+(() => {
+  if (typeof document !== 'object' || !document.documentElement || window.TmSaring) return;
+  const I = (d) => '<svg width="16" height="16" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="' + d + '"/></svg>';
+  const IK = { bawah: I('M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z'), x: I('M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z'), plus: I('M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z'), cek: I('M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z'), cari: I('M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z'), kiri: I('M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z') };
+  const GAYA = `:host{display:block;min-width:0;--ink:#1C1C1E;--mut:#5F5F67;--ln:#D6D6DB;--ctl:#8E8E96;--srf:#fff;--tl:#F1F1F4;--hv:#ECECEF;--on:#DCE8E3;--sg:#3E574F;--bt:#2F6B57;--bti:#fff}
+:host([data-gelap]){--ink:#EDF2EF;--mut:#A9B5AF;--ln:#33413B;--ctl:#71817A;--srf:#18201D;--tl:#1F2925;--hv:#28342F;--on:#2C443B;--sg:#A9CDBE;--bt:#A9CDBE;--bti:#111614}
+*{box-sizing:border-box}button,input,select{font:500 14px/20px 'Rubik',Arial,sans-serif;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}svg{flex:none;display:block}
+.w{color:var(--ink);font:400 14px/20px 'Rubik',Arial,sans-serif;display:flex;flex-direction:column;gap:8px}
+.a,.b{display:flex;align-items:center;gap:8px;min-width:0}.b{flex-wrap:wrap}.sp{flex:1}[hidden]{display:none!important}
+.pn{display:flex;gap:2px;padding:3px;border-radius:13px;background:var(--tl);min-width:0}
+.pn button{display:flex;align-items:center;gap:7px;min-height:36px;padding:0 12px;border-radius:10px;color:var(--mut);white-space:nowrap}.pn button:hover{color:var(--ink)}
+.pn [aria-pressed=true]{background:var(--on);color:var(--ink);font-weight:600}.pn svg{color:var(--sg);width:14px;height:14px}.jm{font-variant-numeric:tabular-nums;color:var(--mut);font-weight:500}[aria-pressed=true] .jm{color:inherit}
+.t{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 12px;border-radius:10px;color:var(--ink);white-space:nowrap}.t:hover{background:var(--hv)}.t svg{width:14px;height:14px;color:var(--mut)}.t[aria-expanded=true]{background:var(--tl)}
+.tb{border:1px dashed var(--ctl)}.tb svg{color:var(--sg)}
+.q{position:relative;flex:0 1 264px;min-width:180px}.q svg{position:absolute;left:12px;top:12px;color:var(--mut);pointer-events:none}.q input{width:100%;min-height:40px;padding:0 12px 0 36px}
+.q input,.i{border:1px solid var(--ctl);border-radius:10px;background:var(--srf);color:var(--ink);font-weight:400}::placeholder{color:var(--mut);opacity:1}
+.k{display:inline-flex;align-items:stretch;min-height:40px;max-width:100%;border-radius:10px;background:var(--srf);box-shadow:inset 0 0 0 1px var(--ctl);overflow:hidden}.k>button:first-child{padding:0 4px 0 12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}.k>button:last-child{width:36px;display:grid;place-items:center;color:var(--mut);flex:none}.k>button:hover{background:var(--hv);color:var(--ink)}.k i{font-style:normal;color:var(--mut);margin-right:5px}.k b{font-weight:600}.k svg{width:14px;height:14px}
+.n{color:var(--mut);white-space:nowrap}.lk{min-height:40px;padding:0 6px;color:var(--sg);font-weight:600;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.p{position:fixed;margin:0;inset:auto;border:0;padding:8px;width:min(340px,calc(100vw - 24px));max-height:min(460px,calc(100vh - 24px));overflow:auto;overscroll-behavior:contain;border-radius:14px;background:var(--srf);color:var(--ink);box-shadow:0 0 0 1px var(--ln),0 16px 40px rgba(20,20,30,.2);font:400 14px/20px 'Rubik',Arial,sans-serif}
+.p h3{margin:0;padding:10px 10px 4px;font:600 13px/18px 'Rubik',Arial,sans-serif;color:var(--mut)}.p h2{margin:0;font:600 15px/20px 'Rubik',Arial,sans-serif;flex:1}
+.kp{display:flex;align-items:center;gap:4px;padding:0 0 6px 4px}.kp .t{padding:0 10px}
+.r{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:4px 10px;border-radius:10px;text-align:left;color:var(--ink)}.r:hover{background:var(--hv)}.r>span:first-of-type{flex:1;min-width:0}.r[disabled]{color:var(--mut);cursor:default;background:none}.r small{display:block;font-size:13px;line-height:17px;color:var(--mut)}.r.nol{color:var(--mut)}
+.c{flex:none;width:20px;height:20px;border-radius:6px;box-shadow:inset 0 0 0 1.5px var(--ctl);display:grid;place-items:center;color:transparent}.c svg{width:13px;height:13px}[aria-checked=true] .c{background:var(--sg);box-shadow:none;color:var(--srf)}[role=radio] .c{border-radius:50%}
+.v2{display:flex;align-items:center}.v2 .r{flex:1;min-width:0}.v2 .lk{font-size:13px;font-weight:500}.v2 .lk[disabled]{color:var(--mut);text-decoration:none;cursor:default}
+.f{display:flex;flex-direction:column;gap:8px;padding:4px}.f .bar{display:flex;align-items:center;gap:8px}.i{width:100%;min-height:40px;padding:0 12px}select.i{appearance:auto}.f label{font-size:13px;color:var(--mut)}.ps{margin:0;font-size:13px;line-height:18px;color:var(--mut);padding:0 4px}
+.kk{position:sticky;bottom:-8px;display:flex;gap:8px;align-items:center;justify-content:space-between;margin:8px -8px -8px;padding:8px 12px;background:var(--srf);border-top:1px solid var(--ln)}.u{min-height:40px;padding:0 14px;border-radius:10px;background:var(--bt);color:var(--bti);font-weight:600}.u[disabled]{background:var(--tl);color:var(--mut);cursor:default}
+.sg{display:flex;gap:2px;padding:3px;border-radius:13px;background:var(--tl)}.sg button{flex:1;min-height:36px;border-radius:10px;color:var(--mut)}.sg [aria-pressed=true]{background:var(--on);color:var(--ink);font-weight:600}
+:focus-visible{outline:3px solid var(--sg);outline-offset:1px}.p .r:focus-visible,.k>button:focus-visible{outline-offset:-3px}
+.b ::slotted(.ksg){flex:1 0 100%!important;padding:28px 4px 0!important;font-size:16px!important}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+:host([data-sempit]) .t,:host([data-sempit]) .k,:host([data-sempit]) .q input,:host([data-sempit]) .lk{min-height:44px}:host([data-sempit]) .q{flex:1 0 100%}:host([data-sempit]) .q svg{top:14px}:host([data-sempit]) .k>button:last-child{width:44px}:host([data-sempit]) .p .r{min-height:46px}:host([data-sempit]) .tp{background:var(--on);font-weight:600;min-width:0;overflow:hidden}
+@media(max-width:600px){.p{inset:auto 0 0 0!important;width:100%;max-width:none;max-height:78vh;border-radius:18px 18px 0 0;padding:12px 12px 20px}.p::backdrop{background:rgba(20,20,30,.35)}.kk{bottom:-20px;margin:8px -12px -20px;padding:10px 16px 20px}input,select{font-size:16px!important}}
+@media(prefers-reduced-motion:no-preference){.p:popover-open{animation:m .14s ease-out}@keyframes m{from{opacity:0;transform:translateY(-4px)}}}`;
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const rib = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.');
+  const BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'], AKH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const tgl = (n) => (n % 100) + ' ' + BLN[Math.floor(n / 100) % 100 - 1] + ' ' + Math.floor(n / 1e4);
+  const hari = (n, t) => { const d = new Date(Math.floor(n / 1e4), Math.floor(n / 100) % 100 - 1, n % 100 + t); return d.getFullYear() * 1e4 + (d.getMonth() + 1) * 100 + d.getDate(); };
+  // "24/11", "24 nov", "24 Nov 2026", "24-11-2026"; tahun yang tidak ditulis memakai tahun berjalan.
+  const bacaTgl = (t, kini) => { const m = String(t || '').trim().toLowerCase().match(/^(\d{1,2})[\s\/.\-]+([a-z]+|\d{1,2})(?:[\s\/.\-]+(\d{4}))?$/); if (!m) return null; const b = /\d/.test(m[2]) ? +m[2] : BLN.findIndex((x) => m[2].startsWith(x.toLowerCase())) + 1, th = +(m[3] || Math.floor(kini / 1e4)); if (b < 1 || b > 12 || +m[1] < 1 || +m[1] > AKH[b - 1]) return null; return hari(th * 1e4 + b * 100 + +m[1], 0); };
+  // "100 jt", "1,5 m", "250.000"
+  const bacaUang = (t) => { const m = String(t || '').trim().toLowerCase().replace(/^(rp|idr|usd)\s*/, '').match(/^(-?[\d.]+(?:,\d+)?)\s*(rb|ribu|jt|juta|m|miliar)?$/); if (!m) return null; const n = parseFloat(m[1].replace(/\./g, '').replace(',', '.')); return isNaN(n) ? null : n * ({ r: 1e3, j: 1e6, m: 1e9 }[(m[2] || '')[0]] || 1); };
+  const pendek = (n) => Math.abs(n) >= 1e9 ? String(n / 1e9).replace('.', ',') + ' M' : Math.abs(n) >= 1e6 ? String(n / 1e6).replace('.', ',') + ' jt' : rib(n);
+  const OP = { uang: [['atas', 'di atas'], ['bawah', 'di bawah'], ['antara', 'antara']], tanggal: [['lewat', 'sudah lewat'], ['depan', 'dalam beberapa hari ke depan'], ['sebelum', 'sebelum'], ['sesudah', 'sesudah'], ['antara', 'antara']] };
+  const LAIN = [['isi', 'ada nilainya'], ['kosong', 'kosong']];
+  const semua = {};
+
+  class Saringan {
+    constructor(id) { this.id = id; this.st = { tp: null, q: '', s: [], my: [], pin: null, rapat: false, sb: {} }; this.pop = null; this.el = null; }
+    atur(def, ubah) {
+      this.def = def; this.ubah = ubah;
+      if (!this.st.tp || !this.V().some((v) => v.k === this.st.tp)) this.muat(this.V()[0]);
+      if (!this.st.pin) this.st.rapat = !!def.rapat;
+      if (!this.st.pin) this.st.pin = def.tampilan.filter((v) => v.pin !== false).slice(0, 4).map((v) => v.k);
+      clearTimeout(this.jam); this.jam = setTimeout(() => this.gambar(), 0); return this;
+    }
+    V() { return this.def.tampilan.concat(this.st.my); }
+    muat(v) { this.st.tp = v.k; this.st.s = JSON.parse(JSON.stringify(v.s || [])); this.st.sb = { ...(v.sb || {}) }; }
+    kini() { return this.V().find((v) => v.k === this.st.tp); }
+    diubah() { const v = this.kini(), r = (s, sb) => JSON.stringify([s || [], Object.keys(sb || {}).filter((k) => sb[k]).sort()]); return r(v.s, v.sb) !== r(this.st.s, this.st.sb); }
+    B(k) { return this.def.bidang.find((b) => b.k === k); }
+    punya(r, c) {
+      const b = this.B(c.k); if (!b) return true; const x = b.nilai(r), kini = this.def.kini;
+      if (b.j === 'pilihan') { const a = (Array.isArray(x) ? x : [x]).map((y) => y || ''), ada = (a.length ? a : ['']).some((y) => c.v.includes(y)); return c.o === 'bukan' ? !ada : ada; }
+      const [n, m] = b.j === 'uang' ? (Array.isArray(x) ? x : [x, 'IDR']) : [x], nol = n === null || n === undefined || n === '';
+      if (c.o === 'kosong') return nol; if (c.o === 'isi') return !nol; if (nol) return false;
+      if (b.j === 'uang') { if (m !== (c.m || 'IDR')) return false; return c.o === 'atas' ? n > c.v[0] : c.o === 'bawah' ? n < c.v[0] : n >= c.v[0] && n <= c.v[1]; }
+      return c.o === 'lewat' ? n < kini : c.o === 'depan' ? n >= kini && n <= hari(kini, c.v[0]) : c.o === 'sebelum' ? n < c.v[0] : c.o === 'sesudah' ? n > c.v[0] : n >= c.v[0] && n <= c.v[1];
+    }
+    cocok(r, s = this.st.s, q = this.st.q) {
+      if (this.def.dasar && !this.def.dasar(r, s)) return false;
+      const t = q.trim().toLowerCase(); if (t && !t.split(/\s+/).every((w) => this.def.teks(r).toLowerCase().includes(w))) return false;
+      return s.every((c) => this.punya(r, c));
+    }
+    jml(s, q) { return this.def.baris.filter((r) => (!this.def.hitung || this.def.hitung(r, s)) && this.cocok(r, s, q)).length; }
+    total(v) { return this.def.jumlah && v.k in this.def.jumlah ? this.def.jumlah[v.k] : this.jml(v.s || [], ''); }
+    kata(c) {
+      const b = this.B(c.k), rp = (n) => (b.j === 'uang' ? (b.polos ? '' : c.m && c.m !== 'IDR' ? c.m + ' ' : 'Rp ') + pendek(n) : tgl(n)), nm = (v) => v === '' ? 'kosong' : (b.nama && b.nama[v]) || v;
+      if (c.o === 'kosong' || c.o === 'isi') return [b.n, c.o === 'isi' ? 'ada' : 'kosong'];
+      if (b.j === 'pilihan') return [b.n + (c.o === 'bukan' ? ' bukan' : ''), c.v.slice(0, 2).map(nm).join(' atau ') + (c.v.length > 2 ? ' +' + (c.v.length - 2) : '')];
+      if (c.o === 'lewat') return [b.n, 'sudah lewat']; if (c.o === 'depan') return [b.n, c.v[0] + ' hari ke depan'];
+      if (c.o === 'antara') return [b.n, rp(c.v[0]) + ' sampai ' + rp(c.v[1])];
+      return [b.n, { atas: 'di atas ', bawah: 'di bawah ', sebelum: 'sebelum ', sesudah: 'sesudah ' }[c.o] + rp(c.v[0])];
+    }
+    // Papan bisa memindahkan tampilan, misalnya kembali ke daftar utama setelah pertanyaan dijawab.
+    ke(k) { this.muat(this.V().find((v) => v.k === k) || this.V()[0]); this.st.q = ''; }
+    kabari(j) { this.ubah(j); this.gambar(); }
+
+    pasang(el) {
+      this.el = el; const a = el.shadowRoot || el.attachShadow({ mode: 'open' });
+      if (!a.firstChild) { a.innerHTML = '<style>' + GAYA + '</style><div class="w"><div class="a"></div><div class="b"><label class="q">' + IK.cari + '<input type="text" autocomplete="off" data-f="q"></label><span class="tk" style="display:contents"></span><span class="sp"></span><slot></slot><span class="tb1" style="display:contents"></span></div><span class="sr" role="status"></span></div><div class="p" popover="manual" role="dialog"></div>'; }
+      const baru = !el.__sr; if (el.__sr && el.__sr !== this) { el.__sr.pop = null; el.__sr.el = null; }
+      el.__sr = this;
+      if (baru) {
+        const T = () => el.__sr, p = a.querySelector('.p'), inp = a.querySelector('.q input');
+        inp.addEventListener('input', () => { T().st.q = inp.value; T().kabari('cari'); });
+        a.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && b.getAttribute('aria-disabled') !== 'true') T().lakukan(b.dataset.a, b.dataset.v, b); });
+        a.addEventListener('input', (e) => { const f = e.target.dataset.i; if (f) T().isi(f, e.target.value); });
+        // Tombol pintas papan (S setujui, T tolak) tidak boleh ikut terpicu saat orang mengetik di sini.
+        a.addEventListener('keydown', (e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') return; e.stopPropagation();
+          if (e.key === 'Escape') { if (T().pop) { e.preventDefault(); T().tutup(true); } else if (e.target === inp && inp.value) { inp.value = ''; T().st.q = ''; T().kabari('cari'); } return; }
+          if (e.key === 'Enter' && e.target.dataset && e.target.dataset.i) { e.preventDefault(); const u = p.querySelector('.u'); if (u && !u.disabled) u.click(); return; }
+          if (e.target === inp && e.key === 'Backspace' && !inp.value && T().st.s.length) { e.preventDefault(); T().st.s = T().st.s.slice(0, -1); T().kabari('syarat'); return; }
+          if (/^Arrow(Up|Down)$/.test(e.key) && p.contains(e.target) && e.target.tagName !== 'SELECT') { const L = [...p.querySelectorAll('button:not([disabled]),input,select')], n = L.indexOf(e.target) + (e.key === 'ArrowDown' ? 1 : -1); if (L[n]) { e.preventDefault(); L[n].focus(); } }
+        });
+        new ResizeObserver(() => { const s = el.clientWidth < 620; if (s !== el.hasAttribute('data-sempit')) { el.toggleAttribute('data-sempit', s); T().gambar(); } else if (T().pop) T().letak(); }).observe(el);
+      }
+      el.toggleAttribute('data-sempit', el.clientWidth < 620 && el.clientWidth > 0);
+    }
+    gambar() {
+      const el = document.querySelector('[data-tmsr="' + this.id + '"]'); if (!el) { this.el = null; this.pop = null; return; }
+      if (el.__sr !== this) this.pasang(el);
+      const a = el.shadowRoot, D = this.def, S = this.st, V = this.V(), v = this.kini(), beda = this.diubah(), sempit = el.hasAttribute('data-sempit'), satu = V.length < 2;
+      el.toggleAttribute('data-gelap', !!el.closest('.dk'));
+      const f = a.activeElement, fk = f && f.dataset.f, car = f && f.setSelectionRange && f.type === 'text' ? [f.selectionStart, f.selectionEnd] : null;
+      const inp = a.querySelector('.q input'); if (inp.value !== S.q) inp.value = S.q; inp.placeholder = D.cari; inp.setAttribute('aria-label', D.cari);
+      const nm = (x) => esc(x.n), ub = (x) => x === v && beda ? ' <span class="jm">· diubah</span>' : '', jj = (x) => ' <span class="jm">' + rib(this.total(x)) + '</span>', buka = (j, k) => 'aria-haspopup="dialog" aria-expanded="' + (this.pop && this.pop.j === j && (k === undefined || this.pop.k === k) ? 'true' : 'false') + '"';
+      const pin = V.filter((x) => S.pin.includes(x.k)), tab = pin.concat(pin.includes(v) ? [] : [v]);
+      const lk = beda ? '<button class="lk" data-a="simpan" data-f="simpan">Simpan tampilan</button><button class="lk" data-a="balik" data-f="balik">Kembalikan</button>' : '';
+      const tb = '<button class="t" data-a="tabel" data-f="tabel" ' + buka('tabel') + '>Tabel' + IK.bawah + '</button>';
+      a.querySelector('.a').hidden = satu; a.querySelector('.tb1').innerHTML = satu ? tb : '';
+      a.querySelector('.a').innerHTML = satu ? '' : (sempit ? '<button class="t tp" data-a="tampilan" data-f="tampilan" ' + buka('tampilan') + '>' + nm(v) + (S.pin.includes(v.k) ? jj(v) : '') + ub(v) + IK.bawah + '</button>'
+        : '<div class="pn" role="group" aria-label="Tampilan">' + tab.map((x) => '<button data-a="pilih" data-v="' + x.k + '" data-f="t-' + x.k + '" aria-pressed="' + (x === v) + '">' + (x === v ? IK.cek : '') + '<span>' + nm(x) + (S.pin.includes(x.k) ? jj(x) : '') + ub(x) + '</span></button>').join('') + '</div><button class="t" data-a="tampilan" data-f="tampilan" ' + buka('tampilan') + '>Tampilan' + IK.bawah + '</button>')
+        + '<span class="sp"></span>' + (sempit ? '' : lk) + tb;
+      const n = this.jml(S.s, S.q), dari = S.s.length || S.q.trim();
+      a.querySelector('.tk').innerHTML = S.s.map((c) => { const [x, y] = this.kata(c); return '<span class="k"><button data-a="syarat" data-v="' + c.k + '" data-f="s-' + c.k + '" ' + buka('syarat', c.k) + '><i>' + esc(x) + '</i><b>' + esc(y) + '</b></button><button data-a="lepas" data-v="' + c.k + '" data-f="x-' + c.k + '" aria-label="Lepas syarat ' + esc(x + ' ' + y) + '">' + IK.x + '</button></span>'; }).join('')
+        + '<button class="t tb" data-a="bidang" data-f="bidang" ' + buka('bidang') + '>' + IK.plus + 'Saring</button>' + (dari ? '<span class="n">' + rib(n) + ' ' + esc(D.benda) + '</span>' : '')
+        + (sempit || satu ? lk : '');
+      const sr = a.querySelector('.sr'), kt = dari ? n + ' ' + D.benda + ' cocok' : ''; if (sr.textContent !== kt) sr.textContent = kt;
+      this.isiPop(a);
+      if (fk) { const g = a.querySelector('[data-f="' + CSS.escape(fk) + '"]'); if (g && g !== a.activeElement) { g.focus({ preventScroll: true }); if (car && g.setSelectionRange) try { g.setSelectionRange(car[0], car[1]); } catch (e) { /* bukan teks */ } } else if (!g && this.pop) this.fokusPop(); }
+    }
+    isiPop(a) {
+      const p = a.querySelector('.p'), P = this.pop; if (!P) { if (p.matches(':popover-open')) p.hidePopover(); return; }
+      const g = p.scrollTop, h = this['p_' + P.j](P); p.setAttribute('aria-label', h[0]); p.innerHTML = h[1]; if (!p.matches(':popover-open')) p.showPopover(); p.scrollTop = g; this.letak();
+    }
+    letak() {
+      const a = this.el && this.el.shadowRoot, p = a && a.querySelector('.p'); if (!p || !this.pop || innerWidth <= 600) return;
+      const j = this.jangkar(a), r = j.getBoundingClientRect(), h = p.offsetHeight, w = p.offsetWidth, bw = innerHeight - r.bottom - 14;
+      const y = h <= bw || bw > r.top ? Math.min(r.bottom + 6, Math.max(8, innerHeight - h - 8)) : Math.max(8, r.top - h - 6);
+      p.style.left = Math.max(12, Math.min(r.left, innerWidth - w - 12)) + 'px'; p.style.top = y + 'px';
+    }
+    jangkar(a) { const P = this.pop; return (P.j === 'syarat' && a.querySelector('[data-f="s-' + P.k + '"]')) || a.querySelector('[data-f="' + (P.j === 'syarat' ? 'bidang' : P.j === 'simpan' ? 'simpan' : P.j) + '"]') || a.querySelector('[data-f="tampilan"]'); }
+    fokusPop() { const p = this.el.shadowRoot.querySelector('.p'), x = p.querySelector('[data-aw]') || p.querySelector('input,.r:not([disabled]),select,button'); if (x) x.focus({ preventScroll: true }); }
+    buka(P) { this.pop = P; this.gambar(); this.fokusPop(); }
+    tutup(balik) { if (!this.pop) return; const a = this.el.shadowRoot, j = balik && this.jangkar(a); this.pop = null; this.gambar(); if (balik) { const g = (j && a.querySelector('[data-f="' + j.dataset.f + '"]')) || a.querySelector('[data-f="bidang"]'); if (g) g.focus({ preventScroll: true }); } }
+
+    p_tampilan() {
+      const S = this.st, V = this.V(), penuh = S.pin.length >= 4, G = [['Tumaata', 'Bawaan Tumaata'], ['Perusahaan', 'Untuk perusahaan'], ['Saya', 'Milik saya']];
+      return ['Tampilan', G.map(([g, n]) => { const L = V.filter((v) => (v.g || 'Tumaata') === g); return L.length ? '<h3>' + n + '</h3>' + L.map((v) => { const ada = S.pin.includes(v.k), h = v.k === this.def.tampilan[0].k; return '<div class="v2"><button class="r" role="radio" aria-checked="' + (v.k === S.tp) + '" data-a="pilih" data-v="' + v.k + '" data-f="v-' + v.k + '"' + (v.k === S.tp ? ' data-aw' : '') + '><span class="c" style="flex:none">' + IK.cek + '</span><span style="flex:1">' + esc(v.n) + (v.u ? '<small>' + esc(v.u) + '</small>' : '') + '</span>' + (ada ? '<span class="jm">' + rib(this.total(v)) + '</span>' : '') + '</button>' + (h ? '' : '<button class="lk" data-a="semat" data-v="' + v.k + '" data-f="p-' + v.k + '"' + (!ada && penuh ? ' disabled' : '') + ' aria-label="' + (ada ? 'Lepas ' : 'Sematkan ') + esc(v.n) + '">' + (ada ? 'Lepas' : 'Sematkan') + '</button>') + '</div>'; }).join('') : ''; }).join('')
+        + '<p class="ps" style="padding:8px 10px 4px">' + (penuh ? 'Sudah empat yang disematkan. Lepas satu untuk menyematkan yang lain.' : 'Yang disematkan tampil di atas daftar dengan jumlahnya, paling banyak empat.') + '</p>'];
+    }
+    p_tabel() {
+      const S = this.st, K = this.def.kolom;
+      return ['Tabel', '<div class="f"><label id="tg">Tinggi baris</label><div class="sg" role="group" aria-labelledby="tg">' + [['', 'Lega'], ['1', 'Padat']].map(([k, n]) => '<button data-a="rapat" data-v="' + k + '" data-f="r-' + k + '" aria-pressed="' + (!!k === S.rapat) + '">' + n + '</button>').join('') + '</div></div>' + (K ? '<h3>Kolom</h3>' + K.map((k) => '<button class="r" role="checkbox" aria-checked="' + !S.sb[k.k] + '" data-a="kolom" data-v="' + k.k + '" data-f="k-' + k.k + '"' + (k.wajib ? ' disabled' : '') + '><span class="c" style="flex:none">' + IK.cek + '</span><span>' + esc(k.n) + (k.wajib ? '<small>Selalu tampil</small>' : '') + '</span></button>').join('') : '') + '<p class="ps" style="padding:8px 10px 4px">Ini hanya mengubah cara membaca. Baris yang tampil tetap sama.</p>'];
+    }
+    p_bidang(P) {
+      const t = (P.t || '').toLowerCase(), G = [['', 'Bidang'], ['tambahan', 'Bidang tambahan perusahaan'], ['aplikasi', 'Dari aplikasi tambahan']], L = this.def.bidang.filter((b) => !t || b.n.toLowerCase().includes(t));
+      return ['Pilih bidang', (this.def.bidang.length > 7 ? '<div class="f"><input class="i" data-i="cariB" data-f="cariB" type="text" autocomplete="off" aria-label="Cari bidang" placeholder="Cari bidang" value="' + esc(P.t || '') + '"></div>' : '') + G.map(([g, n]) => { const X = L.filter((b) => (b.g || '') === g); return X.length ? '<h3>' + n + '</h3>' + X.map((b) => '<button class="r" data-a="syarat" data-v="' + b.k + '" data-f="b-' + b.k + '"><span>' + esc(b.n) + (b.ket ? '<small>' + esc(b.ket) + '</small>' : '') + '</span>' + (this.st.s.some((c) => c.k === b.k) ? '<span class="jm">dipakai</span>' : '') + '</button>').join('') : ''; }).join('') + (L.length ? '' : '<p class="ps" style="padding:10px">Tidak ada bidang bernama itu.</p>')];
+    }
+    p_syarat(P) {
+      const b = this.B(P.k), d = P.d, lain = this.st.s.filter((c) => c.k !== P.k), kepala = '<div class="kp"><button class="t" data-a="bidang" data-f="kembali" aria-label="Pilih bidang lain">' + IK.kiri + '</button><h2>' + esc(b.n) + '</h2></div>'; let h = '';
+      if (b.j === 'pilihan') {
+        const m = new Map(); (b.semua || []).forEach((v) => m.set(v, 0)); this.def.baris.forEach((r) => { const x = b.nilai(r), A = Array.isArray(x) ? (x.length ? x : ['']) : [x || '']; A.forEach((v) => { if (!m.has(v)) m.set(v, 0); }); if ((!this.def.hitung || this.def.hitung(r, lain.concat([{ k: P.k, o: 'ya', v: A }]))) && this.cocok(r, lain.concat(this.def.dasar ? [{ k: P.k, o: 'ya', v: A }] : []))) A.forEach((v) => m.set(v, m.get(v) + 1)); });
+        const nama = (v) => v === '' ? 'Kosong' : (b.nama && b.nama[v]) || v, t = (P.t || '').toLowerCase();
+        const L = [...m.entries()].sort((x, y) => (P.dulu.includes(y[0]) - P.dulu.includes(x[0])) || (b.semua ? 0 : (x[0] === '') - (y[0] === '') || nama(x[0]).localeCompare(nama(y[0]), 'id'))), T = L.filter(([v]) => !t || nama(v).toLowerCase().includes(t));
+        h = '<div class="f"><div class="sg" role="group" aria-label="Pembanding">' + [['ya', 'Salah satu dari'], ['bukan', 'Bukan']].map(([o, n]) => '<button data-a="op" data-v="' + o + '" data-f="o-' + o + '" aria-pressed="' + (d.o === o) + '">' + n + '</button>').join('') + '</div>' + (L.length > 7 ? '<input class="i" data-i="cariV" data-f="cariV" data-aw type="text" autocomplete="off" aria-label="Cari ' + esc(b.n) + '" placeholder="Cari di ' + L.length + ' pilihan" value="' + esc(P.t || '') + '">' : '') + '</div>'
+          + T.map(([v, n]) => '<button class="r' + (n ? '' : ' nol') + '" role="checkbox" aria-checked="' + d.v.includes(v) + '" data-a="nilai" data-v="' + esc(v) + '" data-f="n-' + esc(v) + '"><span class="c" style="flex:none">' + IK.cek + '</span><span style="flex:1">' + esc(nama(v)) + '</span><span class="jm">' + rib(n) + '</span></button>').join('') + (T.length ? '' : '<p class="ps" style="padding:10px">Tidak ada pilihan bernama itu.</p>');
+      } else {
+        const O = OP[b.j].concat(b.kosong ? LAIN : []), u = b.j === 'uang', mt = b.mata || ['IDR'], satu = !['lewat', 'kosong', 'isi'].includes(d.o), dua = d.o === 'antara';
+        const isian = (i, l) => { const x = d.t[i] || '', y = d.o === 'depan' ? null : u ? bacaUang(x) : bacaTgl(x, this.def.kini), salah = x.trim() && y === null && d.o !== 'depan'; return '<input class="i" data-i="n' + i + '" data-f="n' + i + '"' + (i ? '' : ' data-aw') + ' type="text" inputmode="' + (d.o === 'depan' ? 'numeric' : 'text') + '" autocomplete="off" aria-label="' + l + '" placeholder="' + (d.o === 'depan' ? '7' : u ? (b.polos ? 'misalnya 10' : 'misalnya 100 jt') : 'misalnya 30 Nov') + '" value="' + esc(x) + '"' + (salah ? ' aria-invalid="true"' : '') + '><p class="ps">' + (d.o === 'depan' ? 'hari, sampai ' + tgl(hari(this.def.kini, +x || 0)) : salah ? (u ? 'Tulis angka, misalnya 100 jt atau 2.500.000.' : 'Tulis tanggal, misalnya 30/11 atau 30 Nov 2026.') : y === null ? '&nbsp;' : u ? (b.polos ? '' : d.m === 'IDR' ? 'Rp ' : d.m + ' ') + rib(y) : tgl(y)) + '</p>'; };
+        h = '<div class="f">' + (u && mt.length > 1 ? '<select class="i" data-i="m" data-f="m" aria-label="Mata uang">' + mt.map((m) => '<option' + (m === d.m ? ' selected' : '') + '>' + m + '</option>').join('') + '</select>' : '') + '<select class="i" data-i="o" data-f="o" aria-label="Pembanding">' + O.map(([o, n]) => '<option value="' + o + '"' + (o === d.o ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>' + (satu ? isian(0, dua ? 'Dari' : 'Nilai') : '') + (dua ? isian(1, 'Sampai') : '') + '</div>';
+      }
+      const c = this.jadi(), n = this.jml(lain.concat(c ? [c] : []), this.st.q);
+      return [b.n, kepala + h + '<div class="kk">' + (this.st.s.some((x) => x.k === P.k) ? '<button class="lk" data-a="lepas" data-v="' + P.k + '" data-f="hapus">Lepas syarat</button>' : '<span></span>') + '<button class="u" data-a="selesai" data-f="selesai">Lihat ' + rib(n) + ' ' + esc(this.def.benda) + '</button></div>'];
+    }
+    p_simpan(P) {
+      const izin = this.def.izin !== false, W = [['Saya', 'Hanya saya', ''], ['Perusahaan', 'Semua di perusahaan', izin ? 'Pakai izin Pengaturan milik Anda' : 'Perlu izin Pengaturan']];
+      return ['Simpan tampilan', '<div class="kp"><h2 style="padding:8px 6px">Simpan tampilan</h2></div><div class="f"><label for="nm">Nama</label><input id="nm" class="i" data-i="nama" data-f="nama" data-aw type="text" autocomplete="off" maxlength="40" value="' + esc(P.nama) + '"><label>Untuk siapa</label></div><div role="radiogroup" aria-label="Untuk siapa">' + W.map(([k, n, u]) => '<button class="r" role="radio" aria-checked="' + (P.g === k) + '" data-a="untuk" data-v="' + k + '" data-f="u-' + k + '"' + (k !== 'Saya' && !izin ? ' disabled' : '') + '><span class="c" style="flex:none">' + IK.cek + '</span><span style="flex:1">' + n + (u ? '<small>' + u + '</small>' : '') + '</span></button>').join('') + '</div><p class="ps" style="padding:6px 10px">Yang disimpan: syarat dan kolomnya. Kata di kolom cari tidak ikut.</p><div class="kk"><button class="lk" data-a="tutup" data-f="tutup">Batal</button><button class="u" data-a="jadikan" data-f="jadikan"' + (P.nama.trim() ? '' : ' disabled') + '>Simpan</button></div>'];
+    }
+    // Syarat yang sah dari isian yang sedang terbuka, atau null kalau belum lengkap.
+    jadi() {
+      const P = this.pop, b = this.B(P.k), d = P.d; if (b.j === 'pilihan') return d.v.length ? { k: P.k, o: d.o, v: d.v } : null;
+      if (['lewat', 'kosong', 'isi'].includes(d.o)) return { k: P.k, o: d.o, v: [] };
+      if (d.o === 'depan') { const n = parseInt(d.t[0], 10); return n > 0 && n < 1000 ? { k: P.k, o: d.o, v: [n] } : null; }
+      const v = d.t.slice(0, d.o === 'antara' ? 2 : 1).map((x) => b.j === 'uang' ? bacaUang(x) : bacaTgl(x, this.def.kini)); if (v.length < (d.o === 'antara' ? 2 : 1) || v.some((x) => x === null)) return null;
+      return { k: P.k, o: d.o, v: v.sort((x, y) => x - y), ...(b.j === 'uang' ? { m: d.m } : {}) };
+    }
+    pakaiSyarat() { const c = this.jadi(), i = this.st.s.findIndex((x) => x.k === this.pop.k); if (c) { if (i < 0) this.st.s.push(c); else this.st.s[i] = c; } else if (i >= 0) this.st.s.splice(i, 1); this.kabari('syarat'); }
+    isi(f, x) {
+      const P = this.pop; if (!P) return;
+      if (f === 'cariB' || f === 'cariV') { P.t = x; this.gambar(); } else if (f === 'nama') { P.nama = x; this.gambar(); }
+      else { if (f === 'o') { P.d.o = x; if (x === 'depan' && !+P.d.t[0]) P.d.t = ['7']; } else if (f === 'm') P.d.m = x; else P.d.t[+f[1]] = x; this.pakaiSyarat(); }
+    }
+    lakukan(a, v) {
+      const S = this.st, P = this.pop;
+      if ((a === 'tampilan' || a === 'tabel' || a === 'bidang') && P && P.j === a) return this.tutup(true);
+      if (a === 'tampilan' || a === 'tabel') return this.buka({ j: a }); if (a === 'bidang') return this.buka({ j: 'bidang' });
+      if (a === 'pilih') { this.muat(this.V().find((x) => x.k === v)); S.q = ''; if (P) this.tutup(true); return this.kabari('tampilan'); }
+      if (a === 'semat') { S.pin = S.pin.includes(v) ? S.pin.filter((x) => x !== v) : S.pin.length < 4 ? S.pin.concat([v]) : S.pin; return this.gambar(); }
+      if (a === 'rapat') { S.rapat = !!v; return this.kabari('tabel'); }
+      if (a === 'kolom') { S.sb = { ...S.sb, [v]: !S.sb[v] }; return this.kabari('tabel'); }
+      if (a === 'syarat') { if (P && P.j === 'syarat' && P.k === v) return this.tutup(true); const b = this.B(v), c = S.s.find((x) => x.k === v), u = b.j === 'uang', tl = (n) => u ? rib(n) : tgl(n);
+        return this.buka({ j: 'syarat', k: v, dulu: c && b.j === 'pilihan' ? c.v : [], d: b.j === 'pilihan' ? { o: c ? c.o : 'ya', v: c ? c.v.slice() : [] } : { o: c ? c.o : u ? 'atas' : 'sebelum', t: c ? c.v.map((n) => c.o === 'depan' ? String(n) : tl(n)) : [], m: (c && c.m) || (b.mata || ['IDR'])[0] } }); }
+      if (a === 'nilai') { const d = P.d; d.v = d.v.includes(v) ? d.v.filter((x) => x !== v) : d.v.concat([v]); return this.pakaiSyarat(); }
+      if (a === 'op') { P.d.o = v; return this.pakaiSyarat(); }
+      if (a === 'lepas') { S.s = S.s.filter((c) => c.k !== v); this.pop = null; this.kabari('syarat'); const g = this.el.shadowRoot.querySelector('[data-f="bidang"]'); return g && g.focus({ preventScroll: true }); }
+      if (a === 'balik') { this.muat(this.kini()); this.kabari('syarat'); return this.el.shadowRoot.querySelector('[data-f="bidang"]').focus({ preventScroll: true }); }
+      if (a === 'selesai' || a === 'tutup') return this.tutup(true);
+      if (a === 'simpan') return this.buka({ j: 'simpan', nama: (S.s.map((c) => this.kata(c)[1]).join(', ').length > 40 ? this.kata(S.s[0] || {}) : [0, S.s.map((c) => this.kata(c)[1]).join(', ')])[1].replace(/^./, (x) => x.toUpperCase()).slice(0, 40), g: 'Saya' });
+      if (a === 'untuk') { P.g = v; return this.gambar(); }
+      if (a === 'jadikan') { const k = 'my' + Date.now(); S.my = S.my.concat([{ k, n: P.nama.trim(), g: P.g, s: JSON.parse(JSON.stringify(S.s)), sb: { ...S.sb } }]); S.tp = k; if (S.pin.length < 4) S.pin = S.pin.concat([k]); this.pop = null; this.kabari('simpan'); const g = this.el.shadowRoot.querySelector('[data-f="t-' + k + '"]') || this.el.shadowRoot.querySelector('[data-f="tampilan"]'); return g && g.focus({ preventScroll: true }); }
+    }
+  }
+  const diLuar = (e) => { const j = e.composedPath(); Object.values(semua).forEach((s) => { if (s.pop && s.el && !(j.includes(s.el) && j.some((x) => x.classList && (x.classList.contains('p') || x.dataset.a)))) s.tutup(false); }); };
+  document.addEventListener('pointerdown', diLuar, true);
+  addEventListener('scroll', (e) => Object.values(semua).forEach((s) => { if (s.pop && !(e.target.classList && e.target.classList.contains('p'))) s.letak(); }), true);
+  addEventListener('resize', () => Object.values(semua).forEach((s) => s.pop && s.letak()));
+  // Papan yang menampilkan daftarnya lagi (misalnya setelah memuat) mendapat elemen baru.
+  new MutationObserver(() => Object.values(semua).forEach((s) => { const el = document.querySelector('[data-tmsr="' + s.id + '"]'); if (el && el.__sr !== s) s.gambar(); })).observe(document.documentElement, { childList: true, subtree: true });
+  window.TmSaring = { pakai: (id, def, ubah) => (semua[id] = semua[id] || new Saringan(id)).atur(def, ubah), tanggal: (t, kini) => bacaTgl(t, kini) };
+})();

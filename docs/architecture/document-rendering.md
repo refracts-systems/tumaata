@@ -65,7 +65,7 @@ Artifact
 ```
 
 A renderer is replaceable infrastructure. Customer templates must not encode a dependency on
-Puppeteer, Chromium, WeasyPrint, Typst, `pdfnative`, Krilla, or any future backend.
+Puppeteer, Chromium, WeasyPrint, Typst, Krilla, or any future backend.
 
 The platform produces documents for PDF, print, email, archive, and other output channels. It does
 not become the source of business truth. The owning domain remains authoritative for lifecycle,
@@ -181,14 +181,10 @@ A Document Schema describes the allowed structure and bindings. The compiler or 
 renderer-independent AST. The AST is the portable contract between template customization and
 renderer adapters.
 
-Initial node families are deliberately small:
-
-```text
-Text       Image        Stack        Row          Column
-Grid       Table        Divider      Spacer       PageBreak
-Condition  Repeat       Barcode      QRCode       Signature
-Header     Footer
-```
+For a printed document the AST is the resolved document of a form template: words, sizes, and colors,
+with no field, condition, or list left in it, and the names of its fonts and images
+([ADR-0287](../decisions/0287-render-stored-pdfs-with-the-same-engine.md)). ADR-0235 lists what a form
+template can hold.
 
 The AST must express pagination semantics where they affect correctness:
 
@@ -230,8 +226,7 @@ Renderer selection is capability-based, not library-based.
 
 | Capability family      | Proposed backend     | Intended use                                                        | Status                                                     |
 | ---------------------- | -------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `native-transactional` | `pdfnative`          | Invoice-like, order, receipt, voucher, and other bounded ERP output | Proposed default; requires benchmark and dependency review |
-| `form-template`        | Typst in our own WebAssembly module | Documents that a tenant designs, printed in the browser | Accepted ([ADR-0235](../decisions/0235-design-documents-with-one-wasm-layout-engine.md)); not run by the server |
+| `native-transactional` | Typst in our own WebAssembly module | Forms, drawn by the browser and by the worker | Accepted ([ADR-0235](../decisions/0235-design-documents-with-one-wasm-layout-engine.md), [ADR-0287](../decisions/0287-render-stored-pdfs-with-the-same-engine.md)); on the server for evaluation only |
 | `publishing`           | Typst                | Annual, audit, legal, regulatory, and long-form reports             | Proposed; separate publishing profile                      |
 | `static-html`          | WeasyPrint           | HTML/CSS compatibility without browser semantics                    | Proposed compatibility path                                |
 | `browser-html`         | Puppeteer + Chromium | JavaScript, dynamic DOM, canvas, browser-specific templates         | Proposed exception path                                    |
@@ -379,13 +374,8 @@ and version; the adapter checks the returned bytes against the manifest before r
 manifest must come from a trusted owner and the resolver must enforce tenant access: a matching
 hash alone does not establish authorization. The current evaluation fingerprint and job payload
 formats are version 2; version 1 evaluation inputs must be recreated.
-The evaluation adapter uses a fixed layout; renderer-specific options are rejected until their
-effects can be represented and versioned in the render input. Its renderer version identifies the
-adapter and all byte-affecting rendering packages, and the adapter rejects requests for another version. Changes
-that can affect PDF bytes require a new adapter version. The adapter is named
-`tumaata-pdfnative` since [ADR-0153](../decisions/0153-rename-the-runtime-identifiers-to-tumaata.md).
-The name is part of the version, so a request staged under the former name is a request for another
-version.
+The renderer version names the hash of the engine module and a number for the fonts, and the adapter
+rejects a request for another version. A change that can affect PDF bytes therefore makes a new one.
 
 ## 7. Determinism and issued artifacts
 
@@ -565,27 +555,11 @@ max_output_size
 max_browser_memory
 ```
 
-The native evaluation adapter checks the total table rows, encoded asset bytes, and each image's
-pixel count before rendering, and rejects output beyond its byte limit after generation. For PNGs it
-also checks PNG chunk boundaries and checksums, bounds zlib decompression to the size implied by the
-image dimensions and color format, rejects invalid compressed data or row-filter values, and verifies
-the decoded length. It rejects transparency chunks that the backend would ignore, unknown critical
-chunks, and invalid critical chunk ordering. These checks do not prove that images are safe or cap the renderer process's
-memory use: parsed input and output are allocated before their respective checks. Trusted asset
-normalization and isolated resource limits remain required. The candidate JPEG path checks marker
-framing through an image scan and an end marker, rejecting the previously observed header-only input.
-It does not decode or validate JPEG pixels. A successful parse is therefore not JPEG-integrity
-evidence; reject or normalize JPEG through a validated bounded decoder before production activation.
-
-The evaluation adapter uses the pinned, dependency-free `qr` 0.7.2 encoder to produce QR matrices:
-independent decoding found `pdfnative` 1.7.0's QR output unreadable even with a quiet zone. This
-additional encoder is necessary to represent QR nodes safely; its license, security, distribution
-and upgrade ownership remain part of the dependency gate. The encoder does not emit a UTF-8 ECI
-declaration, so the adapter accepts only printable ASCII QR data up to 1,024 bytes; it rejects other
-text instead of relying on scanner-specific charset guessing. It uses four quiet-zone modules and a
-minimum module size of 1.2 points, limits a document to 25 QR nodes and 4,096 total QR bytes, and
-binds the encoder version into the renderer identity. Scan evidence does not by itself pass the
-conformance gate.
+The adapter checks the parts of a layout and the bytes of its images before it draws, and the pages and
+the output after. An image has passed the checks of the form template that names it, and its bytes must
+match the hash in its name. The engine refuses a page that hides content: text taller than its frame,
+content off the page, a character without a glyph, or a value that a barcode cannot hold. These checks
+do not cap the memory of the process; its memory cgroup does.
 
 The capability resolver must reject a template whose declared requirements exceed the selected
 renderer or tenant policy. A compatibility escape hatch must not become an authorization escape
@@ -692,7 +666,7 @@ This architecture does not:
 - make HTML the canonical internal representation;
 - make a browser the default renderer;
 - authorize arbitrary tenant JavaScript or network access;
-- install or activate `pdfnative`, Typst, WeasyPrint, Puppeteer, Chromium, Lightpanda, or Krilla;
+- install or activate WeasyPrint, Puppeteer, Chromium, Lightpanda, or Krilla;
 - claim that a renderer is production-ready without the activation gates above.
 
 ## 15. Current implementation boundary
@@ -738,8 +712,9 @@ The current customer-invoice command takes a Sales order. The standalone case in
 [ADR-0154](../decisions/0154-capture-invoice-facts-at-issuance.md) has no issuance command.
 
 Its AST builder takes an explicit UUIDv7 identity so a retry can reuse the stored identity and
-produce the same render request. Billing validates the snapshot checksum, reconstructs the AST
-from that snapshot, and verifies the request's identities and fingerprint before staged persistence.
+produce the same render request. Billing validates the snapshot checksum and the request's identities
+and fingerprint. When an input is staged, it lays the snapshot out again in the form the invoice prints
+in and refuses any other AST.
 The staged Billing schema binds one immutable render input and one immutable PDF to each customer
 invoice, verifies the PDF checksum in PostgreSQL, and rejects update, delete, and truncate.
 Artifact rows record the fence scope and positive lease generation, but those columns alone do not
@@ -780,36 +755,12 @@ evaluation test covers a timed-out job, rescheduling, a renderer limit failure, 
 For its invoice fixture, a second fresh child reproduces the stored PDF byte for byte and with the
 same fingerprint and content hash. The Latin and Japanese/Korean conformance fixtures also use
 fixed input identities and assert their exact render fingerprint and SHA-256 of the PDF bytes.
-Both references matched on Windows and on Ubuntu 26.04 under WSL with the cgroup-limited child,
-using Node 24.22.0 and the pinned `tumaata-pdfnative@4` renderer. Within this evaluated profile,
-the equivalence criterion for the fixtures is byte identity. Review any digest change alongside
-its input or renderer version change. Target deployment and other asset and font profiles still
-need their own determinism evidence before activation.
-An 80-line Billing invoice fixture rendered through that child also retains every line in order,
-including a long description, the totals, accented names, and repeated table headers in extracted
-text across pages. The same fixture with Japanese and Korean party names exercises the fallback
-fonts. Poppler raster review at 110 DPI covered both pages of both variants. The repeated headers,
-wrapped line, page numbers and totals were visible without clipping or overlap. Japanese text
-extraction can return a compatibility character for a correctly drawn glyph; the test compares the
-issuer name after NFKC normalization. This evidence covers the fixture, and exact code-point
-round-trip and the supported production script and asset set still need review.
-The native evaluation adapter divides table width across the AST's actual column count, aligns wrapped
-cells at the top, and leaves the visible title to the document AST. A local visual inspection of the
-fixture confirmed the internal source ID no longer appears as a generated heading. Adapter version 4
-changes PDF bytes; staged requests for earlier versions need an explicitly compatible renderer or
-recreation in a disposable evaluation database. The fixture is not a production layout acceptance;
-visual layout, all supported scripts, and the full invoice conformance gate remain open.
-The candidate rejects content whose inspected layout exceeds the page. A separate per-table
-inspection also rejects a row too tall for an empty page: pdfnative 1.7.0 otherwise reports zero
-height for that row and can draw it beyond the page even though text extraction finds its contents.
-This is a fail-closed limitation, not row-splitting support or complete proof of layout fidelity.
-The adapter also rejects text requiring a fallback font that is not registered, instead of continuing
-without that font. It checks visible code points against loaded font character maps and rejects an
-uncovered glyph even when language detection chose no fallback. Layout controls and default-ignorable
-characters do not require their own glyph; the adapter follows pdfnative's nonbreaking-space
-normalization. A character-map hit alone does not establish correct shaping, visual ordering, or
-conformance for every language.
-The blocked child is a surrogate rather than a stuck `pdfnative` invocation. Other evaluation callers
+Review any digest change alongside its input or renderer version change.
+An 80-line Billing invoice fixture rendered through that child retains every line in order,
+including a long description, the totals, accented names, and repeated table headers in the text that
+PDF.js extracts across pages. The same fixture with Japanese and Korean party names exercises the fonts
+for other scripts. The full invoice conformance gate remains open.
+The blocked child is a surrogate rather than a stuck engine. Other evaluation callers
 can still inject the in-process renderer, where synchronous work may delay lease renewal.
 The child process runs as the same operating-system user and uses the development TypeScript loader;
 this is not an OS sandbox, a bound on native allocations, or proof that descendant processes are
@@ -834,7 +785,7 @@ PostgreSQL job or the configured worker renderer. The opt-in
 evaluation worker. On a disposable PostgreSQL database it exercised the real job and Billing
 completion path, including competing workers, failed completion and uncertain commit. The test
 compares the bytes from the first render with the one PDF stored after retry. This check passed
-on Ubuntu 26.04 under WSL using Node 24.22.0 and the renamed `tumaata-pdfnative@4` identity.
+on Ubuntu 26.04 under WSL using Node 24.22.0 with the renderer before ADR-0287.
 On Linux with `/usr/bin/bwrap`, a Linux-compatible Node installation and dependencies,
 and `DATABASE_URL` configured for a nonproduction PostgreSQL server whose account can create and drop
 disposable databases, run:
@@ -842,6 +793,9 @@ disposable databases, run:
 ```sh
 TUMAATA_TEST_INVOICE_SANDBOX=1 pnpm exec varlock run -- vitest run erp/runtime/worker/invoice-evaluation.postgres.test.ts
 ```
+
+**The sandbox and cgroup runs below used the renderer before ADR-0287.** Repeat them with the engine
+before a gate counts on them.
 
 The repeat rehearsal on 2026-12-04 covered the worker, the version 2 Order-to-Cash snapshot, and
 conformance from a checkout beneath `/tmp`. The launcher mounts the private temporary filesystem
@@ -895,20 +849,16 @@ surrogate does not prove containment of arbitrary descendants. These runs do not
 network denial, process-tree containment, CPU or native-memory limits, deployment behavior, or any
 production activation gate.
 
-On Windows, a sequential 10-iteration run of `pnpm run document:benchmark 10` with the renamed
-renderer averaged about 39 ms for the six-page transactional pagination fixture and 279 ms for the
-CJK and RTL fixture. Peak RSS for the whole benchmark process was about 528 MiB. The benchmark
-includes AST and request construction. It does not measure isolated worker concurrency, peak RSS per
-invoice, or the effect of a full render queue on posting transactions.
+`pnpm run document:benchmark` renders five invoices, each in the child process of the worker, and reports
+the time and the most memory each child held. ADR-0287 holds the figures: about one second for an
+ordinary invoice, and 407 MB for 1,000 lines. It does not measure concurrent workers or the effect of a
+full render queue on posting transactions.
 
-The installed package metadata lists `pdfnative` 1.7.0 as MIT and `qr` 0.7.2 as MIT or Apache-2.0.
-Both ran on Node 24.22.0 in the evaluation, and `pnpm audit --prod` returned no advisories for the
-checked lockfile on 2026-12-03. Target runtime compatibility and responsibility for dependency
-updates still require review before activation.
+The engine is built from Typst 0.15.1 (Apache-2.0) and the crates in its `Cargo.lock`. The Noto fonts are
+under the SIL Open Font License 1.1. Their notices, and responsibility for updates, still require review
+before activation, and the production bundle does not hold the module or the fonts yet.
 
-`pdfnative` and its tumaata adapter are evaluation dependencies only until the activation gates pass.
-The adapter is used for conformance and benchmark evidence; it does not activate a production
-renderer profile. Browser compatibility remains documentation-only in this phase. Puppeteer,
-Chromium, Lightpanda, and other browser backends remain uninstalled and unactivated until the
-capability, sandbox, fidelity, determinism, dependency, and workload gates are separately proven.
-Publishing backends remain unactivated as well.
+The renderer is an evaluation path only until the activation gates pass. Puppeteer, Chromium, Lightpanda,
+and other browser backends remain uninstalled and unactivated until the capability, sandbox, fidelity,
+determinism, dependency, and workload gates are separately proven. Publishing backends remain
+unactivated as well.
