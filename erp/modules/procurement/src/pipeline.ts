@@ -21,6 +21,7 @@ import {
   PurchaseStageInput,
   type StagedDocument,
 } from "./documents-contract.ts"
+import { linesForOrder } from "./receipt-orders.ts"
 
 const asDate = (value: Date | string | null): string | null =>
   value === null ? null : new Date(value).toISOString().slice(0, 10)
@@ -34,20 +35,7 @@ const confirmedIn = (tenantId: string, legalEntityId: string) =>
 
 /** Confirmed orders with nothing received. */
 const atOrdered = (tx: DrizzleTransaction, tenantId: string, legalEntityId: string) =>
-  and(
-    confirmedIn(tenantId, legalEntityId),
-    notExists(
-      tx
-        .select({ id: purchaseReceipts.id })
-        .from(purchaseReceipts)
-        .where(
-          and(
-            eq(purchaseReceipts.tenantId, purchaseOrders.tenantId),
-            eq(purchaseReceipts.purchaseOrderId, purchaseOrders.id),
-          ),
-        ),
-    ),
-  )
+  and(confirmedIn(tenantId, legalEntityId), notExists(linesForOrder(tx)))
 
 /** The stages of the flow board that Procurement knows (E3): totals, and the orders at one. */
 export const makePipeline = Effect.gen(function* () {
@@ -78,19 +66,26 @@ export const makePipeline = Effect.gen(function* () {
 
       const receivedOrders = await tx
         .select({
-          purchaseOrderId: purchaseReceipts.purchaseOrderId,
+          purchaseOrderId: purchaseReceiptLines.purchaseOrderId,
           first: min(purchaseReceipts.receivedAt),
         })
-        .from(purchaseReceipts)
+        .from(purchaseReceiptLines)
+        .innerJoin(
+          purchaseReceipts,
+          and(
+            eq(purchaseReceipts.tenantId, purchaseReceiptLines.tenantId),
+            eq(purchaseReceipts.id, purchaseReceiptLines.receiptId),
+          ),
+        )
         .innerJoin(
           purchaseOrders,
           and(
-            eq(purchaseOrders.tenantId, purchaseReceipts.tenantId),
-            eq(purchaseOrders.id, purchaseReceipts.purchaseOrderId),
+            eq(purchaseOrders.tenantId, purchaseReceiptLines.tenantId),
+            eq(purchaseOrders.id, purchaseReceiptLines.purchaseOrderId),
           ),
         )
-        .where(and(inEntity, eq(purchaseReceipts.tenantId, tenantId)))
-        .groupBy(purchaseReceipts.purchaseOrderId)
+        .where(and(inEntity, eq(purchaseReceiptLines.tenantId, tenantId)))
+        .groupBy(purchaseReceiptLines.purchaseOrderId)
 
       const orderIds = receivedOrders.map((row) => row.purchaseOrderId)
 

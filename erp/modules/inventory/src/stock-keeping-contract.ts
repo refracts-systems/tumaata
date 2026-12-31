@@ -65,6 +65,10 @@ const DocumentLines = <S extends Schema.Top>(line: S) =>
       ),
     )
 
+/** Lines of a document that covers several orders, which can ask for one item more than once (INV-VAL-4). */
+const MovedLines = <S extends Schema.Top>(line: S) =>
+  Schema.Array(line).check(Schema.isMinLength(1))
+
 export { StockIdentity, TrackingCode } from "./stock-identity.ts"
 
 export { StockCondition, UnusableCondition } from "./stock-condition.ts"
@@ -350,7 +354,7 @@ export const ReceiveValuedStockInput = Schema.Struct({
   counterRole: Schema.Literals(["goods_received_not_invoiced", "inventory_adjustment"]),
   /** The party that supplied the goods, for a quality module that keeps its record (ADR-0203). */
   supplierPartyId: Schema.optionalKey(Uuid),
-  lines: DocumentLines(
+  lines: MovedLines(
     Schema.Struct({
       itemId: Uuid,
       quantity: Quantity,
@@ -376,7 +380,7 @@ export const IssueValuedStockInput = Schema.Struct({
     "inventory_adjustment",
     "goods_received_not_invoiced",
   ]),
-  lines: DocumentLines(
+  lines: MovedLines(
     Schema.Struct({
       itemId: Uuid,
       quantity: Quantity,
@@ -395,6 +399,18 @@ export const IssueValuedStockInput = Schema.Struct({
         (deliveredOn === undefined && counterRole !== "cost_of_goods_sold") ||
         lines.every(({ condition }) => condition === undefined),
       { expected: "available stock for a delivery" },
+    ),
+    Schema.makeFilter(
+      ({ lines }) =>
+        lines.every((line) =>
+          lines.every(
+            (other) =>
+              other.itemId !== line.itemId ||
+              (other.condition === line.condition &&
+                (other.unitCost === undefined) === (line.unitCost === undefined)),
+          ),
+        ),
+      { expected: "one condition and one way to value each item" },
     ),
   )
 

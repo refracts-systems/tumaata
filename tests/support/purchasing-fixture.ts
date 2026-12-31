@@ -13,9 +13,11 @@ type Scope = {
   readonly tenantId: string
 }
 
+type OrderedLine = Line & { readonly taxCodeId?: string; readonly productId?: string }
+
 type Line = { readonly quantity: string; readonly unitPrice?: string }
 
-/** Purchase orders of one service, their receipts, and their bills, without tax and without stock. */
+/** Purchase orders, of a service unless a product is named, their receipts, and their bills, without tax. */
 export const purchasingFixture = Effect.fnUntraced(function* (scope: Scope, legalEntityId: string) {
   const ledger = yield* GeneralLedgerService
   const party = yield* PartyService
@@ -33,7 +35,7 @@ export const purchasingFixture = Effect.fnUntraced(function* (scope: Scope, lega
     name: "Main",
   })
 
-  const { id: productId } = yield* products.createProduct({
+  const { id: serviceId } = yield* products.createProduct({
     ...scope,
     code: "JASA",
     name: "Jasa",
@@ -62,7 +64,7 @@ export const purchasingFixture = Effect.fnUntraced(function* (scope: Scope, lega
   /** A confirmed order of one line. */
   const order = Effect.fnUntraced(function* (
     supplierAccountId: string,
-    { quantity, unitPrice = "100.00", taxCodeId }: Line & { readonly taxCodeId?: string },
+    { quantity, unitPrice = "100.00", taxCodeId, productId = serviceId }: OrderedLine,
   ) {
     const line = { productId, quantity, unitPrice }
 
@@ -112,5 +114,5 @@ export const purchasingFixture = Effect.fnUntraced(function* (scope: Scope, lega
       .roleBalance({ ...scope, legalEntityId, role, asOf })
       .pipe(Effect.map((result) => result.balance))
 
-  return { supplier, order, balance }
+  return { supplier, order, balance, warehouseId }
 })

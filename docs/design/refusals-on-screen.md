@@ -34,6 +34,7 @@ it is not shown disabled without a reason.
 | Deciding, or asking again, while a question waits for its answer | `ApprovalQuestionOpen` | Show the question and who asked it; the person who asked can take it back | ADR-0257 |
 | Answering a question that was taken back or decided on | `ApprovalQuestionClosed` | Say how it ended; the text stays in the field until the person leaves | ADR-0257 |
 | No supplier price | `SupplierPriceNotFound` | Ask for a price on the line | `PRC-DRAFT-1` |
+| Orders of another supplier on one receipt | `ReceiptOrdersOfOneSupplier` | Name the order; its goods need their own receipt | `PRC-VRCPT-2` |
 | More received than ordered | `PurchaseReceiptQuantityExceeded` | Show what may still be received | `PRC-VRCPT-1` |
 | More returned than received | `PurchaseReturnExceedsReceipt` | Show what may still be returned | `PRC-RET-1` |
 

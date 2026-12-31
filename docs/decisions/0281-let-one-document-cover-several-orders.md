@@ -1,7 +1,7 @@
 # ADR-0281: Let One Bill, One Receipt, and One Delivery Cover Several Orders
 
 - Status: Accepted
-- Implementation: Partial (the bill; the receipt and the delivery follow)
+- Implementation: Partial (the bill and the receipt; the delivery follows)
 - Date: 2026-12-31
 - Amends: ADR-0104 (a bill, a receipt, and a delivery named one order), ADR-0260 (decisions 3 and 6, the difference and the
   hold of a bill count over all its orders)
@@ -48,6 +48,16 @@ A customer invoice already joins several orders (`BIL-MONTH-1`): its lines name 
    Two receipts at the same moment, each of another order, both look at the bill; the second waits for the first.
 8. **Goods that never come are still decided for each order** (ADR-0263), because the units are missing on an order.
 
+### The receipt
+
+9. **The product moves once.** Two orders can ask for one product at two prices. Inventory adds up the units, the lots, and
+   the value, and writes one movement (`INV-VAL-4`). Goods that go back leave at the price of their own order.
+10. **One line that is too much refuses the whole receipt.** The person at the dock corrects the count while the truck is
+    still there.
+11. **The header names an order only when there is one.** The column stays, and is empty for several orders, so the version
+    of the application that is still running during a release can read what it knows. Nothing new reads it. A trigger keeps
+    the orders of a receipt with one supplier account.
+
 ## Alternatives
 
 - **Keep one document for each order, and group them.** The group needs its own number, total, payment, and credit, so it
@@ -65,7 +75,7 @@ A customer invoice already joins several orders (`BIL-MONTH-1`): its lines name 
 ## Implementation status
 
 - [x] One supplier bill for several orders: posting, tolerance, hold, missing goods, credit note
-- [ ] One receipt for several orders
+- [x] One receipt for several orders: number, stock, expense, lots, follow-up of the bills
 - [ ] One delivery for several orders
 - [x] The mockups `E23`, `E26`, and `E27`
 - [ ] The application, from January 2027

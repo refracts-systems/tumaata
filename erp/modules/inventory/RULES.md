@@ -107,6 +107,14 @@ against the caller's counter role; counts use `inventory_adjustment`), then writ
 valuation, and one valuation entry per item carrying the journal id. A document moves an item at
 most once, so a retry returns the recorded movement.
 
+### `INV-VAL-4` An item that a document names twice moves once
+
+A receipt or a delivery for several orders can ask for one item on more than one line, each at its own
+price. `receiveValued` and `issueValued` add up the units, the value, and the lots or serials per item, and
+write one movement. A lot that two lines name adds up when they agree on its facts; otherwise, and for a
+serial that comes twice, it is refused as repeated (`INV-TRK-1`). Lines of one item have one condition.
+Why: [ADR-0281](../../../docs/decisions/0281-let-one-document-cover-several-orders.md).
+
 ### `INV-VAL-3` Unvalued stock is not issued at cost
 
 A valued issue that needs more than the valued quantity fails with `StockValuationUnavailable`

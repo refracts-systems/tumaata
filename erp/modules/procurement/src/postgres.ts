@@ -108,6 +108,7 @@ import {
   loadOrderProducts,
 } from "./order-facts.ts"
 import { ReceiptFollowUp } from "./receipt-follow-up.ts"
+import { receiptHasOrder } from "./receipt-orders.ts"
 import { closedUnits } from "./order-rest.ts"
 import {
   ApprovalCover,
@@ -681,7 +682,7 @@ export const makeProcurementService = Effect.gen(function* () {
             .where(
               and(
                 eq(purchaseReceipts.tenantId, decoded.tenantId),
-                eq(purchaseReceipts.purchaseOrderId, decoded.purchaseOrderId),
+                receiptHasOrder(tx, decoded.purchaseOrderId),
               ),
             )
             .orderBy(asc(purchaseReceipts.id))
@@ -693,9 +694,13 @@ export const makeProcurementService = Effect.gen(function* () {
             .select(purchaseReceiptLineListSelection)
             .from(purchaseReceiptLines)
             .where(
-              inArray(
-                purchaseReceiptLines.receiptId,
-                receipts.map((receipt) => receipt.id),
+              and(
+                eq(purchaseReceiptLines.tenantId, decoded.tenantId),
+                eq(purchaseReceiptLines.purchaseOrderId, decoded.purchaseOrderId),
+                inArray(
+                  purchaseReceiptLines.receiptId,
+                  receipts.map((receipt) => receipt.id),
+                ),
               ),
             )
 
@@ -708,7 +713,10 @@ export const makeProcurementService = Effect.gen(function* () {
           }
 
           return receipts.map((receipt) =>
-            toGoodsReceipt(receipt, linesByReceipt.get(receipt.id) ?? []),
+            toGoodsReceipt(
+              { ...receipt, purchaseOrderId: decoded.purchaseOrderId },
+              linesByReceipt.get(receipt.id) ?? [],
+            ),
           )
         }, "procurement.purchase_receipt.list")
       }),
@@ -1029,12 +1037,12 @@ export const makeProcurementService = Effect.gen(function* () {
           }
 
           const [receipt] = await tx
-            .select({ id: purchaseReceipts.id })
-            .from(purchaseReceipts)
+            .select({ id: purchaseReceiptLines.receiptId })
+            .from(purchaseReceiptLines)
             .where(
               and(
-                eq(purchaseReceipts.tenantId, decoded.tenantId),
-                eq(purchaseReceipts.purchaseOrderId, decoded.purchaseOrderId),
+                eq(purchaseReceiptLines.tenantId, decoded.tenantId),
+                eq(purchaseReceiptLines.purchaseOrderId, decoded.purchaseOrderId),
               ),
             )
             .limit(1)
@@ -1180,7 +1188,13 @@ export const makeProcurementService = Effect.gen(function* () {
               "procurement.purchase_receipt.idempotency.lines",
             )
 
-            return toGoodsReceipt(existing, existingLines.map(toGoodsReceiptLine))
+            // A receipt of several orders is not the one that this command would have recorded.
+            const purchaseOrderId = existing.purchaseOrderId ?? existing.id
+
+            return toGoodsReceipt(
+              { ...existing, purchaseOrderId },
+              existingLines.map(toGoodsReceiptLine),
+            )
           })
 
         const acceptExistingReceipt = (receipt: GoodsReceipt) =>
@@ -1429,11 +1443,16 @@ export const makeProcurementService = Effect.gen(function* () {
               )
 
               yield* followReceipt({
-                ...decoded,
+                principal: decoded.principal,
+                tenantId: decoded.tenantId,
+                purchaseOrderIds: [decoded.purchaseOrderId],
                 receiptDate: receipt!.receivedAt.toISOString().slice(0, 10),
               })
 
-              return toGoodsReceipt(receipt!, receivedLines)
+              return toGoodsReceipt(
+                { ...receipt!, purchaseOrderId: decoded.purchaseOrderId },
+                receivedLines,
+              )
             }),
             "procurement.purchase_receipt.receive",
           )
