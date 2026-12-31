@@ -477,7 +477,8 @@ export const deliveries = salesSchema.table(
   {
     id: id(),
     tenantId: uuid("tenant_id").notNull(),
-    orderId: uuid("order_id").notNull(),
+    // Null when it carries goods of several orders (ADR-0281). Every read of the orders goes to the lines.
+    orderId: uuid("order_id"),
     legalEntityId: uuid("legal_entity_id").notNull(),
     warehouseId: uuid("warehouse_id").notNull(),
     number: text("number").notNull(),
@@ -487,7 +488,7 @@ export const deliveries = salesSchema.table(
   (table) => [
     unique("deliveries_tenant_id_id_key").on(table.tenantId, table.id),
     index("deliveries_tenant_number_idx").on(table.tenantId, table.number),
-    unique("deliveries_tenant_order_id_key").on(table.tenantId, table.orderId, table.id),
+    index("deliveries_tenant_order_idx").on(table.tenantId, table.orderId),
     unique("deliveries_legal_entity_number_key").on(
       table.tenantId,
       table.legalEntityId,
@@ -519,9 +520,10 @@ export const deliveryLines = salesSchema.table(
       table.orderLineId,
     ),
     index("delivery_lines_order_line_idx").on(table.tenantId, table.orderLineId),
+    index("delivery_lines_order_idx").on(table.tenantId, table.orderId, table.deliveryId),
     foreignKey({
-      columns: [table.tenantId, table.orderId, table.deliveryId],
-      foreignColumns: [deliveries.tenantId, deliveries.orderId, deliveries.id],
+      columns: [table.tenantId, table.deliveryId],
+      foreignColumns: [deliveries.tenantId, deliveries.id],
       name: "delivery_lines_delivery_fkey",
     }),
     foreignKey({
@@ -539,7 +541,8 @@ export const deliveryProofs = salesSchema.table(
   {
     id: id(),
     tenantId: uuid("tenant_id").notNull(),
-    orderId: uuid("order_id").notNull(),
+    // Null like that of its delivery.
+    orderId: uuid("order_id"),
     deliveryId: uuid("delivery_id").notNull(),
     receivedOn: date("received_on", { mode: "string" }).notNull(),
     receivedBy: text("received_by").notNull(),
@@ -554,8 +557,8 @@ export const deliveryProofs = salesSchema.table(
     unique("delivery_proofs_delivery_key").on(table.tenantId, table.deliveryId),
     index("delivery_proofs_order_idx").on(table.tenantId, table.orderId),
     foreignKey({
-      columns: [table.tenantId, table.orderId, table.deliveryId],
-      foreignColumns: [deliveries.tenantId, deliveries.orderId, deliveries.id],
+      columns: [table.tenantId, table.deliveryId],
+      foreignColumns: [deliveries.tenantId, deliveries.id],
       name: "delivery_proofs_delivery_fkey",
     }),
   ],
@@ -634,8 +637,8 @@ export const customerReturns = salesSchema.table(
       table.number,
     ),
     foreignKey({
-      columns: [table.tenantId, table.orderId, table.deliveryId],
-      foreignColumns: [deliveries.tenantId, deliveries.orderId, deliveries.id],
+      columns: [table.tenantId, table.deliveryId],
+      foreignColumns: [deliveries.tenantId, deliveries.id],
       name: "customer_returns_delivery_fkey",
     }),
     check(

@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray, isNull, min, notExists, or, sum } from "drizzle-orm"
+import { and, asc, count, eq, inArray, isNull, min, not, notExists, or, sum } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import type * as Schema from "effect/Schema"
 
@@ -16,6 +16,7 @@ import {
   reachingCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { SalesCapabilities } from "./capabilities.ts"
+import { orderWasDelivered } from "./delivery-orders.ts"
 import { readObligations } from "./obligations.ts"
 import {
   PipelineFactsInput,
@@ -95,15 +96,7 @@ const confirmedIn = ({ tenantId, legalEntityId, wholeTenant }: EntityScope) =>
 
 /** Confirmed orders with nothing delivered. */
 const atOrder = (tx: DrizzleTransaction, scope: EntityScope) =>
-  and(
-    confirmedIn(scope),
-    notExists(
-      tx
-        .select({ id: deliveries.id })
-        .from(deliveries)
-        .where(and(eq(deliveries.tenantId, orders.tenantId), eq(deliveries.orderId, orders.id))),
-    ),
-  )
+  and(confirmedIn(scope), not(orderWasDelivered(tx)))
 
 /** The stages of the flow board that Sales knows (E3): their totals, and the documents at one. */
 export const makePipeline = Effect.gen(function* () {
@@ -162,26 +155,33 @@ export const makePipeline = Effect.gen(function* () {
 
       const inEntity = confirmedIn(scope)
 
-      const deliveredOrders = await tx
+      const begun = await tx
         .select({
-          orderId: deliveries.orderId,
+          orderId: deliveryLines.orderId,
           currency: orders.currency,
           first: min(deliveries.deliveryDate),
         })
-        .from(deliveries)
+        .from(deliveryLines)
+        .innerJoin(
+          deliveries,
+          and(
+            eq(deliveries.tenantId, deliveryLines.tenantId),
+            eq(deliveries.id, deliveryLines.deliveryId),
+          ),
+        )
         .innerJoin(
           orders,
-          and(eq(orders.tenantId, deliveries.tenantId), eq(orders.id, deliveries.orderId)),
+          and(eq(orders.tenantId, deliveryLines.tenantId), eq(orders.id, deliveryLines.orderId)),
         )
         .innerJoin(
           customers,
           and(eq(customers.tenantId, orders.tenantId), eq(customers.id, orders.customerId)),
         )
-        .where(and(inEntity, eq(deliveries.tenantId, tenantId)))
-        .groupBy(deliveries.orderId, orders.currency)
+        .where(and(inEntity, eq(deliveryLines.tenantId, tenantId)))
+        .groupBy(deliveryLines.orderId, orders.currency)
 
       const deliveredLines =
-        deliveredOrders.length === 0
+        begun.length === 0
           ? []
           : await tx
               .select({
@@ -202,7 +202,7 @@ export const makePipeline = Effect.gen(function* () {
                   eq(deliveryLines.tenantId, tenantId),
                   inArray(
                     deliveryLines.orderId,
-                    deliveredOrders.map((row) => row.orderId),
+                    begun.map((row) => row.orderId),
                   ),
                 ),
               )
@@ -211,7 +211,7 @@ export const makePipeline = Effect.gen(function* () {
       const obligations = await readObligations(
         tx,
         tenantId,
-        deliveredOrders.map((row) => row.orderId),
+        begun.map((row) => row.orderId),
       )
 
       const linesByOrder = Map.groupBy(deliveredLines, (line) => line.orderId)
@@ -219,7 +219,7 @@ export const makePipeline = Effect.gen(function* () {
       return {
         quotations: stageOf(quotationRows),
         orders: stageOf(orderRows),
-        delivered: deliveredOrders.map((row) => ({
+        delivered: begun.map((row) => ({
           orderId: row.orderId,
           firstDeliveryDate: row.first!,
           currency: row.currency,

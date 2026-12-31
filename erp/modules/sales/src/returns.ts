@@ -8,6 +8,7 @@ import {
   customerReturnReceipts,
   customerReturns,
   deliveries,
+  deliveryLines,
   deliveryProofLines,
   deliveryProofs,
   orderLines,
@@ -34,6 +35,7 @@ import {
   DeliveryProofInvalid,
   ReturnApprovalRequired,
   ReturnExceedsDelivery,
+  ReturnOfOneOrder,
   ReturnIdInUse,
   ReturnInvalidState,
   ReturnNotFound,
@@ -45,6 +47,7 @@ import {
   settledUnits,
   unresolvedUnits,
 } from "./obligations.ts"
+import { deliveredOrders } from "./delivery-orders.ts"
 import { major, minor } from "./quotation.ts"
 import {
   AcceptReturnInput,
@@ -192,6 +195,17 @@ const readProofs = async (
   tenantId: string,
   which: { readonly deliveryId: string } | { readonly orderId: string },
 ): Promise<ReadonlyArray<DeliveryProof>> => {
+  const ofOrder =
+    "deliveryId" in which
+      ? undefined
+      : tx
+          .select({ deliveryId: deliveryLines.deliveryId, orderLineId: deliveryLines.orderLineId })
+          .from(deliveryLines)
+          .where(
+            and(eq(deliveryLines.tenantId, tenantId), eq(deliveryLines.orderId, which.orderId)),
+          )
+          .as("of_order")
+
   const headers = await tx
     .select()
     .from(deliveryProofs)
@@ -200,7 +214,10 @@ const readProofs = async (
         eq(deliveryProofs.tenantId, tenantId),
         "deliveryId" in which
           ? eq(deliveryProofs.deliveryId, which.deliveryId)
-          : eq(deliveryProofs.orderId, which.orderId),
+          : inArray(
+              deliveryProofs.deliveryId,
+              tx.select({ deliveryId: ofOrder!.deliveryId }).from(ofOrder!),
+            ),
       ),
     )
     .orderBy(asc(deliveryProofs.receivedOn), asc(deliveryProofs.id))
@@ -218,6 +235,13 @@ const readProofs = async (
             deliveryProofLines.proofId,
             headers.map((header) => header.id),
           ),
+          // An order shows what was received of its own lines.
+          ofOrder === undefined
+            ? undefined
+            : inArray(
+                deliveryProofLines.orderLineId,
+                tx.select({ orderLineId: ofOrder.orderLineId }).from(ofOrder),
+              ),
         ),
       )
       .orderBy(asc(deliveryProofLines.orderLineId)),
@@ -227,7 +251,7 @@ const readProofs = async (
   return headers.map((header) => ({
     id: header.id,
     tenantId,
-    orderId: header.orderId,
+    orderId: "orderId" in which ? which.orderId : header.orderId,
     deliveryId: header.deliveryId,
     receivedOn: header.receivedOn,
     receivedBy: header.receivedBy,
@@ -312,11 +336,20 @@ export const makeReturnOperations = Effect.gen(function* () {
 
       if (header === undefined) return undefined
 
-      await lockOrder(tx, tenantId, header.orderId)
+      const ofDelivery = await tx
+        .selectDistinct({ orderId: deliveryLines.orderId })
+        .from(deliveryLines)
+        .where(and(eq(deliveryLines.tenantId, tenantId), eq(deliveryLines.deliveryId, deliveryId)))
+        // One order of locking for everybody who holds several orders.
+        .orderBy(asc(deliveryLines.orderId))
+
+      const orderIds = ofDelivery.map((row) => row.orderId)
+
+      for (const orderId of orderIds) await lockOrder(tx, tenantId, orderId)
 
       return {
         header,
-        lines: (await readDeliveredLines(tx, tenantId, [header.orderId])).filter(
+        lines: (await readDeliveredLines(tx, tenantId, orderIds)).filter(
           (line) => line.deliveryId === deliveryId,
         ),
       }
@@ -528,6 +561,7 @@ export const makeReturnOperations = Effect.gen(function* () {
   const recordReturn = Effect.fnUntraced(function* (
     asked: Request,
     header: typeof deliveries.$inferSelect,
+    orderId: string,
   ) {
     const { principal, tenantId, deliveryId } = asked
     const id = asked.returnId ?? uuidv7()
@@ -547,7 +581,7 @@ export const makeReturnOperations = Effect.gen(function* () {
       await tx.insert(customerReturns).values({
         id,
         tenantId,
-        orderId: header.orderId,
+        orderId,
         deliveryId,
         legalEntityId: header.legalEntityId,
         number: allocated.number,
@@ -592,7 +626,16 @@ export const makeReturnOperations = Effect.gen(function* () {
           }
         }
 
-        if (yield* needsProof(decoded, header.orderId, lines)) {
+        const asked = new Set(decoded.lines.map((line) => line.orderLineId))
+        const own = lines.filter((line) => asked.has(line.orderLineId))
+        const orderId = (own[0] ?? lines[0]!).orderId
+
+        // What a return credits, replaces, and asks approval for is a matter of one order.
+        if (own.some((line) => line.orderId !== orderId)) {
+          return yield* Effect.fail(new ReturnOfOneOrder({ tenantId, deliveryId }))
+        }
+
+        if (yield* needsProof(decoded, orderId, lines)) {
           return yield* Effect.fail(new DeliveryNotProven({ tenantId, deliveryId }))
         }
 
@@ -602,7 +645,7 @@ export const makeReturnOperations = Effect.gen(function* () {
           return yield* Effect.fail(new ReturnExceedsDelivery({ tenantId, ...excess }))
         }
 
-        const requested = yield* recordReturn(decoded, header)
+        const requested = yield* recordReturn(decoded, header, orderId)
 
         return (yield* awaitedApproval(principal, requested)) === undefined
           ? yield* setStatus(requested, {
@@ -731,13 +774,15 @@ export const makeReturnOperations = Effect.gen(function* () {
     const before = sql<string>`coalesce((
       select sum(earlier.quantity)
       from ${customerReturnReceiptLines} earlier
+      join ${orderLines} earlier_line
+        on earlier_line.tenant_id = earlier.tenant_id and earlier_line.id = earlier.order_line_id
       join ${customerReturnReceipts} receipt
         on receipt.tenant_id = earlier.tenant_id and receipt.id = earlier.receipt_id
       join ${customerReturns} other
         on other.tenant_id = earlier.tenant_id and other.id = earlier.return_id
       where earlier.tenant_id = ${tenantId}
         and other.delivery_id = ${header.deliveryId}
-        and earlier.order_line_id = ${customerReturnReceiptLines.orderLineId}
+        and earlier_line.item_id = ${orderLines.itemId}
         and receipt.created_at < (
           select mine.created_at from ${customerReturnReceipts} mine
           where mine.tenant_id = ${tenantId} and mine.id = ${receiptId}
@@ -912,20 +957,21 @@ export const makeReturnOperations = Effect.gen(function* () {
       const waiting = await openReturns(tx, tenantId, legalEntityId)
 
       const missed = await tx
-        .selectDistinct({ orderId: deliveryProofs.orderId })
+        .selectDistinct({ orderId: deliveryLines.orderId })
         .from(deliveryProofLines)
         .innerJoin(
-          deliveryProofs,
+          deliveryLines,
           and(
-            eq(deliveryProofs.tenantId, deliveryProofLines.tenantId),
-            eq(deliveryProofs.id, deliveryProofLines.proofId),
+            eq(deliveryLines.tenantId, deliveryProofLines.tenantId),
+            eq(deliveryLines.deliveryId, deliveryProofLines.deliveryId),
+            eq(deliveryLines.orderLineId, deliveryProofLines.orderLineId),
           ),
         )
         .innerJoin(
           deliveries,
           and(
-            eq(deliveries.tenantId, deliveryProofs.tenantId),
-            eq(deliveries.id, deliveryProofs.deliveryId),
+            eq(deliveries.tenantId, deliveryProofLines.tenantId),
+            eq(deliveries.id, deliveryProofLines.deliveryId),
           ),
         )
         .where(
@@ -950,17 +996,16 @@ export const makeReturnOperations = Effect.gen(function* () {
 
       const byDelivery = Map.groupBy(
         await readDeliveredLines(tx, tenantId, orderIds),
-        (line) => line.deliveryId,
+        (line) => `${line.deliveryId}:${line.orderId}`,
       )
 
       const proven = byDelivery.size === 0 ? [] : await provenDeliveries(tx, tenantId, orderIds)
 
       return {
         differences: proven.flatMap((delivery) => {
-          const unresolved = (byDelivery.get(delivery.deliveryId) ?? []).reduce(
-            (sum, line) => sum + unresolvedUnits(line),
-            0n,
-          )
+          const unresolved = (
+            byDelivery.get(`${delivery.deliveryId}:${delivery.orderId}`) ?? []
+          ).reduce((sum, line) => sum + unresolvedUnits(line), 0n)
 
           return unresolved > 0n ? [{ ...delivery, unresolved: unresolved.toString() }] : []
         }),
@@ -1028,10 +1073,13 @@ export const openReturns = async (
   }))
 }
 
-const provenDeliveries = (tx: DrizzleTransaction, tenantId: string, orderIds: string[]) =>
-  tx
+/** The proven deliveries of these orders, once for each of the orders that a delivery carried. */
+const provenDeliveries = (tx: DrizzleTransaction, tenantId: string, orderIds: string[]) => {
+  const ofDelivery = deliveredOrders(tx)
+
+  return tx
     .select({
-      orderId: deliveryProofs.orderId,
+      orderId: ofDelivery.orderId,
       deliveryId: deliveryProofs.deliveryId,
       deliveryNumber: deliveries.number,
       receivedOn: deliveryProofs.receivedOn,
@@ -1044,5 +1092,13 @@ const provenDeliveries = (tx: DrizzleTransaction, tenantId: string, orderIds: st
         eq(deliveries.id, deliveryProofs.deliveryId),
       ),
     )
-    .where(and(eq(deliveryProofs.tenantId, tenantId), inArray(deliveryProofs.orderId, orderIds)))
-    .orderBy(asc(deliveryProofs.receivedOn), asc(deliveryProofs.id))
+    .innerJoin(
+      ofDelivery,
+      and(
+        eq(ofDelivery.tenantId, deliveryProofs.tenantId),
+        eq(ofDelivery.deliveryId, deliveryProofs.deliveryId),
+      ),
+    )
+    .where(and(eq(deliveryProofs.tenantId, tenantId), inArray(ofDelivery.orderId, orderIds)))
+    .orderBy(asc(deliveryProofs.receivedOn), asc(deliveryProofs.id), asc(ofDelivery.orderId))
+}

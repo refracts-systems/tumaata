@@ -1,11 +1,11 @@
 # ADR-0281: Let One Bill, One Receipt, and One Delivery Cover Several Orders
 
 - Status: Accepted
-- Implementation: Partial (the bill and the receipt; the delivery follows)
+- Implementation: Partial (the three documents; the application follows from January 2027)
 - Date: 2026-12-31
 - Amends: ADR-0104 (a bill, a receipt, and a delivery named one order), ADR-0260 (decisions 3 and 6, the difference and the
-  hold of a bill count over all its orders)
-- Compatible with: ADR-0095, ADR-0101, ADR-0102, ADR-0107, ADR-0200, ADR-0261, ADR-0263
+  hold of a bill count over all its orders), ADR-0101 (a delivery named one order), ADR-0200 (so did its proof)
+- Compatible with: ADR-0095, ADR-0100, ADR-0102, ADR-0107, ADR-0140, ADR-0261, ADR-0263
 - Supersedes: None
 - Superseded by: None
 - Changes: `erp/modules/billing/RULES.md`, `erp/modules/procurement/RULES.md`, `erp/modules/sales/RULES.md`, the mockups
@@ -58,6 +58,17 @@ A customer invoice already joins several orders (`BIL-MONTH-1`): its lines name 
     of the application that is still running during a release can read what it knows. Nothing new reads it. A trigger keeps
     the orders of a receipt with one supplier account.
 
+### The delivery
+
+12. **The rules of each order hold for its part.** An order that waits for an advance, or is not confirmed, stops the whole
+    delivery, because the paper goes out as it was printed.
+13. **One signature proves the whole delivery.** The customer signs one paper. What is missing is written on the line, so
+    only the order that misses something has open work.
+14. **A return stays with one order.** Its credit, its replacement, and its approval are matters of one order. The cost that
+    comes back is counted over the whole delivery, so that rounding never adds or loses a cent.
+15. **How the customer is invoiced does not change.** An invoice for each order, or one for the month, reads the delivered
+    lines and not the delivery notes.
+
 ## Alternatives
 
 - **Keep one document for each order, and group them.** The group needs its own number, total, payment, and credit, so it
@@ -76,6 +87,6 @@ A customer invoice already joins several orders (`BIL-MONTH-1`): its lines name 
 
 - [x] One supplier bill for several orders: posting, tolerance, hold, missing goods, credit note
 - [x] One receipt for several orders: number, stock, expense, lots, follow-up of the bills
-- [ ] One delivery for several orders
+- [x] One delivery for several orders: number, stock, lots, proof, returns, invoicing
 - [x] The mockups `E23`, `E26`, and `E27`
 - [ ] The application, from January 2027

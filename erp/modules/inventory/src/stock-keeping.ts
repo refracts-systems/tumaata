@@ -1380,7 +1380,14 @@ export const makeStockKeepingService = Effect.gen(function* () {
       InventoryCapabilities.stockReceive,
     )(input)
 
-    const { tenantId, issue, lines } = decoded
+    const { tenantId, issue } = decoded
+
+    const lines = joinLines(decoded.lines).map(({ itemId, quantity, identity, lines: own }) => ({
+      itemId,
+      quantity: String(quantity),
+      returnedBefore: own[0]!.returnedBefore,
+      ...omitUndefined({ identity }),
+    }))
 
     return yield* database.withTransaction(
       Effect.gen(function* () {

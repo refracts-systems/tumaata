@@ -28,6 +28,8 @@ import {
   OrderCancellationResult,
   OrderConfirmationPayload,
   OrderConfirmationResult,
+  DeliverOrdersInput,
+  JointDelivery,
   OrderDelivery,
   OrderToCashService,
   OrderFulfillmentPayload,
@@ -95,6 +97,18 @@ export const ProcessHttpGroup = HttpApiGroup.make("Process").add(
       ).check(Schema.isMinLength(1)),
     }),
     success: CreatedOrderDelivery,
+    error: errors,
+  }).middleware(BearerAuth),
+  // One delivery note with goods of several orders of one customer (SAL-DLV-3).
+  HttpApiEndpoint.post("deliverOrders", "/process/combined-deliveries", {
+    headers: tenantHeaders,
+    payload: Schema.Struct({
+      deliveryId: Schema.optionalKey(Uuid),
+      warehouseId: Uuid,
+      deliveryDate: CalendarDate,
+      orders: DeliverOrdersInput.fields.orders,
+    }),
+    success: JointDelivery.pipe(HttpApiSchema.status(201)),
     error: errors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.post("receiveReturn", "/process/return-receipts", {
@@ -202,6 +216,7 @@ export const ProcessHttpErrors = apiErrorMapping({
   CustomerLegalEntityRequired: "conflict",
   DeliveryExceedsOrder: "conflict",
   DeliveryIdInUse: "conflict",
+  DeliveryOrdersOfOneCustomer: "conflict",
   InventoryReferenceNotFound: "not_found",
   InvalidJournalLine: "conflict",
   OrderLineNotFound: "not_found",
@@ -284,6 +299,16 @@ export const ProcessHttpHandlers = HttpApiBuilder.group(ProcessHttpApi, "Process
 
           return yield* coreApiEffect(
             orderToCash.deliverOrder({ principal, tenantId: headers["x-tenant-id"], ...payload }),
+          )
+        }),
+      )
+      .handle(
+        "deliverOrders",
+        Effect.fn("Http.Process.deliverOrders")(function* ({ headers, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            orderToCash.deliverOrders({ principal, tenantId: headers["x-tenant-id"], ...payload }),
           )
         }),
       )

@@ -252,6 +252,18 @@ Why: [ADR-0101](../../../docs/decisions/0101-coordinate-sales-delivery-with-inve
 Phase 5 outcome (2026-11-24): this rule stays on its PostgreSQL transaction (ADR-0124). Its pilot
 model and story were removed on 2026-11-24; they are in git history at `821d88ce`.
 
+### `SAL-DLV-3` One delivery can cover several orders of one customer
+
+`recordOrdersDelivery`, which Process runs as `OrderToCashService.deliverOrders`, records goods of several orders
+as one delivery: one `DO/` number, one warehouse, one stock issue, and lines that each name their order. The
+orders are of one customer in one legal entity (`DeliveryOrdersOfOneCustomer`), and `SAL-DLV-1`, the advance
+(`SAL-ADV-1`), and `SAL-DLV-2` hold for each of them: what stops one line stops the whole delivery. A product
+that two orders ask for leaves stock once (`INV-VAL-4`). Each order shows the delivery with its own lines. The
+delivery names an order in its header only when it has one, so whoever asks for its orders reads the lines.
+Enforced by: `src/documents.ts`; the trigger `sales_delivery_line_orders_trigger`;
+`tests/chains/combined-deliveries.postgres.test.ts`.
+Why: [ADR-0281](../../../docs/decisions/0281-let-one-document-cover-several-orders.md).
+
 ### `SAL-OBL-1` What a line owes is a sum of its documents
 
 Per order line, Sales adds up what was delivered, proven, delivered again, and given up, from the
@@ -281,7 +293,7 @@ Why: [ADR-0228](../../../docs/decisions/0228-show-where-a-customer-stands.md).
 the goods, where the evidence is, and each line of which less was received, with a reason. It is refused before the delivery date, for more
 than was delivered, and for less than the customer already returned (`DeliveryProofInvalid`). The same proof
 again returns the recorded one; another one is refused (`DeliveryProofConflict`). PostgreSQL refuses every
-change. A mistake in it is corrected by a return: units found later are a difference with the outcome `none`.
+change. The proof covers every order of the delivery (`SAL-DLV-3`), and an order shows its own lines of it. A mistake in it is corrected by a return: units found later are a difference with the outcome `none`.
 
 ### `SAL-RET-1` A return decides about units nobody else decided about
 
@@ -289,7 +301,8 @@ change. A mistake in it is corrected by a return: units found later are a differ
 Its origin is a difference in the proof or a request of the customer. Each line says apart from each other
 whether the goods come back and whether the customer gets a credit, other units, or nothing. A difference
 covers at most what the proof misses and nobody has decided; a customer returns at most what they received
-and have not asked to return (`ReturnExceedsDelivery`). A difference, and every return of an order invoiced
+and have not asked to return (`ReturnExceedsDelivery`). A return is of one order, because its credit, its
+replacement, and its approval are; lines of two orders of one delivery are refused (`ReturnOfOneOrder`). A difference, and every return of an order invoiced
 on proof, needs the proof first (`DeliveryNotProven`).
 
 A line whose goods come back settles as they arrive (`SAL-RET-3`); any other settles when the return is

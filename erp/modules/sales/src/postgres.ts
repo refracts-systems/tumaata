@@ -6,7 +6,7 @@ import * as Schema from "effect/Schema"
 import {
   customers,
   orderLines,
-  deliveries,
+  deliveryLines,
   orders,
   priceListItems,
   priceLists,
@@ -709,9 +709,9 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
       if (settled !== undefined) return settled
 
       const [delivery] = await tx
-        .select({ id: deliveries.id })
-        .from(deliveries)
-        .where(and(eq(deliveries.tenantId, decoded.tenantId), eq(deliveries.orderId, row.id)))
+        .select({ id: deliveryLines.deliveryId })
+        .from(deliveryLines)
+        .where(and(eq(deliveryLines.tenantId, decoded.tenantId), eq(deliveryLines.orderId, row.id)))
         .limit(1)
 
       if (delivery !== undefined) return CancellationMutation.HasDeliveries()

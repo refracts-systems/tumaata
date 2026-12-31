@@ -9,7 +9,8 @@
 - Supersedes: None
 - Superseded by: None
 - Amended by: ADR-0221 (an order line keeps its requested and promised day), ADR-0222 (the rest of a delivered order
-  can be let go), ADR-0214 (decision 5: how an order states its discount), ADR-0231 (how work is invoiced in stages)
+  can be let go), ADR-0214 (decision 5: how an order states its discount), ADR-0231 (how work is invoiced in stages),
+  ADR-0281 (a proof covers every order of its delivery)
 - Changes: `erp/modules/sales/RULES.md`, `erp/modules/billing/RULES.md`, `erp/modules/settlement/RULES.md`
 
 > **Related documents**

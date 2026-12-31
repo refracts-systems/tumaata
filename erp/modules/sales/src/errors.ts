@@ -205,6 +205,22 @@ export class DeliveryIdInUse extends Schema.TaggedError<DeliveryIdInUse>()("Deli
   deliveryId: Uuid,
 }) {}
 
+/** The orders of one delivery are of one customer in one legal entity. */
+export class DeliveryOrdersOfOneCustomer extends Schema.TaggedError<DeliveryOrdersOfOneCustomer>()(
+  "DeliveryOrdersOfOneCustomer",
+  {
+    tenantId: Uuid,
+    /** The first order of another customer or legal entity. */
+    orderId: Uuid,
+  },
+) {}
+
+/** A return is of one order; the lines that were asked for are of several. */
+export class ReturnOfOneOrder extends Schema.TaggedError<ReturnOfOneOrder>()("ReturnOfOneOrder", {
+  tenantId: Uuid,
+  deliveryId: Uuid,
+}) {}
+
 export class DeliveryNotFound extends Schema.TaggedError<DeliveryNotFound>()("DeliveryNotFound", {
   tenantId: Uuid,
   deliveryId: Uuid,

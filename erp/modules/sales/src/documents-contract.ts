@@ -35,6 +35,7 @@ import type {
   CustomerPartyRoleInvalid,
   DeliveryExceedsOrder,
   DeliveryIdInUse,
+  DeliveryOrdersOfOneCustomer,
   OrderLineNotFound,
   PriceChanged,
   PriceDatePassed,
@@ -239,6 +240,22 @@ export const Delivery = Schema.Struct({
 
 export type Delivery = Schema.Schema.Type<typeof Delivery>
 
+/** One delivery note with goods of several orders of one customer (SAL-DLV-3); each line names its order. */
+export const OrdersDelivery = Schema.Struct({
+  id: Uuid,
+  tenantId: Uuid,
+  number: Schema.String,
+  orderIds: Schema.Array(Uuid),
+  legalEntityId: Uuid,
+  warehouseId: Uuid,
+  deliveryDate: CalendarDate,
+  lines: Schema.Array(
+    Schema.Struct({ orderId: Uuid, orderLineId: Uuid, productId: Uuid, quantity: Quantity }),
+  ),
+})
+
+export type OrdersDelivery = Schema.Schema.Type<typeof OrdersDelivery>
+
 export const CreatePartyCustomerInput = Schema.Struct({
   ...ScopedInput,
   partyRelationshipId: Uuid,
@@ -371,6 +388,15 @@ export const AcceptQuotationInput = Schema.Struct({
 export const ExpireQuotationsInput = Schema.Struct({ ...ScopedInput, asOf: CalendarDate })
 export const OrderQueryInput = Schema.Struct({ ...ScopedInput, orderId: Uuid })
 
+const DeliveredLines = Schema.Array(Schema.Struct({ orderLineId: Uuid, quantity: Quantity }))
+  .check(Schema.isMinLength(1))
+  .check(
+    Schema.makeFilter(
+      (lines) => new Set(lines.map((line) => line.orderLineId)).size === lines.length,
+      { expected: "each order line appears once per delivery" },
+    ),
+  )
+
 export const RecordDeliveryInput = Schema.Struct({
   ...ScopedInput,
   /** Client-chosen id that makes a retried delivery return the recorded one. */
@@ -378,14 +404,23 @@ export const RecordDeliveryInput = Schema.Struct({
   orderId: Uuid,
   warehouseId: Uuid,
   deliveryDate: CalendarDate,
-  lines: Schema.Array(Schema.Struct({ orderLineId: Uuid, quantity: Quantity }))
-    .check(Schema.isMinLength(1))
-    .check(
-      Schema.makeFilter(
-        (lines) => new Set(lines.map((line) => line.orderLineId)).size === lines.length,
-        { expected: "each order line appears once per delivery" },
-      ),
+  lines: DeliveredLines,
+})
+
+export const RecordOrdersDeliveryInput = Schema.Struct({
+  ...ScopedInput,
+  /** Client-chosen id that makes a retried delivery return the recorded one. */
+  deliveryId: Schema.optionalKey(Uuid),
+  warehouseId: Uuid,
+  deliveryDate: CalendarDate,
+  orders: Schema.Array(Schema.Struct({ orderId: Uuid, lines: DeliveredLines })).check(
+    Schema.isMinLength(1),
+    Schema.isMaxLength(50),
+    Schema.makeFilter(
+      (orders) => new Set(orders.map(({ orderId }) => orderId)).size === orders.length,
+      { expected: "each order once" },
     ),
+  ),
 })
 
 export const NumberLookupInput = Schema.Struct({ ...ScopedInput, number: TrimmedText(64) })
@@ -437,7 +472,6 @@ export const DeliverySummary = Schema.Struct({
   deliveryId: Uuid,
   number: Schema.String,
   deliveryDate: CalendarDate,
-  orderId: Uuid,
   customerId: Uuid,
   customerName: Schema.String,
 })
@@ -522,6 +556,16 @@ export const SalesStageInput = Schema.Struct({
 export type SalesPipelineFacts = Schema.Schema.Type<typeof SalesPipelineFacts>
 
 type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
+
+type DeliveryFailure =
+  | AdvanceOutstanding
+  | SalesOrderNotFound
+  | SalesOrderInvalidState
+  | CustomerLegalEntityRequired
+  | OrderLineNotFound
+  | DeliveryExceedsOrder
+  | DeliveryIdInUse
+  | CommonFailure
 
 /**
  * Order-to-Cash documents owned by Sales (ADR-0099, ADR-0101): customers as party roles, price
@@ -690,7 +734,7 @@ export interface SalesDocumentService
   readonly getDeliverySummary: (
     input: Schema.Codec.Encoded<typeof DeliverySummaryInput>,
   ) => Effect.Effect<DeliverySummary | null, CommonFailure>
-  /** The order's deliveries, oldest first. */
+  /** The order's deliveries, oldest first, each with the lines of this order. */
   readonly listDeliveries: (
     input: Schema.Codec.Encoded<typeof OrderQueryInput>,
   ) => Effect.Effect<
@@ -699,17 +743,11 @@ export interface SalesDocumentService
   >
   readonly recordDelivery: (
     input: Schema.Codec.Encoded<typeof RecordDeliveryInput>,
-  ) => Effect.Effect<
-    Delivery,
-    | AdvanceOutstanding
-    | SalesOrderNotFound
-    | SalesOrderInvalidState
-    | CustomerLegalEntityRequired
-    | OrderLineNotFound
-    | DeliveryExceedsOrder
-    | DeliveryIdInUse
-    | CommonFailure
-  >
+  ) => Effect.Effect<Delivery, DeliveryFailure>
+  /** Records goods of several orders of one customer as one delivery with one number. */
+  readonly recordOrdersDelivery: (
+    input: Schema.Codec.Encoded<typeof RecordOrdersDeliveryInput>,
+  ) => Effect.Effect<OrdersDelivery, DeliveryOrdersOfOneCustomer | DeliveryFailure>
 }
 
 export const SalesDocumentService = Context.Service<SalesDocumentService>(

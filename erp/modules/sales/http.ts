@@ -575,6 +575,7 @@ export const SalesHttpErrors = apiErrorMapping({
   DeliveryProofInvalid: "conflict",
   ReturnApprovalRequired: "conflict",
   ReturnExceedsDelivery: "conflict",
+  ReturnOfOneOrder: "conflict",
   ReturnIdInUse: "conflict",
   ReturnInvalidState: "conflict",
   ReturnNotFound: "not_found",

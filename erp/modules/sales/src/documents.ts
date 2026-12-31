@@ -24,6 +24,7 @@ import {
 } from "../../../../framework/foundation/mod.ts"
 import { ApprovalService, standsFor } from "../../../../framework/modules/approvals/mod.ts"
 import {
+  type AuthorizationDenied,
   AuthorizationService,
   reachingCommand,
   reachingWarehouses,
@@ -60,6 +61,8 @@ import {
   QuotationApprovalSubject,
   QuotationCommandInput,
   RecordDeliveryInput,
+  RecordOrdersDeliveryInput,
+  type OrdersDelivery,
   SalesDocumentService,
   type SalesQuotation,
   SetCreditLimitInput,
@@ -71,6 +74,7 @@ import {
   CustomerPartyRoleInvalid,
   DeliveryExceedsOrder,
   DeliveryIdInUse,
+  DeliveryOrdersOfOneCustomer,
   OrderLineNotFound,
   PriceListAlreadyExists,
   PriceListNotFound,
@@ -84,6 +88,7 @@ import {
   SalesOrderInvalidState,
   SalesOrderNotFound,
 } from "./errors.ts"
+import { anOrderOfDelivery, deliveredOrders } from "./delivery-orders.ts"
 import { orderValue, readObligations, settledFor } from "./obligations.ts"
 import { makePriceListOperations } from "./price-lists.ts"
 import { makeRequestOrderApproval } from "./order-approval.ts"
@@ -148,16 +153,30 @@ const toPartyCustomer = (row: {
         legalEntityId: row.legalEntityId,
       }
 
+type AskedDelivery = Schema.Schema.Type<typeof RecordOrdersDeliveryInput>
+
 /** A retry repeats the order, warehouse, and date; anything else under its id is another delivery. */
-const requireSameDelivery = (
-  requested: Pick<Delivery, "orderId" | "warehouseId" | "deliveryDate">,
-  recorded: Delivery,
-) =>
-  recorded.orderId === requested.orderId &&
+const requireSameDelivery = (requested: AskedDelivery, recorded: OrdersDelivery) =>
+  recorded.orderIds.length === requested.orders.length &&
+  requested.orders.every(({ orderId }) => recorded.orderIds.includes(orderId)) &&
   recorded.warehouseId === requested.warehouseId &&
   recorded.deliveryDate === requested.deliveryDate
     ? Effect.void
     : Effect.fail(new DeliveryIdInUse({ tenantId: recorded.tenantId, deliveryId: recorded.id }))
+
+/** What a delivery carries of one order. */
+const partOf = (delivery: OrdersDelivery, orderId: string): Delivery => ({
+  id: delivery.id,
+  tenantId: delivery.tenantId,
+  number: delivery.number,
+  orderId,
+  legalEntityId: delivery.legalEntityId,
+  warehouseId: delivery.warehouseId,
+  deliveryDate: delivery.deliveryDate,
+  lines: delivery.lines
+    .filter((line) => line.orderId === orderId)
+    .map(({ orderLineId, productId, quantity }) => ({ orderLineId, productId, quantity })),
+})
 
 /** A line without a text stores none. */
 const textOf = (line: { readonly description?: string }) => line.description ?? null
@@ -1127,6 +1146,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
 
       const lines = await tx
         .select({
+          orderId: deliveryLines.orderId,
           orderLineId: deliveryLines.orderLineId,
           productId: orderLines.itemId,
           quantity: deliveryLines.quantity,
@@ -1146,12 +1166,12 @@ export const makeSalesDocumentService = Effect.gen(function* () {
         id: header.id,
         tenantId: header.tenantId,
         number: header.number,
-        orderId: header.orderId,
+        orderIds: [...new Set(lines.map((line) => line.orderId))],
         legalEntityId: header.legalEntityId,
         warehouseId: header.warehouseId,
         deliveryDate: header.deliveryDate,
         lines,
-      } satisfies Delivery
+      } satisfies OrdersDelivery
     }, "sales.delivery.load")
 
   const listDeliveries = Effect.fn("SalesDocumentService.listDeliveries")(function* (
@@ -1161,23 +1181,29 @@ export const makeSalesDocumentService = Effect.gen(function* () {
 
     yield* loadFulfillment(decoded.tenantId, decoded.orderId, false)
 
-    const headers = yield* database.query(
-      (db) =>
-        db
-          .select({ id: deliveries.id })
-          .from(deliveries)
-          .where(
-            and(eq(deliveries.tenantId, decoded.tenantId), eq(deliveries.orderId, decoded.orderId)),
-          )
-          .orderBy(asc(deliveries.deliveryDate), asc(deliveries.number)),
-      "sales.delivery.list",
-    )
+    const headers = yield* database.query((db) => {
+      const delivered = deliveredOrders(db)
+
+      return db
+        .select({ id: deliveries.id })
+        .from(deliveries)
+        .innerJoin(
+          delivered,
+          and(eq(delivered.tenantId, deliveries.tenantId), eq(delivered.deliveryId, deliveries.id)),
+        )
+        .where(
+          and(eq(deliveries.tenantId, decoded.tenantId), eq(delivered.orderId, decoded.orderId)),
+        )
+        .orderBy(asc(deliveries.deliveryDate), asc(deliveries.number))
+    }, "sales.delivery.list")
 
     const loaded = yield* Effect.forEach(headers, (header) =>
       loadDelivery(decoded.tenantId, header.id),
     )
 
-    return loaded.filter((delivery) => delivery !== undefined)
+    return loaded.flatMap((delivery) =>
+      delivery === undefined ? [] : [partOf(delivery, decoded.orderId)],
+    )
   })
 
   const findByNumber = Effect.fn("SalesDocumentService.findByNumber")(function* (
@@ -1267,17 +1293,13 @@ export const makeSalesDocumentService = Effect.gen(function* () {
               deliveryId: deliveries.id,
               number: deliveries.number,
               deliveryDate: deliveries.deliveryDate,
-              orderId: deliveries.orderId,
               customerId: customers.id,
               customerName: customers.name,
             },
             legalEntityId: deliveries.legalEntityId,
           })
           .from(deliveries)
-          .innerJoin(
-            orders,
-            and(eq(orders.tenantId, deliveries.tenantId), eq(orders.id, deliveries.orderId)),
-          )
+          .innerJoin(orders, and(eq(orders.tenantId, deliveries.tenantId), anOrderOfDelivery))
           .innerJoin(
             customers,
             and(eq(customers.tenantId, orders.tenantId), eq(customers.id, orders.customerId)),
@@ -1367,6 +1389,149 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     }, "sales.orders.undelivered")
   })
 
+  /** Every order, locked in one order of ids, so that two deliveries that share orders wait for each other. */
+  const lockOrders = Effect.fnUntraced(function* (
+    { tenantId, orders: asked }: AskedDelivery,
+    mayUse: MayUseEntity,
+  ) {
+    const fulfillments = new Map<string, OrderFulfillment>()
+
+    for (const orderId of asked.map((order) => order.orderId).toSorted()) {
+      fulfillments.set(orderId, yield* loadFulfillment(tenantId, orderId, true, mayUse))
+    }
+
+    return fulfillments
+  })
+
+  /** The lines of one order that a delivery may take, or why it may not. */
+  const deliverableLines = Effect.fnUntraced(function* (
+    tenantId: string,
+    { orderId, lines }: AskedDelivery["orders"][number],
+    fulfillment: OrderFulfillment,
+  ) {
+    if (fulfillment.status !== "confirmed") {
+      return yield* Effect.fail(
+        new SalesOrderInvalidState({ tenantId, orderId, status: fulfillment.status }),
+      )
+    }
+
+    yield* requireAdvance(tenantId, orderId)
+
+    const byLine = new Map(fulfillment.lines.map((line) => [line.orderLineId, line]))
+
+    const deliverable = []
+
+    for (const { orderLineId, quantity } of lines) {
+      const ordered = byLine.get(orderLineId)
+
+      if (ordered === undefined) {
+        return yield* Effect.fail(new OrderLineNotFound({ tenantId, orderId, orderLineId }))
+      }
+
+      // Units that are replaced are owed again, beside what was never delivered and not let go.
+      const owed = BigInt(ordered.quantity) - BigInt(ordered.closed) + BigInt(ordered.reopened)
+      const requested = BigInt(ordered.delivered) + BigInt(quantity)
+
+      if (requested > owed) {
+        return yield* Effect.fail(
+          new DeliveryExceedsOrder({
+            tenantId,
+            orderLineId,
+            ordered: owed.toString(),
+            requested: requested.toString(),
+          }),
+        )
+      }
+
+      deliverable.push({ orderId, orderLineId, productId: ordered.productId, quantity })
+    }
+
+    return deliverable
+  })
+
+  /** Records what leaves together, for one order or several, under one number. */
+  const deliver = (
+    asked: AskedDelivery,
+    require: (
+      warehouse: { readonly id: string; readonly legalEntityId: string } | undefined,
+    ) => Effect.Effect<void, AuthorizationDenied>,
+  ) => {
+    const { tenantId, warehouseId, deliveryDate } = asked
+
+    return database.withTransaction(
+      Effect.gen(function* () {
+        // Locking the orders serializes deliveries, so the cumulative guard holds. An order names the legal
+        // entity and the caller the warehouse; one grant has to cover both.
+        const fulfillments = yield* lockOrders(asked, (legalEntityId) =>
+          require(legalEntityId === null ? undefined : { id: warehouseId, legalEntityId }),
+        )
+
+        if (asked.deliveryId !== undefined) {
+          const recorded = yield* loadDelivery(tenantId, asked.deliveryId)
+
+          if (recorded !== undefined) {
+            // The caller chose the id, so it may name a delivery of another order.
+            yield* require({ id: recorded.warehouseId, legalEntityId: recorded.legalEntityId })
+            yield* requireSameDelivery(asked, recorded)
+
+            return recorded
+          }
+        }
+
+        const { customerId, legalEntityId } = fulfillments.get(asked.orders[0]!.orderId)!
+
+        const other = [...fulfillments.values()].find(
+          (one) => one.customerId !== customerId || one.legalEntityId !== legalEntityId,
+        )
+
+        if (other !== undefined) {
+          return yield* Effect.fail(
+            new DeliveryOrdersOfOneCustomer({ tenantId, orderId: other.orderId }),
+          )
+        }
+
+        const lines = (yield* Effect.forEach(asked.orders, (order) =>
+          deliverableLines(tenantId, order, fulfillments.get(order.orderId)!),
+        )).flat()
+
+        const id = asked.deliveryId ?? uuidv7()
+
+        const { number } = yield* numbering
+          .allocate({
+            tenantId,
+            scopeId: legalEntityId,
+            documentType: "sales.delivery",
+            documentId: id,
+            documentDate: deliveryDate,
+            prefix: "DO/",
+          })
+          .pipe(Effect.catchTag("SchemaError", (error) => Effect.die(error)))
+
+        const header = { id, tenantId, number, legalEntityId, warehouseId, deliveryDate }
+        const orderIds = asked.orders.map((order) => order.orderId)
+
+        yield* database.transaction(async (tx) => {
+          // One order is named here too; several are named by the lines alone (SAL-DLV-3).
+          await tx
+            .insert(deliveries)
+            .values({ ...header, orderId: orderIds.length === 1 ? orderIds[0]! : null })
+          await tx.insert(deliveryLines).values(
+            lines.map(({ orderId, orderLineId, quantity }) => ({
+              tenantId,
+              deliveryId: id,
+              orderId,
+              orderLineId,
+              quantity,
+            })),
+          )
+        }, "sales.delivery.record")
+
+        return { ...header, orderIds, lines } satisfies OrdersDelivery
+      }),
+      "sales.delivery.atomic",
+    )
+  }
+
   const recordDelivery = Effect.fn("SalesDocumentService.recordDelivery")(function* (
     input: Schema.Codec.Encoded<typeof RecordDeliveryInput>,
   ) {
@@ -1375,126 +1540,24 @@ export const makeSalesDocumentService = Effect.gen(function* () {
       SalesCapabilities.deliveryRecord,
     )(input)
 
-    // The order names the legal entity and the caller the warehouse; one grant has to cover both.
-    const requireHere = (legalEntityId: string | null) =>
-      require(legalEntityId === null ? undefined : { id: decoded.warehouseId, legalEntityId })
+    const { orderId, lines, ...delivery } = decoded
 
-    return yield* database.withTransaction(
-      Effect.gen(function* () {
-        // Locking the order serializes deliveries, so the cumulative guard holds.
-        const fulfillment = yield* loadFulfillment(
-          decoded.tenantId,
-          decoded.orderId,
-          true,
-          requireHere,
-        )
-
-        if (decoded.deliveryId !== undefined) {
-          const recorded = yield* loadDelivery(decoded.tenantId, decoded.deliveryId)
-
-          if (recorded !== undefined) {
-            // The caller chose the id, so it may name a delivery of another order.
-            yield* require({ id: recorded.warehouseId, legalEntityId: recorded.legalEntityId })
-
-            yield* requireSameDelivery(decoded, recorded)
-
-            return recorded
-          }
-        }
-
-        if (fulfillment.status !== "confirmed") {
-          return yield* Effect.fail(
-            new SalesOrderInvalidState({
-              tenantId: decoded.tenantId,
-              orderId: decoded.orderId,
-              status: fulfillment.status,
-            }),
-          )
-        }
-
-        yield* requireAdvance(decoded.tenantId, decoded.orderId)
-
-        const byLine = new Map(fulfillment.lines.map((line) => [line.orderLineId, line]))
-
-        for (const line of decoded.lines) {
-          const ordered = byLine.get(line.orderLineId)
-
-          if (ordered === undefined) {
-            return yield* Effect.fail(
-              new OrderLineNotFound({
-                tenantId: decoded.tenantId,
-                orderId: decoded.orderId,
-                orderLineId: line.orderLineId,
-              }),
-            )
-          }
-
-          // Units that are replaced are owed again, beside what was never delivered and not let go.
-          const owed = BigInt(ordered.quantity) - BigInt(ordered.closed) + BigInt(ordered.reopened)
-
-          if (BigInt(ordered.delivered) + BigInt(line.quantity) > owed) {
-            return yield* Effect.fail(
-              new DeliveryExceedsOrder({
-                tenantId: decoded.tenantId,
-                orderLineId: line.orderLineId,
-                ordered: owed.toString(),
-                requested: (BigInt(ordered.delivered) + BigInt(line.quantity)).toString(),
-              }),
-            )
-          }
-        }
-
-        const deliveryId = decoded.deliveryId ?? uuidv7()
-
-        const allocated = yield* numbering
-          .allocate({
-            tenantId: decoded.tenantId,
-            scopeId: fulfillment.legalEntityId,
-            documentType: "sales.delivery",
-            documentId: deliveryId,
-            documentDate: decoded.deliveryDate,
-            prefix: "DO/",
-          })
-          .pipe(Effect.catchTag("SchemaError", (error) => Effect.die(error)))
-
-        yield* database.transaction(async (tx) => {
-          await tx.insert(deliveries).values({
-            id: deliveryId,
-            tenantId: decoded.tenantId,
-            orderId: decoded.orderId,
-            legalEntityId: fulfillment.legalEntityId,
-            warehouseId: decoded.warehouseId,
-            number: allocated.number,
-            deliveryDate: decoded.deliveryDate,
-          })
-          await tx.insert(deliveryLines).values(
-            decoded.lines.map((line) => ({
-              tenantId: decoded.tenantId,
-              deliveryId,
-              orderId: decoded.orderId,
-              orderLineId: line.orderLineId,
-              quantity: line.quantity,
-            })),
-          )
-        }, "sales.delivery.record")
-
-        return {
-          id: deliveryId,
-          tenantId: decoded.tenantId,
-          number: allocated.number,
-          orderId: decoded.orderId,
-          legalEntityId: fulfillment.legalEntityId,
-          warehouseId: decoded.warehouseId,
-          deliveryDate: decoded.deliveryDate,
-          lines: decoded.lines.map((line) => ({
-            orderLineId: line.orderLineId,
-            productId: byLine.get(line.orderLineId)!.productId,
-            quantity: line.quantity,
-          })),
-        } satisfies Delivery
-      }),
-      "sales.delivery.atomic",
+    const recorded = yield* deliver({ ...delivery, orders: [{ orderId, lines }] }, require).pipe(
+      Effect.catchTag("DeliveryOrdersOfOneCustomer", Effect.die),
     )
+
+    return partOf(recorded, orderId)
+  })
+
+  const recordOrdersDelivery = Effect.fn("SalesDocumentService.recordOrdersDelivery")(function* (
+    input: Schema.Codec.Encoded<typeof RecordOrdersDeliveryInput>,
+  ) {
+    const { decoded, require } = yield* reachingWarehouses(authorization)(
+      RecordOrdersDeliveryInput,
+      SalesCapabilities.deliveryRecord,
+    )(input)
+
+    return yield* deliver(decoded, require)
   })
 
   return {
@@ -1578,6 +1641,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     findByNumber,
     findReferences: yield* makeFindReferences,
     recordDelivery,
+    recordOrdersDelivery,
   } satisfies SalesDocumentService
 })
 

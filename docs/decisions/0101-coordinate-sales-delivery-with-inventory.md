@@ -8,6 +8,7 @@
 - Compatible with: ADR-0015, ADR-0047, ADR-0091, ADR-0100
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0281 (a delivery can cover several orders of one customer)
 
 > **Related documents**
 >

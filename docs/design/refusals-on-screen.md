@@ -16,6 +16,8 @@ it is not shown disabled without a reason.
 
 | Situation | Answer of the system | What the screen does | Rule |
 | --- | --- | --- | --- |
+| Orders of another customer on one delivery note | `DeliveryOrdersOfOneCustomer` | Name the order; its goods need their own delivery note | `SAL-DLV-3` |
+| Lines of two orders in one return | `ReturnOfOneOrder` | Offer one return for each order | `SAL-RET-1` |
 | More delivered than ordered, also by two deliveries at once | `DeliveryExceedsOrder` | Show what is still open and offer to reload; "partly delivered" is computed, not a status | `SAL-DLV-1` |
 | Confirming again with the same key | the recorded result | Pressing the button twice is safe | `SAL-ORDER-2` |
 | Confirming again with another key | `SalesOrderConfirmationIdempotencyConflict` | Show a conflict, not a general error | `SAL-ORDER-2` |

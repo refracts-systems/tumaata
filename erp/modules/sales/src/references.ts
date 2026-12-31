@@ -16,6 +16,7 @@ import {
   reachingCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { SalesCapabilities } from "./capabilities.ts"
+import { anOrderOfDelivery } from "./delivery-orders.ts"
 import { type DocumentFacts, FindReferencesInput } from "./documents-contract.ts"
 import type { EntityFilter } from "./store.ts"
 
@@ -109,10 +110,7 @@ export const makeFindReferences = Effect.gen(function* () {
             date: deliveries.deliveryDate,
           })
           .from(deliveries)
-          .innerJoin(
-            orders,
-            and(eq(orders.tenantId, deliveries.tenantId), eq(orders.id, deliveries.orderId)),
-          )
+          .innerJoin(orders, and(eq(orders.tenantId, deliveries.tenantId), anOrderOfDelivery))
           .innerJoin(
             customers,
             and(eq(customers.tenantId, orders.tenantId), eq(customers.id, orders.customerId)),

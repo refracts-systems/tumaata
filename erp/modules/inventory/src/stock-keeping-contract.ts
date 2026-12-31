@@ -422,11 +422,11 @@ export const ReceiveReturnedStockInput = Schema.Struct({
   source: StockSource,
   /** The document that issued the goods. */
   issue: StockSource,
-  lines: DocumentLines(
+  lines: MovedLines(
     Schema.Struct({
       itemId: Uuid,
       quantity: Quantity,
-      /** Units of the same issue that came back before, whose cost already has. */
+      /** Units of this item of the same issue that came back before, whose cost already has. */
       returnedBefore: NonNegativeQuantity,
       identity: Schema.optionalKey(StockIdentity),
     }),
