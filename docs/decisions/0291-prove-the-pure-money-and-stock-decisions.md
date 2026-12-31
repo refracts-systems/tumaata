@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `2d6df9e8` (2026-12-31)
 - Date: 2026-12-31
 - Amends: ADR-0124 (what the domain packages are used for, and where they are installed)
 - Compatible with: ADR-0091, ADR-0164
