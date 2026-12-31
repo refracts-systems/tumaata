@@ -48,7 +48,7 @@
     "postgres19:rehearse": "varlock run -- tsx tooling/postgresql-19/rehearse.ts",
     "production:artifacts": "varlock run -- tsx tooling/production/artifacts.ts",
     "boundary:test": "ast-grep test --skip-snapshot-tests",
-    "check": "varlock run -- pnpm run contracts && varlock run -- tsc --noEmit -p tsconfig.json && varlock run -- tsc --noEmit -p packages/skullet/tsconfig.json && varlock run -- tsc --noEmit -p packages/lingui-solid/tsconfig.json && varlock run -- pnpm --filter @tumaata/web run check"
+    "check": "varlock run -- pnpm run contracts && varlock run -- tsc --noEmit -p tsconfig.json && varlock run -- tsc --noEmit -p packages/skullet/tsconfig.json && varlock run -- tsc --noEmit -p packages/lingui-solid/tsconfig.json && varlock run -- tsc --noEmit -p packages/squircle-solid/tsconfig.json && varlock run -- pnpm --filter @tumaata/web run check"
   },
   "dependencies": {
     "@alchemy.run/domain": "2.0.0-beta.87",

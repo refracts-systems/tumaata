@@ -24,6 +24,9 @@ The primary visual reference for the web application
   customer's logo, and signing in again ([ADR-0270](../../decisions/0270-show-an-account-setting-at-its-real-size.md)).
 - `mockups/PR-8-ikon`: when a menu has icons, one icon for each meaning, all from Phosphor, and a language shown by its code
   and never by a flag ([ADR-0282](../../decisions/0282-give-each-meaning-one-icon.md)).
+- `mockups/PR-9-menyaring`: the one filter of every list, with twelve bills to try, the operators of each kind of field, and
+  what is not a filter ([ADR-0288](../../decisions/0288-filter-every-list-from-fields-its-owner-declares.md)). The part
+  itself is `saringan-tumaata.js`.
 - Every mockup file starts with its code, and its board title on the canvas reads "code · name"
   (`A3-grup.dc.html.txt` is "A3 · Grup multi-entitas"). A code is stable: documents cite it, and a
   board keeps it when it moves between pages.

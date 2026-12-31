@@ -55,6 +55,11 @@ Open pages belong to the browser ([ADR-0252](../decisions/0252-leave-open-pages-
   with a way back to that list; and
 - the concave corner marks a document in such a set and nothing else.
 
+Every list has the same three controls
+([ADR-0288](../decisions/0288-filter-every-list-from-fields-its-owner-declares.md)): "Tampilan" is a named
+set of conditions and columns, "Saring" adds one condition on a field the owner declares, and "Tabel"
+changes only how rows are read. A screen draws no filter buttons of its own.
+
 The upper part of the spine lists flows and books only
 ([ADR-0161](../decisions/0161-place-work-outside-flows-by-its-access-pattern.md)). A flow belongs in
 a role's spine when it has an end result, someone brings work there, and that person returns to it

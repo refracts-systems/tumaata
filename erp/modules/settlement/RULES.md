@@ -15,7 +15,8 @@ Why: [ADR-0102](../../../docs/decisions/0102-split-billing-and-settlement.md),
 
 A term is unique by its uppercase code in a tenant (`PaymentTermAlreadyExists`). `changePaymentTerm`
 (`settlement.payment_term.configure`) changes the name and the net days. Orders already confirmed
-keep the terms frozen on them, and items without a recorded due date follow the new days
+keep the terms frozen on them, supplier bills already posted keep their due date
+(`BIL-BILL-8`), and items without a recorded due date follow the new days
 (`SET-AGING-1`). The change keeps its reason
 ([ADR-0277](../../../docs/decisions/0277-keep-why-a-rule-changed.md)). `listPaymentTerms` (`settlement.payment_term.read`) returns every term with the
 number of parties on it per side.
@@ -260,9 +261,11 @@ Enforced by: `src/service.ts` and `src/bank-repeats.ts`;
 
 ### `SET-AGING-1` Aging uses the frozen due date where available
 
-Aging and the overdue receivables report use the Billing due date when present. Items without
-a recorded due date use the current terms assignment or immediate payment.
-See [ADR-0154](../../../docs/decisions/0154-capture-invoice-facts-at-issuance.md).
+Aging and the overdue report use the Billing due date when present. Every supplier bill has one, and
+so has a customer invoice with an issued snapshot. Items without a recorded due date use the current
+terms assignment or immediate payment.
+See [ADR-0154](../../../docs/decisions/0154-capture-invoice-facts-at-issuance.md) and
+[ADR-0289](../../../docs/decisions/0289-keep-the-due-date-of-a-supplier-bill.md).
 
 ### `SET-CASH-1` A cash day is counted once, and a difference needs a second person
 

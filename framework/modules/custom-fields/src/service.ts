@@ -1,10 +1,21 @@
-import { and, asc, eq, or, sql } from "drizzle-orm"
+import { and, asc, eq, or, type SQL, sql } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
+import * as Predicate from "effect/Predicate"
 import * as Schema from "effect/Schema"
 
 import { customFieldDefinitions, customFieldValues } from "../../../../db/schema/custom-fields.ts"
 import { Database, isDatabaseConstraint } from "../../../foundation/mod.ts"
+import {
+  type FieldRules,
+  isNegative,
+  type ListCondition,
+  ListConditionRefused,
+  type ListFieldDescription,
+  operatorsOf,
+  predicateOf,
+  requireAllowed,
+} from "../../list-filters/mod.ts"
 import {
   ChangeOptionsInput,
   type CustomFieldDefinition,
@@ -20,6 +31,7 @@ import {
   DocumentValuesInput,
   FilterDocumentsInput,
   ListFieldsInput,
+  MatchDocumentsInput,
   maxCustomFieldOptions,
   maxFilteredDocuments,
   type ReferenceTarget,
@@ -73,6 +85,48 @@ const mergeOptions = (
 
 const isFilterable = (kind: CustomFieldDefinition["kind"]) =>
   kind === "choice" || kind === "reference" || kind === "boolean"
+
+/** A list filters by every kind but text, and any document can lack a value (ADR-0288). */
+const filterRules = ({ kind, options }: CustomFieldDefinition): FieldRules | undefined =>
+  kind === "text"
+    ? undefined
+    : {
+        kind,
+        nullable: true,
+        // A retired option still finds the documents that have it.
+        ...(options !== null && { codes: options.map(({ code }) => code) }),
+      }
+
+/** The stored values a condition is about; one that is negated or asks for no value names what to leave out. */
+const holds = (field: CustomFieldDefinition, condition: ListCondition, today: string) => {
+  if (condition.operator === "filled" || condition.operator === "empty") {
+    // The index of the kind has the rows; without its own condition it would not be used.
+    if (field.kind === "number") return sql`${customFieldValues.numberValue} is not null`
+
+    if (field.kind === "date") return sql`${customFieldValues.dateValue} is not null`
+
+    return sql`${customFieldValues.filterable}`
+  }
+
+  if (condition.operator === "one_of" || condition.operator === "none_of") {
+    const stored = (value: string) =>
+      sql`${JSON.stringify(field.kind === "boolean" ? value === "true" : value)}::jsonb`
+
+    const any = field.many
+      ? or(
+          ...condition.values.map(
+            (value) => sql`${customFieldValues.value} @> ${JSON.stringify([value])}::jsonb`,
+          ),
+        )
+      : sql`${customFieldValues.value} in (${sql.join(condition.values.map(stored), sql`, `)})`
+
+    return and(sql`${customFieldValues.filterable}`, any)
+  }
+
+  return field.kind === "date"
+    ? predicateOf(customFieldValues.dateValue, "date", condition, today)
+    : predicateOf(customFieldValues.numberValue, "numeric", condition, today)
+}
 
 const isStoredValue = Schema.is(CustomFieldValue)
 
@@ -333,6 +387,41 @@ export const makeCustomFieldService = Effect.gen(function* () {
     })
   })
 
+  /** The documents with a value for every key that fits; none of a part of them. */
+  const documentsWith = Effect.fnUntraced(function* (
+    { tenantId, documentType }: { readonly tenantId: string; readonly documentType: string },
+    conditions: ReadonlyMap<string, SQL>,
+    match: "every" | "any",
+  ) {
+    const rows = yield* database.query(
+      (db) =>
+        db
+          .select({ documentId: customFieldValues.documentId })
+          .from(customFieldValues)
+          .where(
+            and(
+              eq(customFieldValues.tenantId, tenantId),
+              eq(customFieldValues.documentType, documentType),
+              or(
+                ...[...conditions].map(([key, fits]) => and(eq(customFieldValues.key, key), fits)),
+              ),
+            ),
+          )
+          .groupBy(customFieldValues.documentId)
+          .having(sql`count(*) >= ${match === "every" ? conditions.size : 1}`)
+          .limit(maxFilteredDocuments + 1),
+      "custom_fields.value.match",
+    )
+
+    if (rows.length > maxFilteredDocuments) {
+      return yield* Effect.fail(
+        new CustomFieldFilterTooBroad({ tenantId, documentType, limit: maxFilteredDocuments }),
+      )
+    }
+
+    return rows.map(({ documentId }) => documentId)
+  })
+
   const filterDocuments = Effect.fn("CustomFieldService.filterDocuments")(function* (
     input: Schema.Codec.Encoded<typeof FilterDocumentsInput>,
   ) {
@@ -355,41 +444,100 @@ export const makeCustomFieldService = Effect.gen(function* () {
     }
 
     // A list of references matches when it contains the id.
-    const matches = filters.map(([key, value]) =>
-      and(
-        eq(customFieldValues.key, key),
-        byKey.get(key)!.many
-          ? sql`${customFieldValues.value} @> ${JSON.stringify([value])}::jsonb`
-          : eq(customFieldValues.value, value),
-      ),
+    const matches = filters.map(
+      ([key, value]) =>
+        [
+          key,
+          and(
+            sql`${customFieldValues.filterable}`,
+            byKey.get(key)!.many
+              ? sql`${customFieldValues.value} @> ${JSON.stringify([value])}::jsonb`
+              : eq(customFieldValues.value, value),
+          )!,
+        ] as const,
     )
 
-    const rows = yield* database.query(
-      (db) =>
-        db
-          .select({ documentId: customFieldValues.documentId })
-          .from(customFieldValues)
-          .where(
-            and(
-              eq(customFieldValues.tenantId, tenantId),
-              eq(customFieldValues.documentType, documentType),
-              sql`${customFieldValues.filterable}`,
-              or(...matches),
-            ),
-          )
-          .groupBy(customFieldValues.documentId)
-          .having(sql`count(*) = ${filters.length}`)
-          .limit(maxFilteredDocuments + 1),
-      "custom_fields.value.filter",
-    )
+    return yield* documentsWith(decoded, new Map(matches), "every")
+  })
 
-    if (rows.length > maxFilteredDocuments) {
+  /** The field of a condition, when a list can filter by it and it takes the operator and the values. */
+  const filteredField = Effect.fnUntraced(function* (
+    tenantId: string,
+    definitions: ReadonlyArray<CustomFieldDefinition>,
+    condition: ListCondition,
+  ) {
+    const filterable = definitions.filter(({ kind }) => kind !== "text")
+    const field = filterable.find(({ key }) => key === condition.field)
+
+    if (field === undefined) {
       return yield* Effect.fail(
-        new CustomFieldFilterTooBroad({ tenantId, documentType, limit: maxFilteredDocuments }),
+        new ListConditionRefused({
+          tenantId,
+          field: condition.field,
+          wrong: "field",
+          allowed: filterable.map(({ key }) => key),
+        }),
       )
     }
 
-    return rows.map(({ documentId }) => documentId)
+    yield* requireAllowed(tenantId, filterRules(field)!, condition)
+
+    return field
+  })
+
+  const matchDocuments = Effect.fn("CustomFieldService.matchDocuments")(function* (
+    input: Schema.Codec.Encoded<typeof MatchDocumentsInput>,
+  ) {
+    const decoded = yield* Schema.decodeUnknownEffect(MatchDocumentsInput)(input)
+    const { tenantId, documentType, conditions, today } = decoded
+
+    if (conditions.length === 0) return { keep: undefined, leaveOut: [] }
+
+    const definitions = yield* definitionsOf(tenantId, documentType)
+    const keep = new Map<string, SQL>()
+    const leaveOut = new Map<string, SQL>()
+
+    for (const condition of conditions) {
+      const field = yield* filteredField(tenantId, definitions, condition)
+
+      // Two conditions on one field are both about its one value; of two that leave out, either does.
+      const fits = holds(field, condition, today)
+
+      if (isNegative(condition) || condition.operator === "empty") {
+        leaveOut.set(field.key, or(leaveOut.get(field.key), fits)!)
+      } else keep.set(field.key, and(keep.get(field.key), fits)!)
+    }
+
+    return {
+      keep: keep.size === 0 ? undefined : yield* documentsWith(decoded, keep, "every"),
+      leaveOut: leaveOut.size === 0 ? [] : yield* documentsWith(decoded, leaveOut, "any"),
+    }
+  })
+
+  const listFilters = Effect.fn("CustomFieldService.listFilters")(function* (
+    input: Schema.Codec.Encoded<typeof ListFieldsInput>,
+  ) {
+    const { tenantId, documentType } = yield* Schema.decodeUnknownEffect(ListFieldsInput)(input)
+    const definitions = yield* definitionsOf(tenantId, documentType)
+
+    return definitions.flatMap((field): ReadonlyArray<ListFieldDescription> => {
+      const rules = filterRules(field)
+
+      return rules === undefined
+        ? []
+        : [
+            {
+              key: field.key,
+              group: "custom",
+              kind: rules.kind,
+              operators: operatorsOf(rules),
+              label: field.label,
+              options: field.options?.map(({ code, label }) => ({ code, label })) ?? null,
+              referenceTarget: field.referenceTarget,
+              currency: null,
+            },
+          ]
+    })
   })
 
   const getValues = Effect.fn("CustomFieldService.getValues")(function* (
@@ -487,6 +635,14 @@ export const makeCustomFieldService = Effect.gen(function* () {
               ),
             )
         } else {
+          const { kind } = byKey.get(key)!
+          const text = Predicate.isString(value) ? value : null
+
+          const compared = {
+            numberValue: kind === "number" ? text : null,
+            dateValue: kind === "date" ? text : null,
+          }
+
           await tx
             .insert(customFieldValues)
             .values({
@@ -495,7 +651,8 @@ export const makeCustomFieldService = Effect.gen(function* () {
               documentId,
               key,
               value,
-              filterable: isFilterable(byKey.get(key)!.kind),
+              filterable: isFilterable(kind),
+              ...compared,
             })
             .onConflictDoUpdate({
               target: [
@@ -504,7 +661,7 @@ export const makeCustomFieldService = Effect.gen(function* () {
                 customFieldValues.documentId,
                 customFieldValues.key,
               ],
-              set: { value, updatedAt: new Date() },
+              set: { value, ...compared, updatedAt: new Date() },
             })
         }
       }
@@ -519,6 +676,8 @@ export const makeCustomFieldService = Effect.gen(function* () {
     listFields,
     countUsage,
     filterDocuments,
+    matchDocuments,
+    listFilters,
     getValues,
     setValues,
   } satisfies CustomFieldService

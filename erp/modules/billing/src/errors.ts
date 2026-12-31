@@ -107,6 +107,12 @@ export class MissingGoodsApprovalRequired extends Schema.TaggedError<MissingGood
   },
 ) {}
 
+/** A supplier cannot ask for its money before the date of its own bill. */
+export class BillDueBeforeItsDate extends Schema.TaggedError<BillDueBeforeItsDate>()(
+  "BillDueBeforeItsDate",
+  { tenantId: Uuid, billDate: Schema.String, dueDate: Schema.String },
+) {}
+
 /** An exception starts today and has to end, so that somebody looks at it again. */
 export class BillExceptionPeriodInvalid extends Schema.TaggedError<BillExceptionPeriodInvalid>()(
   "BillExceptionPeriodInvalid",

@@ -205,6 +205,42 @@ Printing or crediting an opening item fails with `DocumentNotIssuedHere`; it has
 file can be kept with it as an imported artifact (ADR-0120). A correction after the cutover is a payment
 or a new opening credit note.
 
+## The list of supplier bills
+
+Why: [ADR-0288](../../../docs/decisions/0288-filter-every-list-from-fields-its-owner-declares.md).
+
+### `BIL-LIST-1` The bill list filters by the fields that Billing declares
+
+`BillListService` lists the supplier bills of one legal entity, the newest first, for `billing.document.read`. It
+takes conditions on the supplier, the bill date, the due date, the total, the open amount, whether the bill is open or settled, and
+what it was held for when it was posted. Every condition has to hold; the values of one are alternatives. A field, an
+operator, or a value that the list does not have is refused with what it does have (`ListConditionRefused`), and an
+amount always names the currency of the legal entity. A page continues after its last bill. A total and a count per
+value stop at 1,000 and say that there are more. A hold that an approval ended stays in "held for", because the decision is Approvals' own.
+
+### `BIL-LIST-2` A condition on the content is about one line, and the list names that line
+
+The product, the quantity, and the unit price of a line filter the bills too. Conditions on them hold for one and the
+same line, and "does not contain" means that no line has the value. The list gives the first line that matched with
+the number of further ones. Bills per product are counted only for the products that the caller names, at most 20.
+
+### `BIL-LIST-3` A company's own fields stand beside a posted bill
+
+Billing releases custom fields for `billing.supplier_bill` (ADR-0109). `billing.custom_field.configure` changes the
+fields, and `billing.supplier_bill.create` writes the values, in the legal entity of the bill. They are no part of the
+posted bill, so they can change after it. The list filters by all of them but text, by the operators of their kind.
+
+### `BIL-LIST-4` A saved view keeps a question about the bills, and grants no right
+
+A view is one of Tumaata (`src/bill-views.ts`), of the company, or of one person. Whoever reads bills keeps up to 100 own
+views; `billing.list_view.configure` changes those of the company, for everybody or for one role. A view keeps conditions
+and columns, never the words of the search box, and a relative date stays relative. Only conditions that the list takes
+from this person can be saved. One that stopped working is named in `problems`, and the list refuses it, so the view shows
+no rows until it is taken out. Somebody else's view is not found. A person pins up to four, and until then the first four
+of Tumaata stand above the list.
+Why: [ADR-0288](../../../docs/decisions/0288-filter-every-list-from-fields-its-owner-declares.md).
+Enforced by: `framework/modules/list-views`; `tests/chains/bill-views.postgres.test.ts`.
+
 ## Supplier bills and credit notes
 
 Why: [ADR-0102](../../../docs/decisions/0102-split-billing-and-settlement.md),
@@ -303,6 +339,15 @@ once, over the whole bill, and its one hold ends when nothing above the toleranc
 one order is the same as one of `billPurchaseOrder`.
 Why: [ADR-0281](../../../docs/decisions/0281-let-one-document-cover-several-orders.md).
 Enforced by: `src/bill-orders.ts`, `src/bill-holds.ts`; `tests/chains/supplier-bills.postgres.test.ts`.
+
+### `BIL-BILL-8` A supplier bill keeps the due date it was posted with
+
+The due date is the one on the supplier's paper (`dueDate`), or else the bill date plus the days of the supplier's payable
+terms on that day; without terms the bill is due at once. One before the bill date is refused (`BillDueBeforeItsDate`), and
+PostgreSQL refuses a bill without a due date. It never changes, also when the terms do. Settlement keeps the terms, and
+the runtime brings them through `BillPayableTerms`.
+Why: [ADR-0289](../../../docs/decisions/0289-keep-the-due-date-of-a-supplier-bill.md).
+Enforced by: `src/bill-terms.ts`; `invoices_issued_snapshot_check`; `tests/chains/bill-list.postgres.test.ts`.
 
 ### `BIL-MISSING-1` Goods that were billed and never came are decided by two people
 

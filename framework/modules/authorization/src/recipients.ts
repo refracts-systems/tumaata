@@ -1,11 +1,11 @@
 import { and, eq, isNull, sql } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 
-import { teamMemberships, teams } from "../../../../db/schema/authorization.ts"
+import { roles, teamMemberships, teams } from "../../../../db/schema/authorization.ts"
 import type { DatabaseService } from "../../../foundation/mod.ts"
 import type { AuthorizationService } from "./contract.ts"
-import { currentDay, teamMembershipInForce } from "./effective-grants.ts"
-import { GrantEndsInPast, TeamNotFound, TenantMembershipNotActive } from "./errors.ts"
+import { currentDay, roleHolders, teamMembershipInForce } from "./effective-grants.ts"
+import { GrantEndsInPast, RoleNotFound, TeamNotFound, TenantMembershipNotActive } from "./errors.ts"
 
 export type TeamKey = { readonly tenantId: string; readonly teamId: string }
 
@@ -45,6 +45,41 @@ export const teamsOf = (database: DatabaseService, tenantId: string, userAccount
 
 export const isInTeam = (database: DatabaseService, key: TeamKey, userAccountId: string) =>
   teamsOf(database, key.tenantId, userAccountId).pipe(Effect.map((ids) => ids.includes(key.teamId)))
+
+/** The roles a person holds now, themselves or through a team, in the whole tenant or a part of it. */
+export const rolesOf = (database: DatabaseService, tenantId: string, userAccountId: string) =>
+  database
+    .query((db) => {
+      const holders = roleHolders(db)
+
+      return db
+        .selectDistinct({ roleId: holders.roleId })
+        .from(holders)
+        .where(
+          and(
+            eq(holders.tenantId, tenantId),
+            eq(sql`${holders.userAccountId}::text`, userAccountId),
+          ),
+        )
+    }, "authorization.role.of_member")
+    .pipe(Effect.map((rows) => rows.map((row) => row.roleId)))
+
+export const requireRole = Effect.fnUntraced(function* (
+  database: DatabaseService,
+  tenantId: string,
+  roleId: string,
+) {
+  const [role] = yield* database.query(
+    (db) =>
+      db
+        .select({ id: roles.id })
+        .from(roles)
+        .where(and(eq(roles.tenantId, tenantId), eq(roles.id, roleId), isNull(roles.removedAt))),
+    "authorization.role.exists",
+  )
+
+  if (role === undefined) return yield* Effect.fail(new RoleNotFound({ tenantId, roleId }))
+})
 
 export const requireActiveMember = Effect.fnUntraced(function* (
   authorization: AuthorizationService,

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>E18 keamanan login</title>
 <script src="./support.js"></script>
+<script src="./saringan-tumaata.js"></script>
 </head>
 <body>
 <x-dc>
@@ -543,6 +544,7 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 .bsp.bsp.bsp.bsp,.sb7p.sb7p.sb7p{position:fixed!important;inset:auto 16px calc(var(--sb8,16px) + 56px) auto!important;z-index:70;width:min(480px,calc(100vw - 32px))!important;max-width:none;max-height:min(620px,calc(100vh - var(--sb8,16px) - 76px))!important;overflow:auto;box-sizing:border-box}
 .rvw.rvw:not(:has(>:not(.bsw,.sb7b))),.sb7r{display:contents!important}
 </style>
+<style>.gt.rpt .gr:not(.h){min-height:36px}.gt.rpt .gr .sub{display:inline;margin-inline-start:8px}</style>
 </helmet>
 <div class="page">
 <div style="display:flex;flex-direction:column;gap:8px"><span class="eyebrow">Inti · pola Settings · ADR-0169, ADR-0239, ADR-0240</span><h1 style="font-size:34px">E18 · Keamanan login</h1><p class="lead">Bagian Keamanan di Pengaturan (E11), untuk admin. Admin melihat apa yang perlu dibereskan, mengatur login, membaca riwayat masuk, dan mengganti secret integrasi. Yang dilihat pengguna ada di <a href="E17-masuk-dan-login-ulang.dc.html" style="color:#1C1C1E">E17</a>. Semua nama dan angka adalah contoh.</p></div>
@@ -581,9 +583,9 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 <sc-if value="{{is_log}}" hint-placeholder-val="{{ false }}"><section class="surf">
 <div class="hd"><div><h2 data-sb="7" data-sk="adj">Riwayat masuk</h2><span class="cap">90 hari terakhir, diperbarui setiap beberapa detik. Kata sandi, token, dan alamat jaringan tidak dicatat.</span></div><button class="btn s" type="button">Ekspor</button></div>
 <div class="warn" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span style="flex:1 1 320px"><b>Banyak yang gagal masuk dalam 10 menit.</b> Mungkin ada yang menebak kata sandi. Periksa akun mana saja, lalu hubungi pemiliknya.</span><a class="btn p" href="L3-situasi.dc.html">Buka situasi</a></div>
-<div class="fl" role="group" aria-label="Saring riwayat"><sc-for list="{{logF}}" as="f" hint-placeholder-count="5"><button class="fc" type="button" aria-pressed="{{ f.on }}" onClick="{{ f.pick }}">{{f.label}}</button></sc-for></div>
-<div class="gwrap"><div class="gt" role="table" aria-label="Riwayat masuk"><div class="gr h lgx" role="row"><span role="columnheader">Waktu (WIB)</span><span role="columnheader">Orang</span><span role="columnheader">Kejadian</span><span role="columnheader">Hasil</span></div>
-<sc-for list="{{logs}}" as="r" hint-placeholder-count="7"><div class="gr lgx" role="row"><span role="cell" class="num">{{r.t}}</span><span role="cell"><b>{{r.who}}</b></span><span role="cell">{{r.what}}<span class="sub">{{r.sub}}</span></span><span role="cell"><sc-if value="{{ r.lock }}" hint-placeholder-val="{{ false }}"><button class="btn s" type="button" style="padding:0 12px;font-size:14px" aria-label="Buka kunci {{r.who}}" onClick="{{ r.open }}">Buka kunci</button></sc-if><sc-if value="{{ r.chip }}" hint-placeholder-val="{{ true }}"><span class="ch {{r.c}}">{{r.s}}</span></sc-if></span></div></sc-for></div></div>
+<div data-tmsr="e18"></div>
+<div class="gwrap"><div class="gt {{ rpt }}" role="table" aria-label="Riwayat masuk"><div class="gr h lgx" role="row"><span role="columnheader">Waktu (WIB)</span><span role="columnheader">Orang</span><span role="columnheader">Kejadian</span><span role="columnheader">Hasil</span></div>
+<sc-for list="{{logs}}" as="r" hint-placeholder-count="7"><div class="gr lgx" role="row"><span role="cell" class="num">{{r.t}}</span><span role="cell"><b>{{r.who}}</b></span><span role="cell">{{r.what}}<span class="sub">{{r.sub}}</span></span><span role="cell"><sc-if value="{{ r.lock }}" hint-placeholder-val="{{ false }}"><button class="btn s" type="button" style="padding:0 12px;font-size:14px" aria-label="Buka kunci {{r.who}}" onClick="{{ r.open }}">Buka kunci</button></sc-if><sc-if value="{{ r.chip }}" hint-placeholder-val="{{ true }}"><span class="ch {{r.c}}">{{r.s}}</span></sc-if></span></div></sc-for></div></div><sc-if value="{{ noLogs }}" hint-placeholder-val="{{ false }}"><p class="cap" style="margin:12px 0 0;font-size:15px">Tidak ada kejadian yang cocok. Lepas satu syarat, atau pilih tampilan lain.</p></sc-if>
 </section></sc-if>
 <sc-if value="{{is_sec}}" hint-placeholder-val="{{ false }}"><section class="surf">
 <div class="hd"><div><h2 data-sb="9" data-sk="new">Secret integrasi</h2><span class="cap">Kunci yang dipakai sistem lain untuk masuk ke tumaata, atau tumaata ke sistem lain. Isinya hanya tampil sekali, saat dibuat.</span></div><button class="btn s" type="button">+ Secret</button></div>
@@ -935,7 +937,7 @@ class TmDialog {
 class Component extends DCLogic {
   constructor(props) {
     super(props); new TmDialog(this); this.pr = new TmIsian(this);
-    this.state = { sec: (typeof location === 'object' && ['#log', '#sec'].includes(location.hash) && location.hash.slice(1)) || 'ring', prov: 'own', f: 'semua', dlg: false, mfa: true, mfaDlg: false, scope: 'some', x: '' };
+    this.state = { sec: (typeof location === 'object' && ['#log', '#sec'].includes(location.hash) && location.hash.slice(1)) || 'ring', prov: 'own', dlg: false, mfa: true, mfaDlg: false, scope: 'some', x: '' };
   }
   // Menu Pengaturan (ADR-0283): sama di setiap halaman Pengaturan.
   menuP() {
@@ -961,6 +963,12 @@ class Component extends DCLogic {
       ['26 Des 17.30', 'Nina Kartika', 'Kunci dibuka', '', 'Selesai', 'nt', 'masuk'],
       ['1 Des 10.05', 'Rina Kusuma', 'Login darurat', 'Uji berkala, sudah ditinjau Hendra Tanjung', 'Berhasil', 'ok', 'darurat'],
     ];
+    const JK = { masuk: 'Masuk', gagal: 'Gagal', kunci: 'Dijeda atau terkunci', darurat: 'Login darurat' };
+    const sr = TmSaring.pakai('e18', {
+      kini: 20261227, cari: 'Orang atau kejadian', benda: 'kejadian contoh', baris: LOGS, teks: (r) => r[1] + ' ' + r[2] + ' ' + r[3],
+      bidang: [{ k: 'jk', n: 'Kejadian', j: 'pilihan', semua: Object.keys(JK), nama: JK, nilai: (r) => r[6] }, { k: 'or', n: 'Orang', j: 'pilihan', nilai: (r) => r[1] }, { k: 'hs', n: 'Hasil', j: 'pilihan', nama: { '': 'Masih terkunci' }, nilai: (r) => r[4] }, { k: 'tg', n: 'Tanggal', j: 'tanggal', nilai: (r) => TmSaring.tanggal(r[0].slice(0, -6), 20261227) }],
+      tampilan: [{ k: 'semua', n: 'Semua' }, { k: 'gagal', n: 'Gagal', s: [{ k: 'jk', o: 'ya', v: ['gagal'] }] }, { k: 'kunci', n: 'Terkunci', s: [{ k: 'jk', o: 'ya', v: ['kunci'] }] }, { k: 'darurat', n: 'Login darurat', s: [{ k: 'jk', o: 'ya', v: ['darurat'] }] }],
+    }, () => this.setState({ v7: Date.now() }));
     const SECS = [
       ['Pengiriman email', 'Dipegang Hendra Tanjung', 'Mengirim email keluar', 'Hari ini', '30 Des 2026', '3 hari lagi', 'wait jm', 'Ganti'],
       ['Toko online', 'Dipegang Nina Kartika', 'Membuat pesanan penjualan', 'Hari ini', '14 Mar 2027', 'Aktif', 'ok', 'Ganti'],
@@ -978,8 +986,7 @@ class Component extends DCLogic {
       provOpts: [['own', 'ZITADEL milik operator'], ['cust', 'Entra ID milik pelanggan']].map(([k, label]) => ({ label, on: on(s.prov, k), pick: set({ prov: k }) })),
       own: s.prov === 'own', cust: s.prov === 'cust',
       is_ring: s.sec === 'ring', is_log: s.sec === 'log', is_sec: s.sec === 'sec',
-      logF: [['semua', 'Semua'], ['gagal', 'Gagal'], ['kunci', 'Terkunci'], ['darurat', 'Login darurat']].map(([k, label]) => ({ label, on: on(s.f, k), pick: set({ f: k }) })),
-      logs: LOGS.filter((r) => s.f === 'semua' || r[6] === s.f).map(([t, who, what, sub, st, c, k]) => ({ t, who, what, sub, s: st, c, lock: k === 'kunci' && !st, chip: !!st, open: set({ dlg: true }) })),
+      rpt: sr.st.rapat ? 'rpt' : '', noLogs: !LOGS.some((r) => sr.cocok(r)), logs: LOGS.filter((r) => sr.cocok(r)).map(([t, who, what, sub, st, c, k]) => ({ t, who, what, sub, s: st, c, lock: k === 'kunci' && !st, chip: !!st, open: set({ dlg: true }) })),
       secs: SECS.map(([n, o, p, u, e, st, c, a]) => ({ n, o, p, u, e, s: st, c, a })),
       mfaOn: s.mfa ? 'true' : 'false', mfaWord: s.mfa ? 'Wajib' : 'Tidak',
       mfa: s.mfa, some: s.scope === 'some',
@@ -1012,7 +1019,9 @@ class Component extends DCLogic {
     ["ok", "Celah ZITADEL dan umur secret sistem", "/upkeep (ADR-0243)"],
     ["adj", "Riwayat masuk ada, ekspornya belum", "/sign-ins (ADR-0242)"],
     ["ok", "Lonjakan gagal masuk menjadi situasi", "/situations (ADR-0242)"],
-    ["new", "Secret integrasi: tumaata belum memberi kunci ke sistem lain", "belum ada rute"]];
+    ["new", "Secret integrasi: tumaata belum memberi kunci ke sistem lain", "belum ada rute"],
+    ["adj", "Saringan: tiap daftar baru menerima beberapa syarat tetap. Syarat bebas dan jumlah per nilai belum", "ADR-0288"],
+    ["new", "Tampilan yang disimpan, milik sendiri atau perusahaan", "ADR-0288"]];
   // Label digambar di lapisan sendiri, supaya tidak menggeser atau terpotong isi layar.
   const label = (on) => {
     document.documentElement.classList.toggle('sb7on', on);

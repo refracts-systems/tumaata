@@ -25,6 +25,7 @@ import {
   ApiNotFound,
   BearerAuth,
 } from "../../framework/modules/http/mod.ts"
+import { ListConditionsParameter } from "../../framework/modules/list-filters/mod.ts"
 import { IdentityCapabilities, UserAccountService } from "../../framework/modules/identity/mod.ts"
 import { runAllMigrations } from "../../erp/runtime/migrator/extensions.ts"
 import { AccountingCapabilities } from "../../erp/modules/accounting/mod.ts"
@@ -538,6 +539,78 @@ it.live.skipIf(databaseUrl === undefined)(
         })
 
         assert.strictEqual(bill.total, "600.00")
+
+        // The bill list takes its conditions from the address, and a refused one says what is allowed (ADR-0288).
+        const bills = (filter: (typeof ListConditionsParameter)["Type"]) =>
+          api.Billing.listSupplierBills({ headers, query: { legalEntityId, filter } })
+
+        const found = yield* bills([
+          { field: "line.quantity", operator: "above", value: "99" },
+          { field: "total", operator: "between", from: "600", to: "600", currency: "IDR" },
+        ])
+
+        assert.deepStrictEqual(
+          found.bills.map(({ invoiceId, matched }) => [invoiceId, matched?.quantity]),
+          [[bill.id, "100"]],
+        )
+        assert.deepInclude(yield* Effect.flip(bills([{ field: "total", operator: "empty" }])), {
+          code: "ListConditionRefused",
+          problems: ["above", "below", "between"].map((detail) => ({
+            kind: "operator",
+            node: "total",
+            detail,
+          })),
+        })
+        assert.strictEqual(
+          (yield* api.Billing.countSupplierBills({ headers, query: { legalEntityId } })).count,
+          1,
+        )
+
+        yield* api.Billing.defineSupplierBillCustomField({
+          headers,
+          payload: { key: "project", label: "Proyek", kind: "choice", choices: ["cikarang"] },
+        })
+        yield* api.Billing.setSupplierBillCustomFields({
+          headers,
+          params: { id: bill.id },
+          payload: { values: { project: "cikarang" } },
+        })
+        assert.deepStrictEqual(
+          yield* api.Billing.countSupplierBillValues({
+            headers,
+            query: { legalEntityId, field: "custom.project", values: ["cikarang"] },
+          }),
+          [{ value: "cikarang", count: 1, more: false }],
+        )
+
+        // A view keeps the question under a name, with an id that the caller chose.
+        const view = { headers, params: { id: uuidv7() } }
+
+        const saved = yield* api.Billing.saveSupplierBillView({
+          ...view,
+          payload: {
+            legalEntityId,
+            audience: "company",
+            name: "Proyek Cikarang",
+            conditions: [{ field: "custom.project", operator: "one_of", values: ["cikarang"] }],
+          },
+        })
+
+        yield* api.Billing.pinSupplierBillViews({ headers, payload: { viewIds: [saved.id] } })
+
+        const above = yield* api.Billing.listSupplierBillViews({
+          headers,
+          query: { legalEntityId },
+        })
+
+        assert.deepStrictEqual(above.pinned, [view.params.id])
+        assert.deepStrictEqual(above.views.at(-1), saved)
+        assert.lengthOf((yield* bills(saved.conditions)).bills, 1)
+        yield* api.Billing.removeSupplierBillView(view)
+        assert.deepInclude(yield* Effect.flip(api.Billing.removeSupplierBillView(view)), {
+          code: "ListViewNotFound",
+        })
+
         yield* api.Settlement.makePayment({
           headers,
           payload: {

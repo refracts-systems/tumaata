@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   bytea,
@@ -31,6 +32,12 @@ export const invoiceKind = billingSchema.enum("invoice_kind", [
   "supplier_bill",
   "supplier_credit_note",
 ])
+
+/** What the search box of the bill list reads: the bill's own number and the supplier's. */
+export const billSearchText = (table: {
+  readonly number: AnyPgColumn
+  readonly supplierReference: AnyPgColumn
+}) => sql`(${table.number} || ' ' || coalesce(${table.supplierReference}, ''))`
 
 /**
  * Posted billing documents and their open amounts (ADR-0102). A document is created posted;
@@ -67,7 +74,9 @@ export const invoices = billingSchema.table(
     unique("invoices_tenant_id_id_key").on(table.tenantId, table.id),
     check(
       "invoices_issued_snapshot_check",
-      sql`${table.openedOn} is not null or (${table.issuedSnapshot} is null and ${table.dueDate} is null) or
+      sql`${table.openedOn} is not null or (${table.issuedSnapshot} is null and case ${table.kind}
+          when 'supplier_bill' then (${table.dueDate} >= ${table.invoiceDate}) is true
+          else ${table.dueDate} is null end) or
         (${table.issuedSnapshot} is not null and ${table.dueDate} is not null
           and ${table.kind} = 'customer_invoice' and ${table.dueDate} >= ${table.invoiceDate}
           and (${table.issuedSnapshot}->>'schemaVersion' = '2'
@@ -99,6 +108,22 @@ export const invoices = billingSchema.table(
     index("invoices_open_items_idx").on(table.tenantId, table.legalEntityId, table.partyId),
     index("invoices_source_idx").on(table.tenantId, table.sourceType, table.sourceId),
     index("invoices_tenant_number_idx").on(table.tenantId, table.number),
+    // The bill list, newest first, and the fields that filter it (BIL-LIST-1).
+    index("invoices_bills_idx")
+      .on(table.tenantId, table.legalEntityId, table.invoiceDate, table.id)
+      .where(sql`${table.kind} = 'supplier_bill'`),
+    index("invoices_open_bills_idx")
+      .on(table.tenantId, table.legalEntityId, table.invoiceDate, table.id)
+      .where(sql`${table.kind} = 'supplier_bill' and ${table.openAmount} > 0`),
+    index("invoices_bills_due_idx")
+      .on(table.tenantId, table.legalEntityId, table.dueDate)
+      .where(sql`${table.kind} = 'supplier_bill'`),
+    index("invoices_bills_total_idx")
+      .on(table.tenantId, table.legalEntityId, table.total)
+      .where(sql`${table.kind} = 'supplier_bill'`),
+    index("invoices_bills_search_idx")
+      .using("gin", sql`system.search_vector(${billSearchText(table)})`)
+      .where(sql`${table.kind} = 'supplier_bill'`),
     foreignKey({
       columns: [table.tenantId, table.legalEntityId],
       foreignColumns: [legalEntities.tenantId, legalEntities.id],
@@ -296,6 +321,13 @@ export const invoiceLines = billingSchema.table(
     index("invoice_lines_invoice_idx").on(table.tenantId, table.invoiceId),
     index("invoice_lines_source_line_idx").on(table.tenantId, table.sourceLineId),
     index("invoice_lines_order_idx").on(table.tenantId, table.orderId),
+    // Which documents contain a product, and how much of it (BIL-LIST-2).
+    index("invoice_lines_product_idx").on(
+      table.tenantId,
+      table.productId,
+      table.quantity,
+      table.invoiceId,
+    ),
     check(
       "invoice_lines_delivery_check",
       sql`${table.deliveryId} is null or ${table.orderId} is not null`,

@@ -613,7 +613,7 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 <div class="hd"><div><h3>{{role.name}}</h3><span class="cap">{{role.meta}}</span></div><div class="btns"><button class="btn s" type="button">Duplikat</button><button class="btn p" type="button" onClick="{{ askSave }}">Simpan</button></div></div>
 <sc-if value="{{ role.hasDiff }}" hint-placeholder-val="{{ false }}"><div class="diff"><b>Templat {{role.tpl}}</b><span>{{role.diff}}</span><span style="flex:1"></span><button class="btn s" type="button" style="min-height:36px">Tinjau perbedaan</button></div></sc-if>
 <div class="bk2"><div class="hd"><h3 data-sb="9" data-sk="new" style="font-size:15px">Alur yang diberikan</h3><span class="cap">Alur masuk ke spine pemegang peran saat dipublikasikan di E4 dan diberikan ke peran ini. Langkah Human Task hanya bisa diambil pemegang izinnya.</span></div><sc-for list="{{flows}}" as="f" hint-placeholder-count="2"><div class="cap2"><span class="adr">{{f.short}}</span><span><b>{{f.name}}</b><br><code>{{f.steps}}</code></span><span class="sp"></span><button class="lk" type="button">Buka di E4</button></div></sc-for><sc-if value="{{ noFlows }}" hint-placeholder-val="{{ false }}"><div class="cap2"><span class="cap">Tidak ada alur. Peran ini hanya membaca buku.</span></div></sc-if></div>
-<div class="fl"><input class="srch" type="search" aria-label="Cari izin" placeholder="Cari 214 izin, misalnya faktur atau pembayaran"><sc-for list="{{capFilters}}" as="f" hint-placeholder-count="3"><button class="fc" type="button" aria-pressed="{{ f.on }}" onClick="{{ f.pick }}">{{f.label}}</button></sc-for></div>
+<div data-tmsr="e11-izin"></div><sc-if value="{{ noCaps }}" hint-placeholder-val="{{ false }}"><p class="cap" style="margin:0;font-size:15px">Tidak ada izin yang cocok. Lepas satu syarat, atau pilih tampilan lain.</p></sc-if>
 <div class="tree"><sc-for list="{{books}}" as="b" hint-placeholder-count="3"><div class="bk"><div class="bh">{{b.name}}<span class="n">{{b.count}}</span></div><sc-for list="{{b.caps}}" as="c" hint-placeholder-count="3"><div class="cap2"><button class="cbx" type="button" role="checkbox" aria-label="{{c.label}}" aria-checked="{{ c.ck }}" onClick="{{ c.toggle }}"></button><span>{{c.label}}<br><code>{{c.id}}</code></span><span class="sp"></span><sc-if value="{{ c.su }}" hint-placeholder-val="{{ false }}"><span class="tg2 su">Step-up</span></sc-if><sc-if value="{{ c.sd }}" hint-placeholder-val="{{ false }}"><span class="tg2 sd">SoD</span></sc-if></div></sc-for></div></sc-for></div>
 <p class="cap" style="margin:0">{{capNote}}</p>
 </div></div></sc-if>
@@ -1065,7 +1065,7 @@ class Component extends DCLogic {
   }
   constructor(props) {
     super(props); new TmDialog(this); this.pr = new TmIsian(this);
-    this.state = { shape: 'kecil', plDoc: 'inv', sec: (typeof location === 'object' && /^#(?!daftar)[a-z]+$/.test(location.hash) && location.hash.slice(1)) || 'pengguna', ix: typeof location === 'object' && location.hash === '#daftar', model: 'self', uf: 'semua', uq: '', sel: {}, why: 'po', rmode: 'edit', role: 'pembelian', cf: 'semua', caps: {}, dlg: '', logo: false, tg: { sama: 2, tulis: 1, beda1: 1, nilai: 0, pct: '2', rp: '500.000' }, tgS: { sama: 2, tulis: 1, beda1: 1, nilai: 0, pct: '2', rp: '500.000' }, tgR: [['Hendra Tanjung', '3 Des 2026 14.20', 'Batas nilai: Rp 1.000.000 ke Rp 500.000', 'Ada tiga selisih kecil yang lolos pada November']], te: [{ pem: 'PT Telekom Nusa', k: { tulis: 0, beda1: 0 }, sampai: '2027-06-30', al: 'Nomornya urut dan nilainya sama tiap bulan', oleh: 'Hendra Tanjung' }, { pem: 'CV Sinar Jaya', k: { nilai: 1 }, sampai: '2027-03-31', al: 'Pernah menagih dua kali pada Agustus', oleh: 'Hendra Tanjung' }], teF: null };
+    this.state = { shape: 'kecil', plDoc: 'inv', sec: (typeof location === 'object' && /^#(?!daftar)[a-z]+$/.test(location.hash) && location.hash.slice(1)) || 'pengguna', ix: typeof location === 'object' && location.hash === '#daftar', model: 'self', uf: 'semua', uq: '', sel: {}, why: 'po', rmode: 'edit', role: 'pembelian', caps: {}, dlg: '', logo: false, tg: { sama: 2, tulis: 1, beda1: 1, nilai: 0, pct: '2', rp: '500.000' }, tgS: { sama: 2, tulis: 1, beda1: 1, nilai: 0, pct: '2', rp: '500.000' }, tgR: [['Hendra Tanjung', '3 Des 2026 14.20', 'Batas nilai: Rp 1.000.000 ke Rp 500.000', 'Ada tiga selisih kecil yang lolos pada November']], te: [{ pem: 'PT Telekom Nusa', k: { tulis: 0, beda1: 0 }, sampai: '2027-06-30', al: 'Nomornya urut dan nilainya sama tiap bulan', oleh: 'Hendra Tanjung' }, { pem: 'CV Sinar Jaya', k: { nilai: 1 }, sampai: '2027-03-31', al: 'Pernah menagih dua kali pada Agustus', oleh: 'Hendra Tanjung' }], teF: null };
   }
   /* Terlalu pucat ditolak: warnanya juga menjadi pita di balik tulisan putih, jadi 4,5 banding 1 terhadap putih (ADR-0271). */
   warna(s, set) {
@@ -1307,15 +1307,19 @@ class Component extends DCLogic {
       { name: 'Kas dan bank', caps: [['Rilis pembayaran pemasok', 'treasury.payment.release', 0, 1, 1], ['Ubah rekening bank mitra', 'party.bank_account.change', 0, 1, 0]] },
       { name: 'Akses', caps: [['Beri dan cabut peran', 'authorization.role.assign', 0, 1, 1]] },
     ];
-    const CF = [['semua', 'Semua'], ['diberi', 'Hanya yang diberikan'], ['sensitif', 'Step-up atau SoD']];
-    const capFilters = CF.map(([k, label]) => ({ label, on: s.cf === k ? 'true' : 'false', pick: set({ cf: k }) }));
+    const adaIzin = (id) => { const k = s.role + ':' + id; return k in s.caps ? s.caps[k] : GIVEN.includes(id); };
+    const srI = TmSaring.pakai('e11-izin', {
+      kini: 20261203, cari: 'Nama atau kode izin', benda: 'izin contoh', tabel: false, jumlah: { semua: 214 }, baris: BOOKS.flatMap((b) => b.caps.map((c) => ({ b: b.name, c }))), teks: (x) => x.c[0] + ' ' + x.c[1] + ' ' + x.b,
+      bidang: [{ k: 'bk', n: 'Buku', j: 'pilihan', nilai: (x) => x.b }, { k: 'br', n: 'Diberikan', j: 'pilihan', semua: ['ya', 'tidak'], nama: { ya: 'Diberikan ke peran ini', tidak: 'Belum diberikan' }, nilai: (x) => adaIzin(x.c[1]) ? 'ya' : 'tidak' }, { k: 'pg', n: 'Pengaman', j: 'pilihan', semua: ['Step-up', 'SoD', ''], nama: { '': 'Tanpa pengaman' }, nilai: (x) => [x.c[3] && 'Step-up', x.c[4] && !SMALL && 'SoD'].filter(Boolean) }],
+      tampilan: [{ k: 'semua', n: 'Semua' }, { k: 'diberi', n: 'Hanya yang diberikan', s: [{ k: 'br', o: 'ya', v: ['ya'] }] }, { k: 'sensitif', n: 'Step-up atau SoD', s: [{ k: 'pg', o: 'ya', v: ['Step-up', 'SoD'] }] }],
+    }, () => this.setState({ v7: Date.now() })), lolos = new Set(BOOKS.flatMap((b) => b.caps.filter((c) => srI.cocok({ b: b.name, c })).map((c) => c[1])));
     const flows = (FLOWS[s.role] || []).map(([short, name, steps]) => ({ short, name, steps }));
     const books = BOOKS.map((b) => {
       const caps = b.caps.map(([label, id, def, su, sd]) => {
         const key = s.role + ':' + id;
         const on = key in s.caps ? s.caps[key] : GIVEN.includes(id);
         return { label, id, on, ck: on ? 'true' : 'false', su: !!su, sd: !!sd && !SMALL, toggle: () => this.setState({ caps: { ...s.caps, [key]: !on } }) };
-      }).filter((c) => s.cf === 'semua' || (s.cf === 'diberi' ? c.on : c.su || (c.sd && !SMALL)));
+      }).filter((c) => lolos.has(c.id));
       return { name: b.name, caps, count: `${caps.filter((c) => c.on).length} dari ${b.caps.length}` };
     }).filter((b) => b.caps.length);
     const roleModes = [['edit', 'Editor'], ['cmp', 'Bandingkan']].map(([k, label]) => ({ label, on: s.rmode === k ? 'true' : 'false', pick: set({ rmode: k }) }));
@@ -1406,7 +1410,7 @@ class Component extends DCLogic {
       srId: SMALL ? 'e11-kecil' : 'e11-grup', urows, uShown, hasSel: selCount > 0, selCount,
       backUsers: set({ sec: 'pengguna' }), grants, whyOpts, why,
       idpName: M.idp, idpShort: M.short, idpIssuer: M.iss, tenantIss: M.tenant, emIssuer: M.em, samlText: 'jika direktori hanya bicara SAML: ' + M.saml,
-      roleModes, roleEdit: s.rmode === 'edit', roleCmp: s.rmode === 'cmp', roles, role, capFilters, books, cmpRows,
+      roleModes, roleEdit: s.rmode === 'edit', roleCmp: s.rmode === 'cmp', roles, role, noCaps: !lolos.size, books, cmpRows,
       askSave: set({ dlg: 'peran' }), askWindow: set({ dlg: 'darurat' }), closeDlg: set({ dlg: '' }), dlg: !!s.dlg, dlgText: DLG[s.dlg] || '',
       flows, noFlows: !(FLOWS[s.role] || []).length, dels, spineB: [['Perlu tindakan', '2'], ['Beli ke bayar', '47'], ['Stok', '3'], ['Pembukuan', '']].map(([a, n]) => ({ a, n })),
       pols, sods, revs, svcs, algs, hops,

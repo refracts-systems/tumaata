@@ -131,7 +131,11 @@ import {
   BillingCreditExposureLive,
   BillingInvoiceLayoutLive,
   BillingLive,
+  BillFieldsLive,
   BillingOpeningLive,
+  BillListLive,
+  BillViewsLive,
+  BillPayableTerms,
   BillVarianceSubject,
   MissingGoodsSubject,
   BillingFollowsReceiptsLive,
@@ -142,6 +146,8 @@ import {
   OrderAdvancesLive,
   PayeeAccountCheckLive,
   SettlementOrderAdvancesLive,
+  PayableTermsReader,
+  PayableTermsReaderLive,
   ReceivableTermsReader,
   ReceivableTermsReaderLive,
   PaymentApprovalSubject,
@@ -618,8 +624,33 @@ export const serviceLayers = (
         PartyLive,
         ProductServiceLive,
         BillingInvoiceLayoutServiceLive,
+        Layer.effect(BillPayableTerms, PayableTermsReader).pipe(
+          Layer.provide(PayableTermsReaderLive),
+          Layer.provide(DatabaseLive),
+        ),
       ),
     ),
+  )
+
+  const BillFieldsServiceLive = BillFieldsLive.pipe(
+    Layer.provide(
+      Layer.mergeAll(BusinessRequirements, CustomFieldServiceLive, CustomFieldReferencesLive),
+    ),
+  )
+
+  const BillListServiceLive = BillListLive.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        BusinessRequirements,
+        CustomFieldServiceLive,
+        LedgerLive,
+        LegalEntityDayServiceLive,
+      ),
+    ),
+  )
+
+  const BillViewsServiceLive = BillViewsLive.pipe(
+    Layer.provide(Layer.merge(BusinessRequirements, BillListServiceLive)),
   )
 
   const BillingOpeningServiceLive = BillingOpeningLive.pipe(
@@ -933,6 +964,9 @@ export const serviceLayers = (
     SalesDocumentServiceLive,
     SalesCustomerFieldsServiceLive,
     ProductFieldsServiceLive,
+    BillFieldsServiceLive,
+    BillListServiceLive,
+    BillViewsServiceLive,
     BillingServiceLive,
     BillingOpeningServiceLive,
     BillingInvoiceLayoutServiceLive,

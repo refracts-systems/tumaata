@@ -133,6 +133,8 @@ export {
 
 export type { RoleService as RoleServiceContract } from "./src/role-contract.ts"
 
+export { requireRole, rolesOf } from "./src/recipients.ts"
+
 export { makeRoleService, RolesLive } from "./src/role-service.ts"
 
 export {

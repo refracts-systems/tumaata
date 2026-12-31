@@ -163,4 +163,9 @@ export { SettlementLive } from "./src/service.ts"
 
 export { SettlementModule } from "./manifest.ts"
 
-export { ReceivableTermsReader, ReceivableTermsReaderLive } from "./src/receivable-terms.ts"
+export {
+  PayableTermsReader,
+  PayableTermsReaderLive,
+  ReceivableTermsReader,
+  ReceivableTermsReaderLive,
+} from "./src/receivable-terms.ts"

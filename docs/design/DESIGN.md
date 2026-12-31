@@ -109,6 +109,7 @@ shows every value on one board.
 - There are four radii: 6px for a chip, 10px for a button and a field, 14px for a row, a card, and a menu, and 18px for the sheet
   and a pop-up. An object 4px inside another has a radius 4px smaller. From 10px up the curve is a squircle, and only the
   background is clipped, so the focus ring stays ([ADR-0272](../decisions/0272-use-four-radii-with-a-squircle-curve.md), board `DS-sudut`).
+  CSS `shape()` draws it without a script ([ADR-0290](../decisions/0290-draw-the-squircle-curve-without-a-script.md)).
 - Black is for reading. A chosen filter is light sage `#DCE8E3` with a check, a finished step is gray with a check, and an
   avatar is gray.
 - Dark is "Sage senja": every surface carries a dark sage tint (page `#111614`, surface `#18201D`),

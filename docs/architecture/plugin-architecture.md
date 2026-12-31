@@ -109,9 +109,18 @@ kinds: text, number, date, boolean, choice, and reference.
   an active document in the referencing document's scope. A reference may hold up to 20 ids.
 - A label is shown only to a caller with the target's read capability, and an issued document
   freezes the labels it renders.
-- An owner may filter its lists by choice, reference, and boolean values, by exact value only. The
-  custom-fields service returns matching document ids, at most 1,000 per call; owners never join
-  the custom-fields schema, and no custom field enters a search projection.
+- An owner may filter its lists by every kind but text
+  ([ADR-0288](../decisions/0288-filter-every-list-from-fields-its-owner-declares.md)). The custom-fields
+  service returns the ids to keep and the ids to leave out, at most 1,000 each; owners never join the
+  custom-fields schema, and no custom field enters a search projection. The bill list takes every
+  operator of a kind; the customer and product lists still take exact values only.
+- An owner adds the routes with `customFieldEndpoints`. A grant for one legal entity reads and writes the
+  values of its documents.
+
+A list declares the fields that filter it as `ListFields` in `framework/modules/list-filters`, which checks
+the conditions, turns them into SQL, and describes the fields for a screen and an agent. The owner gets
+saved views for that list from `framework/modules/list-views`: it names its built-in views, its columns, and
+the capability that changes the views of the company, and adds the routes with `listViewEndpoints`.
 
 ## Trust Levels
 

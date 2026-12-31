@@ -6,6 +6,9 @@ overrides:
   "@solidjs/signals": "2.0.0"
   "@solidjs/compiler": "2.0.0"
   "@solidjs/babel-plugin": "2.0.0"
+  # Only packages/squircle-solid is tried on Solid 2.0.4.
+  "solid-js@2.0.4>@solidjs/signals": "2.0.4"
+  "@solidjs/vite-plugin@3.0.1>@solidjs/compiler": "2.0.4"
 
 allowBuilds:
   '@ast-grep/cli': true

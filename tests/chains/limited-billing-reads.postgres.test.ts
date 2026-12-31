@@ -4,10 +4,12 @@ import * as Layer from "effect/Layer"
 
 import { AccountingCapabilities, GeneralLedgerService } from "../../erp/modules/accounting/mod.ts"
 import {
+  BillFields,
   BillingCapabilities,
   BillingInvoiceLayout,
   BillingOpeningService,
   BillingService,
+  BillListService,
   InvoiceRenderEvaluationLive,
   InvoiceRenderEvaluationService,
 } from "../../erp/modules/billing/mod.ts"
@@ -82,6 +84,8 @@ it.effect.skipIf(databaseUrl === undefined)(
         yield* Effect.gen(function* () {
           const ledger = yield* GeneralLedgerService
           const billing = yield* BillingService
+          const bills = yield* BillListService
+          const billFields = yield* BillFields
           const insights = yield* InsightsService
           const layouts = yield* BillingInvoiceLayout
           const opening = yield* BillingOpeningService
@@ -109,6 +113,25 @@ it.effect.skipIf(databaseUrl === undefined)(
               currency: "IDR",
               openAmount: "300",
               openedOn: asOf,
+            })
+
+            const bill = yield* opening.loadItem({
+              ...legal,
+              invoiceId: uuidv7(),
+              kind: "supplier_bill",
+              partyId: buyer.id,
+              number: "TAG-1",
+              invoiceDate: "2026-02-10",
+              dueDate: "2026-03-12",
+              currency: "IDR",
+              openAmount: "50",
+              openedOn: asOf,
+            })
+
+            yield* billFields.setValues({
+              ...admin,
+              documentId: bill.id,
+              values: { note: name },
             })
 
             const orderLineId = uuidv7()
@@ -147,6 +170,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             return {
               legalEntityId,
               invoiceId: invoice.id,
+              billId: bill.id,
               paymentId: payment.id,
               paymentNumber: payment.number,
               artifactId: artifact.id,
@@ -155,6 +179,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             }
           })
 
+          yield* billFields.defineField({ ...admin, key: "note", label: "Catatan", kind: "text" })
           const here = yield* booksOf("PT Sini")
           const elsewhere = yield* booksOf("PT Sana")
 
@@ -201,6 +226,12 @@ it.effect.skipIf(databaseUrl === undefined)(
               billing.largestInvoices({ ...legal, ...period, limit: 5 }),
               billing.counterpartyTrade({ ...legal, ...period, partyIds: [buyer.id] }),
               billing.listHeldBills(legal),
+              bills.list(legal),
+              bills.count(legal),
+              bills.countValues({ ...legal, field: "supplier" }),
+              bills.fields(legal),
+              billFields.getValues({ ...scope, documentId: records.billId }),
+              billFields.getReferences({ ...scope, documentId: records.billId }),
               billing.listMissingGoods(legal),
               billing.listMissingGoodsClearings(legal),
               billing.getBillTolerance(legal),
@@ -234,6 +265,11 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.deepStrictEqual(yield* outcomes(clerk, elsewhere), denied)
           assert.notInclude(yield* outcomes(admin, elsewhere), "AuthorizationDenied")
           assert.deepStrictEqual(yield* outcomes(as(people.stranger), here), denied)
+
+          // The definitions are the tenant's: whoever reads bills of one entity reads them.
+          const definitions = (scope: typeof admin) => outcome(billFields.listFields(scope))
+          assert.deepStrictEqual(yield* definitions(clerk), yield* definitions(admin))
+          assert.strictEqual(yield* definitions(as(people.stranger)), "AuthorizationDenied")
 
           // ---- Lists by number or id keep only the entity's rows.
           const both = <K extends "invoiceId" | "paymentId">(key: K) => [here[key], elsewhere[key]]

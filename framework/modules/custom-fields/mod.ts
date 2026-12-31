@@ -20,6 +20,7 @@ export {
   DocumentValuesInput,
   FilterDocumentsInput,
   ListFieldsInput,
+  MatchDocumentsInput,
   maxFilteredDocuments,
   ReferencedDocument,
   ReferenceLabels,
@@ -43,6 +44,8 @@ export {
   CustomFieldRequired,
   CustomFieldValueInvalid,
 } from "./src/errors.ts"
+
+export { customFieldEndpoints, CustomFieldErrorPolicy, customFieldOperations } from "./src/http.ts"
 
 export { CustomFieldsJsonSchema } from "./src/json-schema.ts"
 

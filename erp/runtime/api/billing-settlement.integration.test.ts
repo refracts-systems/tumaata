@@ -17,7 +17,11 @@ import {
 } from "../../../framework/modules/print-layouts/mod.ts"
 import {
   BillingDocumentNotFound,
+  BillFields,
   BillingInvoiceLayout,
+  BillListService,
+  BillViews,
+  type BillListServiceContract,
   BillingOpeningService,
   type BillingOpeningServiceContract,
   BillingService,
@@ -123,6 +127,12 @@ type InvoiceLayoutContract = typeof BillingInvoiceLayout.Service
 
 const noInvoiceLayout = Layer.succeed(BillingInvoiceLayout, partial<InvoiceLayoutContract>()({}))
 
+const noBillList = Layer.mergeAll(
+  Layer.succeed(BillFields, partial<BillFields>()({})),
+  Layer.succeed(BillListService, partial<BillListServiceContract>()({})),
+  Layer.succeed(BillViews, partial<BillViews>()({})),
+)
+
 const noOpening = Layer.succeed(
   BillingOpeningService,
   unusedService<BillingOpeningServiceContract>("opening"),
@@ -185,7 +195,7 @@ it.layer(TestHttpServices)("billing and settlement API contracts", (it) => {
         Layer.provide(bearer),
         Layer.provide(noOpening),
         Layer.provide(Layer.succeed(BillingService, billing)),
-        Layer.provide(noInvoiceLayout),
+        Layer.provide(Layer.merge(noInvoiceLayout, noBillList)),
         Layer.provide(Layer.succeed(SettlementService, settlement)),
         Layer.provide(noCashCloses),
         Layer.provide(noOrderAdvances),
@@ -316,7 +326,7 @@ it.layer(TestHttpServices)("billing and settlement API contracts", (it) => {
 
         const handlers = BillingHttpHandlers.pipe(
           Layer.provide(bearer),
-          Layer.provide(noOpening),
+          Layer.provide(Layer.merge(noOpening, noBillList)),
           Layer.provide(Layer.succeed(BillingService, billing)),
           Layer.provide(Layer.succeed(BillingInvoiceLayout, invoiceLayout)),
         )

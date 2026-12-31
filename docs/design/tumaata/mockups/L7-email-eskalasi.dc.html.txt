@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>tumaata, E-mail eskalasi</title>
 <script src="./support.js"></script>
+<script src="./saringan-tumaata.js"></script>
 <script src="./skullet-tumaata.js"></script>
 </head>
 <body>
@@ -460,6 +461,7 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 .bsp.bsp.bsp.bsp,.sb7p.sb7p.sb7p{position:fixed!important;inset:auto 16px calc(var(--sb8,16px) + 56px) auto!important;z-index:70;width:min(480px,calc(100vw - 32px))!important;max-width:none;max-height:min(620px,calc(100vh - var(--sb8,16px) - 76px))!important;overflow:auto;box-sizing:border-box}
 .rvw.rvw:not(:has(>:not(.bsw,.sb7b))),.sb7r{display:contents!important}
 </style>
+<style>.tbox.rpt td,.tbox.rpt th{padding-top:4px;padding-bottom:4px}</style>
 </helmet>
 <div class="rt {{themeCls}} {{bsCls}}">
 <header class="bar">
@@ -494,11 +496,12 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 
 <div class="grid2 {{pnC}}" onClick="{{ gC }}" onKeyDown="{{ gK }}">
 <section class="card main" aria-labelledby="em-h">
-<div class="cardh"><h2 id="em-h">E-mail</h2><div role="group" aria-label="Saring" style="display:flex;flex-wrap:wrap;gap:6px;margin-left:auto"><sc-for list="{{filters}}" as="x" hint-placeholder-count="2"><button class="chip" type="button" aria-pressed="{{ x.on }}" onClick="{{ x.pick }}">{{x.label}}</button></sc-for></div></div>
+<div class="cardh"><h2 id="em-h">E-mail</h2></div>
+<div class="pad" style="border-bottom:1px solid var(--ln2)"><div data-tmsr="l7"></div></div>
 <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}"><div class="note {{toastCls}}" role="status" style="margin:12px 16px 0">{{toast}}</div></sc-if>
 <sc-if value="{{ noRow }}" hint-placeholder-val="{{ false }}"><div class="pad mpk" role="status" style="color:var(--mu);line-height:1.5"><svg class="mp" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M6 16V9a3 3 0 0 1 3-3h10l4 5h16a3 3 0 0 1 3 3v2z" fill="#8FB3A5"/><rect x="11" y="13" width="26" height="14" rx="2" fill="#fff" stroke="#8FB3A5"/><path d="M4 20h40l-3 19a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3z" fill="#3E574F"/><path d="M17 31h14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>{{noRowText}}</span></div></sc-if>
 <sc-if value="{{ hasRow }}" hint-placeholder-val="{{ true }}">
-<div class="tbox"><table role="table" class="t hpt" style="min-width:620px"><thead role="rowgroup"><tr><th role="columnheader" scope="col" style="width:30%">Situasi</th><th role="columnheader" scope="col" style="width:25%">Penerima</th><th role="columnheader" scope="col" style="width:25%">Status</th><th role="columnheader" scope="col" style="width:20%">Dieskalasi</th></tr></thead><tbody role="rowgroup">
+<div class="tbox {{ rpt }}"><table role="table" class="t hpt" style="min-width:620px"><thead role="rowgroup"><tr><th role="columnheader" scope="col" style="width:30%">Situasi</th><th role="columnheader" scope="col" style="width:25%">Penerima</th><th role="columnheader" scope="col" style="width:25%">Status</th><th role="columnheader" scope="col" style="width:20%">Dieskalasi</th></tr></thead><tbody role="rowgroup">
 <sc-for list="{{rows}}" as="r" hint-placeholder-count="5"><tr role="row" class="{{r.cls}}" aria-selected="{{r.on}}" onMouseDown="{{ r.md }}" onClick="{{ r.ck }}" onDoubleClick="{{ r.dk }}" onKeyDown="{{ r.kk }}">
 <th scope="row" data-g="B-08 · Ada" data-k="ok" class="hpu" role="cell" data-l=""><button class="lk" type="button" aria-pressed="{{ r.on }}" onClick="{{ r.open }}">{{r.no}}</button><div style="font-size:13px;font-weight:400;color:var(--mu)">{{r.party}}</div></th>
 <td data-g="ADR-0141 · Ada" data-k="ok" role="cell" data-l="Penerima">{{r.to}}<div style="font-size:13px;color:var(--mu)">{{r.level}}</div></td>
@@ -630,7 +633,7 @@ class Component extends DCLogic {
   constructor(props) {
     super(props);
     const A = 'Persetujuan tertahan', R = 'Piutang lewat jatuh tempo', B = 'Tagihan beda dengan penerimaan';
-    this.state = { st: 'data', spec: false, bs: false, f: 'wait', sel: 'e1', pick: '', toast: '', toastCls: 'ok', mails: [
+    this.state = { st: 'data', spec: false, bs: false, sel: 'e1', pick: '', toast: '', toastCls: 'ok', mails: [
       { id: 'e1', no: 'Draf PO · Sinar Jaya', party: 'CV Sinar Jaya', type: A, to: 'Maya K.', role: 'pengawas', lvl: 2, status: 'reconciling', reason: 'provider-unknown', at: '29 Nov 08:00', tries: [['29 Nov 08:01', 'Tidak ada jawaban jelas']], res: null },
       { id: 'e2', no: 'Draf PO · Sinar Jaya', party: 'CV Sinar Jaya', type: A, to: 'Dewi L.', role: 'pengawas', lvl: 2, status: 'failed', reason: 'permanent', at: '29 Nov 08:00', tries: [['29 Nov 08:01', 'Ditolak permanen']], res: null },
       { id: 'e3', no: 'INV/2026/01019', party: 'PT Sentosa Raya', type: R, to: 'Rina D.', role: 'pemilik alur', lvl: 1, status: 'failed', reason: 'attempts-exhausted', at: '28 Nov 08:00', tries: [['28 Nov 08:01', 'Gagal sementara'], ['28 Nov 08:06', 'Gagal sementara'], ['28 Nov 08:36', 'Gagal sementara'], ['28 Nov 10:36', 'Dibatasi penyedia'], ['28 Nov 18:36', 'Gagal sementara']], res: null },
@@ -672,7 +675,7 @@ class Component extends DCLogic {
       ['POST /communication/escalation-emails/:id/resolution', ['resolution: delivered, informed, atau closed', 'delivered hanya untuk e-mail yang hasilnya tidak pasti', '409 bila sudah diputuskan lain, atau tidak sedang menunggu']]
     ];
     const NEEDS = ["Tidak ada lagi dari sisi aplikasi. Untuk benar-benar terkirim, pemasangan perlu akun SMTP dan alamat pengirim (ADR-0204)."];
-    const BS = [['ADR-0141', 'ok', 'Daftar e-mail: status, alasan, dan percobaan kirim'], ['ADR-0141', 'ok', 'Catat satu keputusan per e-mail'], ['B-08', 'ok', 'Nomor dokumen dan pihak di setiap situasi'], ['ADR-0141', 'ok', 'Nama penerima dan nama pemutus'], ['ADR-0141', 'ok', 'Jumlah e-mail yang menunggu'], ['ADR-0204', 'ok', 'Pengirim lewat SMTP; mulai bekerja setelah akun dan alamat pengirim diisi saat pemasangan']];
+    const BS = [['ADR-0141', 'ok', 'Daftar e-mail: status, alasan, dan percobaan kirim'], ['ADR-0141', 'ok', 'Catat satu keputusan per e-mail'], ['B-08', 'ok', 'Nomor dokumen dan pihak di setiap situasi'], ['ADR-0141', 'ok', 'Nama penerima dan nama pemutus'], ['ADR-0141', 'ok', 'Jumlah e-mail yang menunggu'], ['ADR-0204', 'ok', 'Pengirim lewat SMTP; mulai bekerja setelah akun dan alamat pengirim diisi saat pemasangan'], ["ADR-0288", "adj", "Saringan: baru beberapa syarat tetap. Syarat bebas dan jumlah per nilai belum"], ["ADR-0288", "new", "Tampilan yang disimpan, milik sendiri atau perusahaan"]];
     const BW = { ok: 'Ada', adj: 'Sesuaikan', new: 'Baru' };
     const RES = { delivered: ['Ternyata sampai', 'Penerima atau log penyedia memastikan kabar ini masuk.'], informed: ['Sudah dikabari lewat cara lain', 'Misalnya lewat telepon, chat, atau bertemu langsung.'], closed: ['Tidak perlu tindakan lagi', 'Misalnya situasinya sudah ada yang menangani.'] };
     const WHY = {
@@ -690,18 +693,24 @@ class Component extends DCLogic {
     const empty = s.st === 'empty';
     const all = empty ? [] : s.mails;
     const nWait = all.filter(waits).length;
-    const list = s.f === 'wait' ? all.filter(waits) : all;
+    const HS = { accepted: 'Diterima penyedia', reconciling: 'Mungkin sampai', failed: 'Tidak terkirim', queued: 'Akan dicoba lagi', skipped: 'Dilewati' };
+    const sr = this.sr = TmSaring.pakai('l7', {
+      kini: 20261129, cari: 'Dokumen, pihak, atau penerima', benda: 'e-mail', baris: all, teks: (x) => [x.no, x.party, x.type, x.to].join(' '),
+      bidang: [{ k: 'kp', n: 'Keputusan', j: 'pilihan', semua: ['tunggu', 'sudah', ''], nama: { tunggu: 'Menunggu keputusan', sudah: 'Sudah diputuskan', '': 'Tidak perlu' }, nilai: (x) => x.res ? 'sudah' : waits(x) ? 'tunggu' : '' }, { k: 'hs', n: 'Hasil kirim', j: 'pilihan', semua: Object.keys(HS), nama: HS, nilai: (x) => x.status }, { k: 'jn', n: 'Jenis situasi', j: 'pilihan', nilai: (x) => x.type }, { k: 'ke', n: 'Penerima', j: 'pilihan', nilai: (x) => x.to }, { k: 'lv', n: 'Level eskalasi', j: 'pilihan', semua: ['1', '2'], nama: { 1: 'Level 1, pemilik alur', 2: 'Level 2, pengawas' }, nilai: (x) => String(x.lvl) }, { k: 'at', n: 'Dieskalasi', j: 'tanggal', nilai: (x) => TmSaring.tanggal(x.at.slice(0, -6), 20261129) }],
+      tampilan: [{ k: 'tunggu', n: 'Menunggu keputusan', s: [{ k: 'kp', o: 'ya', v: ['tunggu'] }] }, { k: 'semua', n: 'Semua' }],
+    }, (j) => this.setState(j === 'tabel' || j === 'simpan' ? { v7: Date.now() } : { v7: Date.now(), pick: '', toast: '' }));
+    const list = all.filter((x) => sr.cocok(x));
     const m = s.sel === '' ? null : list.find((x) => x.id === s.sel) || list[0] || null;
     const ro = s.st === 'readonly';
     const N = ['Tidak ada', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima'];
     const opts = m ? (m.status === 'reconciling' ? ['delivered', 'informed', 'closed'] : ['informed', 'closed']) : [];
     const save = () => {
       if (!m || !s.pick) return;
-      const other = s.st === 'conflict';
+      const other = s.st === 'conflict'; if (other) sr.ke('semua');
       const res = other ? [s.pick === 'closed' ? 'informed' : 'closed', 'Dewi L.', '29 Nov 09:11'] : [s.pick, 'Hendra T.', '29 Nov 09:12'];
       const mails = s.mails.map((x) => x.id === m.id ? Object.assign({}, x, { res }) : x);
       const next = mails.filter(waits)[0];
-      set({ mails, pick: '', sel: other ? m.id : (next ? next.id : m.id), f: other ? 'all' : s.f, toastCls: other ? '' : 'ok',
+      set({ mails, pick: '', sel: other ? m.id : (next ? next.id : m.id), toastCls: other ? '' : 'ok',
         toast: other ? 'Keputusan Anda tidak disimpan. Dewi L. lebih dulu mencatat "' + RES[res[0]][0] + '" untuk e-mail ini.' : 'Tercatat untuk ' + m.to + ': ' + RES[res[0]][0].toLowerCase() + '.' });
     };
     return {
@@ -716,10 +725,9 @@ class Component extends DCLogic {
       bsNOk: BS.filter((x) => x[1] === 'ok').length + ' ada', bsNAdj: BS.filter((x) => x[1] === 'adj').length + ' sesuaikan', bsNNew: BS.filter((x) => x[1] === 'new').length + ' baru',
       title: body || empty ? N[nWait] + ' e-mail eskalasi menunggu keputusan.' : 'E-mail eskalasi',
       sub: !body && !empty ? 'Kabar eskalasi situasi yang dikirim lewat e-mail.' : nWait ? 'Sistem tidak akan mengirimnya lagi. Pastikan penerimanya sudah tahu, lalu catat hasilnya.' : 'E-mail yang gagal atau tidak pasti sampai akan muncul di sini.',
-      filters: [['wait', 'Menunggu keputusan'], ['all', 'Semua']].map((x) => ({ label: x[1], on: s.f === x[0] ? 'true' : 'false', pick: () => set({ f: x[0], pick: '', toast: '' }) })),
       hasToast: !!s.toast, toast: s.toast, toastCls: s.toastCls,
       noRow: !list.length, hasRow: !!list.length,
-      noRowText: empty && s.f === 'all' ? 'Belum ada situasi yang dieskalasi lewat e-mail.' : 'Tidak ada e-mail yang menunggu keputusan. Yang baru akan muncul di sini.',
+      rpt: sr.st.rapat ? 'rpt' : '', noRowText: empty && sr.st.tp === 'semua' ? 'Belum ada situasi yang dieskalasi lewat e-mail.' : empty || !nWait && !sr.diubah() && !sr.st.q ? 'Tidak ada e-mail yang menunggu keputusan. Yang baru akan muncul di sini.' : 'Tidak ada e-mail yang cocok. Lepas satu syarat, atau pilih tampilan lain.',
       countText: list.length + ' e-mail ditampilkan, dari yang paling baru.',
       rows: list.map((x) => ({ cls: m && x.id === m.id ? 'on' : '', on: m && x.id === m.id ? 'true' : 'false', no: x.no, party: x.no.indexOf('Draf') === 0 ? x.type : x.party, to: x.to, level: x.role + ', ' + LV[x.lvl], stc: chip(x)[0], st: chip(x)[1], at: x.at, ...this.baris(x.id, () => set({ sel: x.id, pick: '', toast: '' })),
         open: (e) => {

@@ -62,6 +62,22 @@ export default defineConfig({
           },
         },
       },
+      // The copy of squircle-js for Solid 2 needs a real layout too.
+      {
+        extends: "packages/squircle-solid/vite.config.ts",
+        root: "packages/squircle-solid",
+        test: {
+          name: "squircle-solid",
+          include: ["src/**/*.browser.test.tsx"],
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright(),
+            screenshotFailures: false,
+            instances: [{ browser: "chromium" }],
+          },
+        },
+      },
     ],
   },
 })
