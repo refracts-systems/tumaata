@@ -92,7 +92,8 @@ The spine belongs to the employee frame, not to a screen
   pill in a darker step of that color; the icon and the name carry the same meaning without color (ADR-0253);
 - a flow that a tenant made takes one of the five flow colors, and every flow can change its name, short name, icon, and roles
   without a new version ([ADR-0295](../decisions/0295-let-a-tenant-choose-how-a-flow-looks-in-the-menu.md));
-- the stages of a flow come from the pages of its steps, not from a menu written by hand; their order can be changed
+- the stages of a flow come from the pages of its steps, not from a menu written by hand; the order of the stages
+  and of the flows is set once for the whole tenant
   ([ADR-0301](../decisions/0301-derive-the-stages-of-a-flow-from-its-steps.md));
 - every workspace inside the frame shows it, including document, list, board, search,
   and extension screens, and its loading, empty, and error states; a screen never hides or

@@ -4,8 +4,8 @@
 - Implementation: Partial (the mockups; the application comes with the process track)
 - Date: 2027-01-01
 - Amends: ADR-0251 (where the stages of a flow come from), ADR-0295 (its decision 1, the order of the stages and added pages also
-  belong to the flow)
-- Compatible with: ADR-0103, ADR-0147, ADR-0168, ADR-0284, ADR-0296, ADR-0298
+  belong to the flow), ADR-0168 (decision 3, the order of the flows)
+- Compatible with: ADR-0103, ADR-0147, ADR-0284, ADR-0296, ADR-0298
 - Supersedes: None
 - Superseded by: None
 - Changes: `docs/architecture/process-studio.md`, `docs/architecture/design-system.md`
@@ -36,29 +36,32 @@ a flow, only rights to read, validate, and run one.
 4. **The order of the stages, and pages added to them, belong to the flow,** like its name and icon. An added page is a page that no step
    needs but people of this flow use, such as incoming payments. A derived stage can be moved but not removed. A new stage without a
    chosen place goes where its step stands.
-5. **Rights still decide what a person sees.** A person sees a stage when the role sees the flow and may open the page. The list of stages
+5. **The flows stand in one order for the whole tenant.** The person who may change the look sets it, it applies at once, and it is
+   recorded. A newly published flow goes last. A person sees the flows of the role in that order; past seven flows, the flows a
+   person pins still come first (ADR-0168).
+6. **Rights still decide what a person sees.** A person sees a stage when the role sees the flow and may open the page. The list of stages
    gives no right.
-6. **Two checks are added to ADR-0296.** A person step without a page blocks publishing. A role that does a step but may not open its
+7. **Two checks are added to ADR-0296.** A person step without a page blocks publishing. A role that does a step but may not open its
    page is a warning, because the role can be changed later without a new version.
-7. **Three separate rights change a flow,** and a role in the settings gives them:
+8. **Three separate rights change a flow,** and a role in the settings gives them:
 
-   | Right                          | Allows                                                                       |
-   | ------------------------------ | ---------------------------------------------------------------------------- |
-   | `process.definition.draft`     | Make, change, submit, and withdraw a draft                                   |
-   | `process.definition.publish`   | Approve and publish a draft that this person did not change                  |
-   | `process.appearance.configure` | Change the name, icon, color, stages, and the roles that see a flow, at once |
+   | Right                          | Allows                                                                              |
+   | ------------------------------ | ----------------------------------------------------------------------------------- |
+   | `process.definition.draft`     | Make, change, submit, and withdraw a draft                                          |
+   | `process.definition.publish`   | Approve and publish a draft that this person did not change                         |
+   | `process.appearance.configure` | Change the name, icon, color, stages, order, and the roles that see a flow, at once |
 
    None of them opens or changes a document. Reading a flow stays `process.catalog.read`. A person without a right sees the flow and
    who holds the right, and no button that would be refused.
 
-8. **Who decides what:**
+9. **Who decides what:**
 
    | Question                                     | Who decides                                   |
    | -------------------------------------------- | --------------------------------------------- |
    | Which steps and pages exist                  | The module                                    |
    | Which steps, in which order, on which page   | The person who drafts                         |
    | When a version starts                        | A second person, who publishes                |
-   | Name, icon, order of the stages, which roles | The person who may change the look            |
+   | Name, icon, order of flows and stages, roles | The person who may change the look            |
    | What a role may open and do                  | The person who assigns roles, in the settings |
    | Which flows are pinned, how wide the menu is | Each person                                   |
 
@@ -68,6 +71,8 @@ a flow, only rights to read, validate, and run one.
 - **One right for everything.** The person who may change an icon could then also put a version in force.
 - **Store the order in a version.** Moving a stage would then need a draft and an approval, against ADR-0295.
 - **Let the author choose any page for a step.** The page would open and the step could not be done there.
+- **Each person orders the flows.** Two people with one role would then see two menus, which makes help and training harder. Pins
+  already serve a person with many flows.
 
 ## Consequences
 
