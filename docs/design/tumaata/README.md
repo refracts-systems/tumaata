@@ -92,6 +92,8 @@ The primary visual reference for the web application
 
   Three are only on the canvas: `DS-pembanding-odoo-sap`, `DS-tema-gelap-arah`, and
   `DS-skala-tipe-sebelum`.
+  So are the two experiments of 31 December 2026: `EX-Pengaturan-0` to `EX-Pengaturan-4` (the menu of settings; 2b was
+  chosen, ADR-0283) and `EX-Data-0` to `EX-Data-3` (where data stands in the spine; 2 was chosen, ADR-0284).
 - The boards on pages 0 to 2 are drawn on the frame of ADR-0177, except A6, the partner portal, which
   keeps its own form.
 - The boards are set in Rubik and Golos Text since 28 December 2026
