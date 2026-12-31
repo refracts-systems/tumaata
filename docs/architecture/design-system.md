@@ -76,9 +76,12 @@ The spine belongs to the employee frame, not to a screen
 
 - each flow is one light tint around its name and stages, open or closed, and the marked item is one
   pill in a darker step of that color; the icon and the name carry the same meaning without color (ADR-0253);
-- every workspace inside the frame shows it, including document, list, board, search, settings,
+- every workspace inside the frame shows it, including document, list, board, search,
   and extension screens, and its loading, empty, and error states; a screen never hides or
   narrows it, and the width a person chooses holds for all pages (ADR-0248);
+- settings are the one exception: while they are open, the spine lists the settings, with "Perlu
+  tindakan" and a named way back at the top
+  ([ADR-0283](../decisions/0283-let-settings-replace-the-spine.md));
 - a flow opens its stages under its name in the same width, one flow at a time; the stage opens the
   page, and the open flow follows the current page
   ([ADR-0251](../decisions/0251-open-the-stages-of-a-flow-inside-the-spine.md));

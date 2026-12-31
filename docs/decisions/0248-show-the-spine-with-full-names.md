@@ -5,7 +5,8 @@
 - Date: 2026-12-28
 - Compatible with: ADR-0161, ADR-0165, ADR-0177, ADR-0246
 - Amends: ADR-0159 (decision 3, the width of the spine), ADR-0168 (decision 1, who narrows it)
-- Amended by: ADR-0253 (decisions 1 to 3, 216px and an 88px rail with icons)
+- Amended by: ADR-0253 (decisions 1 to 3, 216px and an 88px rail with icons), ADR-0283
+  (decision 3, the list of settings keeps its width)
 - Supersedes: None
 - Superseded by: None
 - Changes: `docs/architecture/design-system.md`, `docs/design/DESIGN.md`, the mockups

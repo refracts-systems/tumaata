@@ -35,8 +35,8 @@ The primary visual reference for the web application
     editor), `E5-cari` (search), `E6-rekap-hari-ini` (day recap), `E7-entri-padat` (dense entry),
     `E8-grid-data` (data grid), `E9-keadaan-tab` (tab states: unsaved, failed save, more tabs
     than fit, the thirteenth tab, lost access), `E10-tindakan-massal` (bulk actions: a preview
-    and a result per row, run in the background), `E11-pengaturan` (settings, opened from
-    "Atur"), `E11c-templat-cetak-langsung` (a simple form, set on the sheet), `E12-pelanggan`
+    and a result per row, run in the background), `E11-pengaturan` (settings, whose list
+    replaces the flows in the spine, ADR-0283), `E11c-templat-cetak-langsung` (a simple form, set on the sheet), `E12-pelanggan`
     (one customer), `E13-bidang-tambahan` (custom fields), `E14-daftar-harga` (price lists),
     `E15-termin-pembayaran` (payment terms, in settings), and `E16b-meja-kerja-lengkap` (an
     advanced form on its workbench, of

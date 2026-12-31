@@ -6,7 +6,8 @@
 - Amends: ADR-0159 (where the spine shows and how it holds many flows)
 - Compatible with: ADR-0158, ADR-0161, ADR-0163
 - Supersedes: None
-- Amended by: ADR-0248 (decision 1, only the person narrows the spine), ADR-0253 (decision 4, one short word)
+- Amended by: ADR-0248 (decision 1, only the person narrows the spine), ADR-0253 (decision 4, one short word),
+  ADR-0283 (decision 1, settings replace the flows)
 - Superseded by: None
 - Changes: `docs/architecture/design-system.md`
 
