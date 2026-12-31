@@ -181,7 +181,9 @@ an arbitrary value inside `ui/`, and on any utility class outside `ui/`. Files o
 import ui-sdk, Tailwind, `tailwind-variants`, `cn`, or Motion
 ([ADR-0142](../decisions/0142-adopt-ui-sdk-tailwind-and-cn-for-the-web-ui-foundation.md)). Icons come
 from Phosphor through the `Icon` registry
-([ADR-0077](../decisions/0077-adopt-tumaata-iconography-system.md)).
+([ADR-0077](../decisions/0077-adopt-tumaata-iconography-system.md)). The first level of a menu
+has icons and the second has none, one meaning has one picture, and the selected place is filled
+([ADR-0282](../decisions/0282-give-each-meaning-one-icon.md)).
 
 `tooling/typed-fields.ts` (also run by `boundary:lint`) fails on a plain text box, or the browser's own
 date or number box, for a date, an amount, a quantity, a rate, a tax number, or the ID of another
