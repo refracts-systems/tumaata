@@ -166,6 +166,24 @@ export const OpenReturnWork = Schema.Struct({
 
 export type OpenReturnWork = Schema.Schema.Type<typeof OpenReturnWork>
 
+/** What a customer received in one delivery, and what they can still ask to return of it. */
+export const ReturnableDelivery = Schema.Struct({
+  deliveryId: Uuid,
+  number: Schema.String,
+  deliveryDate: CalendarDate,
+  lines: Schema.Array(
+    Schema.Struct({
+      orderId: Uuid,
+      orderLineId: Uuid,
+      productId: Uuid,
+      delivered: PositiveQuantity,
+      returnable: NonNegativeQuantity,
+    }),
+  ),
+})
+
+export type ReturnableDelivery = Schema.Schema.Type<typeof ReturnableDelivery>
+
 const eachLineOnce = Schema.makeFilter(
   (lines: ReadonlyArray<{ readonly orderLineId: string }>) =>
     new Set(lines.map((line) => line.orderLineId)).size === lines.length,
@@ -232,6 +250,14 @@ export const OrderObligationsInput = Schema.Struct({ ...ScopedInput, orderId: Uu
 
 export const OpenReturnWorkInput = Schema.Struct({ ...ScopedInput, legalEntityId: Uuid })
 
+export const ReturnableDeliveriesInput = Schema.Struct({
+  ...ScopedInput,
+  legalEntityId: Uuid,
+  partyId: Uuid,
+  /** A part of the delivery number, as the customer reads it from the note. */
+  number: Schema.optionalKey(TrimmedText(60)),
+})
+
 type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
 
 /** Proof of delivery and customer returns, which Sales owns (ADR-0200). */
@@ -294,4 +320,8 @@ export interface ReturnOperations {
   readonly listOpenReturnWork: (
     input: Schema.Codec.Encoded<typeof OpenReturnWorkInput>,
   ) => Effect.Effect<OpenReturnWork, CommonFailure>
+  /** The twenty newest deliveries to a customer, to choose the one goods came with. */
+  readonly listReturnableDeliveries: (
+    input: Schema.Codec.Encoded<typeof ReturnableDeliveriesInput>,
+  ) => Effect.Effect<ReadonlyArray<ReturnableDelivery>, CommonFailure>
 }

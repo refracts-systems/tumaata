@@ -14,6 +14,7 @@ import {
   RuleChangeNote,
 } from "../../../framework/modules/authorization/mod.ts"
 import type { ServiceAgreements } from "./agreement-contract.ts"
+import type { TicketReturns } from "./return-contract.ts"
 import type { TicketTime } from "./time-contract.ts"
 import type {
   HandoverAlreadyDecided,
@@ -119,6 +120,7 @@ export const TicketEventKind = Schema.Literals([
   "reprioritized",
   "asked",
   "answered",
+  "return_opened",
 ])
 
 export type TicketEventKind = Schema.Schema.Type<typeof TicketEventKind>
@@ -417,7 +419,7 @@ export const GetIncidentInput = Schema.Struct({ ...ScopedInput, incidentId: Uuid
 
 type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
 
-export interface HelpdeskService extends ServiceAgreements, TicketTime {
+export interface HelpdeskService extends ServiceAgreements, TicketReturns, TicketTime {
   readonly createTicket: (
     input: Schema.Codec.Encoded<typeof CreateTicketInput>,
   ) => Effect.Effect<Ticket, TicketCustomerRefused | TicketSubjectRefused | CommonFailure>

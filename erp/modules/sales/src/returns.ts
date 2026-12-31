@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import type * as Schema from "effect/Schema"
 
@@ -7,6 +7,7 @@ import {
   customerReturnReceiptLines,
   customerReturnReceipts,
   customerReturns,
+  customers,
   deliveries,
   deliveryLines,
   deliveryProofLines,
@@ -47,7 +48,7 @@ import {
   settledUnits,
   unresolvedUnits,
 } from "./obligations.ts"
-import { deliveredOrders } from "./delivery-orders.ts"
+import { anOrderOfDelivery, deliveredOrders } from "./delivery-orders.ts"
 import { major, minor } from "./quotation.ts"
 import {
   AcceptReturnInput,
@@ -62,6 +63,8 @@ import {
   RequestReturnInput,
   ReturnApprovalSubject,
   ReturnCommandInput,
+  ReturnableDeliveriesInput,
+  type ReturnableDelivery,
   type ReturnOperations,
   type ReturnReceipt,
 } from "./returns-contract.ts"
@@ -1014,6 +1017,88 @@ export const makeReturnOperations = Effect.gen(function* () {
     }, "sales.customer_return.open_work")
   })
 
+  const listReturnableDeliveries = Effect.fn("SalesDocumentService.listReturnableDeliveries")(
+    function* (input: Schema.Codec.Encoded<typeof ReturnableDeliveriesInput>) {
+      const { decoded, require } = yield* reaching(
+        ReturnableDeliveriesInput,
+        SalesCapabilities.orderRead,
+      )(input)
+
+      const { tenantId, legalEntityId, partyId, number } = decoded
+      yield* require(legalEntityId)
+
+      return yield* database.transaction(async (tx) => {
+        const found = await tx
+          .select({
+            deliveryId: deliveries.id,
+            number: deliveries.number,
+            deliveryDate: deliveries.deliveryDate,
+          })
+          .from(deliveries)
+          .innerJoin(orders, and(eq(orders.tenantId, deliveries.tenantId), anOrderOfDelivery))
+          .innerJoin(
+            customers,
+            and(eq(customers.tenantId, orders.tenantId), eq(customers.id, orders.customerId)),
+          )
+          .where(
+            and(
+              eq(deliveries.tenantId, tenantId),
+              eq(deliveries.legalEntityId, legalEntityId),
+              eq(customers.partyId, partyId),
+              // Not a pattern: a percent sign in the text is a percent sign.
+              number === undefined
+                ? undefined
+                : sql`strpos(lower(${deliveries.number}), lower(${number})) > 0`,
+            ),
+          )
+          .orderBy(desc(deliveries.deliveryDate), desc(deliveries.number))
+          .limit(20)
+
+        if (found.length === 0) return []
+
+        const ofDeliveries = await tx
+          .selectDistinct({ orderId: deliveryLines.orderId })
+          .from(deliveryLines)
+          .where(
+            and(
+              eq(deliveryLines.tenantId, tenantId),
+              inArray(
+                deliveryLines.deliveryId,
+                found.map((delivery) => delivery.deliveryId),
+              ),
+            ),
+          )
+
+        const orderIds = ofDeliveries.map((row) => row.orderId)
+
+        const products = new Map(
+          (
+            await tx
+              .select({ id: orderLines.id, productId: orderLines.itemId })
+              .from(orderLines)
+              .where(and(eq(orderLines.tenantId, tenantId), inArray(orderLines.orderId, orderIds)))
+          ).map((line) => [line.id, line.productId]),
+        )
+
+        const byDelivery = Map.groupBy(
+          await readDeliveredLines(tx, tenantId, orderIds),
+          (line) => line.deliveryId,
+        )
+
+        return found.map((delivery): ReturnableDelivery => ({
+          ...delivery,
+          lines: (byDelivery.get(delivery.deliveryId) ?? []).map((line) => ({
+            orderId: line.orderId,
+            orderLineId: line.orderLineId,
+            productId: products.get(line.orderLineId)!,
+            delivered: line.delivered.toString(),
+            returnable: returnableUnits(line).toString(),
+          })),
+        }))
+      }, "sales.delivery.returnable")
+    },
+  )
+
   return {
     recordDeliveryProof,
     requestReturn,
@@ -1024,6 +1109,7 @@ export const makeReturnOperations = Effect.gen(function* () {
     recordReturnReceipt,
     getObligations,
     listOpenReturnWork,
+    listReturnableDeliveries,
   } satisfies ReturnOperations
 })
 

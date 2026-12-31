@@ -163,6 +163,16 @@ meanwhile stays where it is. Returning needs a reason and changes no ticket.
 A ticket whose subject type starts with `approvals.` is refused (`TicketSubjectRefused`), and the
 database check `tickets_subject_not_approval_check` refuses it when written directly.
 
+### `HD-RET-1` A ticket opens a customer return and leaves it to Sales
+
+The assignee, or whoever may resolve the ticket, opens a customer return from an unresolved ticket. Sales
+checks the caller's own rights and its own rules, and the return, the link, and the history row are written
+together or not at all. The delivery belongs to the legal entity of the ticket, and to its customer when the
+ticket names one; a return comes from one ticket (`TicketReturnRefused`). Repeating the request with the same
+id opens it once, also after the ticket was resolved. The status and the clock of the ticket do not change.
+The ticket keeps the id and the number of the return, in rows the database refuses to change, delete, or
+truncate; the state is read from Sales, and a caller without that right sees the number only.
+
 ### `HD-INC-1` An incident groups tickets and resolves the open ones once
 
 A ticket belongs to at most one incident (`TicketAlreadyInIncident`). Resolving an incident resolves

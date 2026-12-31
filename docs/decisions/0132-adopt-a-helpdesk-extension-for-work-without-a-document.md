@@ -9,7 +9,8 @@
 - Supersedes: None
 - Superseded by: None
 - Amended by: ADR-0190 (decision 2: what a ticket records; decision 3: where the priority comes from), ADR-0198 (the
-  due time of a ticket in whole working days), ADR-0285 (why it is an extension)
+  due time of a ticket in whole working days), ADR-0285 (why it is an extension),
+  ADR-0286 (a ticket can open a customer return)
 - Changes: None
 
 > **Related documents**

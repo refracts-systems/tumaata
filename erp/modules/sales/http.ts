@@ -59,6 +59,8 @@ import {
   DiscountPercent,
   InvoicingTerms,
   OpenReturnWork,
+  ReturnableDeliveriesInput,
+  ReturnableDelivery,
   OrderApproval,
   OrderObligations,
   RecordDeliveryProofInput,
@@ -555,6 +557,16 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
     headers: tenantHeaders,
     query: { legalEntityId: Uuid },
     success: OpenReturnWork,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listReturnableDeliveries", "/sales/returnable-deliveries", {
+    headers: tenantHeaders,
+    query: {
+      legalEntityId: Uuid,
+      partyId: Uuid,
+      number: ReturnableDeliveriesInput.fields.number,
+    },
+    success: Schema.Array(ReturnableDelivery),
     error: errors,
   }).middleware(BearerAuth),
 )
@@ -1371,6 +1383,20 @@ export const SalesHttpHandlers = HttpApiBuilder.group(SalesHttpApi, "Sales", (ha
 
           return yield* coreApiEffect(
             documents.listOpenReturnWork({ principal, tenantId: headers["x-tenant-id"], ...query }),
+          )
+        }),
+      )
+      .handle(
+        "listReturnableDeliveries",
+        Effect.fn("Http.Sales.listReturnableDeliveries")(function* ({ headers, query }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            documents.listReturnableDeliveries({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ...query,
+            }),
           )
         }),
       )

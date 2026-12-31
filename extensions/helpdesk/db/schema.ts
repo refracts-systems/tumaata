@@ -60,6 +60,7 @@ export const ticketEventKind = helpdeskSchema.enum("ticket_event_kind", [
   "reprioritized",
   "asked",
   "answered",
+  "return_opened",
 ])
 
 export const handoverStatus = helpdeskSchema.enum("handover_status", [
@@ -516,6 +517,33 @@ export const timeEntries = helpdeskSchema.table(
       columns: [table.tenantId, table.ticketId],
       foreignColumns: [tickets.tenantId, tickets.id],
       name: "time_entries_ticket_fkey",
+    }),
+  ],
+)
+
+/**
+ * The customer returns opened from a ticket (ADR-0286). Sales owns a return; the row keeps its id and the
+ * number, which never change, and nothing of its state.
+ */
+export const ticketReturns = helpdeskSchema.table(
+  "ticket_returns",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    ticketId: uuid("ticket_id").notNull(),
+    returnId: uuid("return_id").notNull(),
+    number: text("number").notNull(),
+    openedBy: text("opened_by").notNull(),
+    openedAt: timestamp("opened_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    // A return comes from one ticket.
+    unique("ticket_returns_return_key").on(table.tenantId, table.returnId),
+    index("ticket_returns_ticket_idx").on(table.tenantId, table.ticketId, table.openedAt),
+    foreignKey({
+      columns: [table.tenantId, table.ticketId],
+      foreignColumns: [tickets.tenantId, tickets.id],
+      name: "ticket_returns_ticket_fkey",
     }),
   ],
 )

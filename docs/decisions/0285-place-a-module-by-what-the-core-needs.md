@@ -1,13 +1,13 @@
 # ADR-0285: Place a Module by What the Core Needs
 
 - Status: Accepted
-- Implementation: Partial (the four extensions stand where the rule puts them; the two gaps below are open)
+- Implementation: Partial (the four extensions stand where the rule puts them; the first gap below is open, ADR-0286 closed the second)
 - Date: 2026-12-31
 - Amends: ADR-0091 (decision 1, `extensions/` holds tumaata's own modules too), ADR-0132 (why Helpdesk is an extension)
 - Compatible with: ADR-0109, ADR-0133, ADR-0134, ADR-0136, ADR-0172, ADR-0174, ADR-0197, ADR-0202, ADR-0232
 - Supersedes: None
 - Superseded by: None
-- Amended by: None
+- Amended by: ADR-0286 (the second gap)
 - Changes: `extensions/README.md`, `ARCHITECTURE.md`, `docs/proposals/erp-module-parity-plan.md`
 
 > **Related documents**
@@ -69,7 +69,7 @@ What the others do, read on 2026-12-31. A cell marked "own knowledge" was not co
 | 1. Place of the helpdesk | An app in the same database, [part of the Enterprise edition](https://www.odoo.com/forum/help-1/helpdesk-module-on-community-version-156593) (a forum answer) | [Service Cloud, a separate system](https://learning.sap.com/learning-journeys/implementing-and-using-sap-service-cloud-version-2/integrating-sap-customer-service-service-operations-and-field-service_e5f97ac5-bf5c-4297-85eb-ebc505a0fc3e) | Customer Service on Dataverse, a separate app (own knowledge) | An extension in the same database |
 | 2. The ERP runs without it | Yes (own knowledge) | Yes | Yes (own knowledge) | The flows do. The code still names it (gap 1) |
 | 3. Customer data | One record (own knowledge) | Replicated both ways | [Two places, kept in step by dual-write](https://learn.microsoft.com/en-us/dynamics365/fin-ops-core/dev-itpro/data-entities/dual-write/dual-write-overview) | One record. A ticket keeps its identifier |
-| 4. From a ticket to a document | [Return, credit note, repair](https://www.odoo.com/documentation/18.0/applications/services/helpdesk/advanced/after_sales.html) | Opens the service order screen of S/4HANA | [A return from a work order](https://learn.microsoft.com/en-us/dynamics365/field-service/process-return), in Field Service | Nothing (gap 2) |
+| 4. From a ticket to a document | [Return, credit note, repair](https://www.odoo.com/documentation/18.0/applications/services/helpdesk/advanced/after_sales.html) | Opens the service order screen of S/4HANA | [A return from a work order](https://learn.microsoft.com/en-us/dynamics365/field-service/process-return), in Field Service | A customer return (ADR-0286) |
 | 5. Working time in a contract | [Lowers the hours left on the sales order](https://www.odoo.com/documentation/17.0/applications/services/helpdesk/advanced/track_and_bill.html) | Not found in a page that could be read | [Goes down when the case is resolved](https://learn.microsoft.com/en-us/troubleshoot/dynamics-365/customer-service/entitlements/decrementing-entitlement-terms) | Computed from the time recorded (ADR-0232). A person charges the excess |
 | 6. How an extension reaches the core | [Changes a model of another module in place](https://odoo-master.readthedocs.io/en/latest/reference/orm.html) | [Four levels](https://news.sap.com/2025/08/extend-sap-s4hana-cloud-right-way-clean-clear/), and the cleanest uses public interfaces only | [Microsoft's code cannot be overlaid](https://learn.microsoft.com/en-sg/dynamics365/fin-ops-core/dev-itpro/extensibility/app-sealing-faq) | Public entry points only, checked in continuous integration |
 | 7. Place of human resources | An app in the same database (own knowledge) | [A separate system that replicates employees](https://learning.sap.com/courses/sap-successfactors-employee-central-integration-with-sap-hcm-for-sap-s-4hana/setting-up-sap-successfactors-for-replication) | Was on its own infrastructure, then [merged into that of the ERP](https://learn.microsoft.com/en-us/dynamics365/human-resources/hr-infrastructure-merge) | An extension, not built |
@@ -89,9 +89,9 @@ is quick to write and is what breaks on an upgrade.
    So Helpdesk proved the import boundary and the migration chain, not that a partner can add a module without changing
    tumaata. It is closed when there is a partner with a module to add. Until then a mechanism would be a guess (ADR-0091
    decision 4).
-2. **A ticket opens no document.** Somebody who reports a broken item gets a ticket, and a colleague starts the return
-   elsewhere. An extension may call the public entry point of the module that owns returns, so this needs no change of
-   place. It must keep ADR-0132 decision 5: a ticket never stands for a document. It gets its own decision.
+2. **A ticket opened no document.** Closed by ADR-0286. Somebody who reported a broken item got a ticket, and a colleague
+   started the return elsewhere. An extension may call the public entry point of the module that owns returns, so this needs no change of
+   place. It must keep ADR-0132 decision 5: a ticket never stands for a document.
 
 ## Alternatives Considered
 

@@ -719,6 +719,7 @@ export const serviceLayers = (
         BusinessRequirements,
         NumberingServiceLive,
         CustomFieldReferencesLive,
+        SalesDocumentServiceLive,
         WorkingCalendarLive.pipe(Layer.provide(BusinessRequirements)),
       ),
     ),
