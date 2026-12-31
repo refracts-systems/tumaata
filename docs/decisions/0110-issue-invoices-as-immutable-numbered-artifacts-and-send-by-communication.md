@@ -8,7 +8,8 @@
 - Compatible with: ADR-0082, ADR-0091, ADR-0102
 - Supersedes: None
 - Superseded by: None
-- Amended by: ADR-0150 (event type name)
+- Amended by: ADR-0150 (event type name),
+  ADR-0287 (the renderer)
 
 > **Related documents**
 >

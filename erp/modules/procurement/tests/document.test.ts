@@ -2,13 +2,8 @@ import { assert, describe, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
+import { DocumentContext, DocumentSnapshot } from "../../../../framework/foundation/mod.ts"
 import {
-  DocumentAst,
-  DocumentContext,
-  DocumentSnapshot,
-} from "../../../../framework/foundation/mod.ts"
-import {
-  makePurchaseOrderDocumentAst,
   makePurchaseOrderDocumentContext,
   makePurchaseOrderDocumentSnapshot,
   PurchaseOrderDocumentSnapshot,
@@ -18,21 +13,17 @@ import { confirmedOrder, snapshotInput } from "../../../../tests/support/purchas
 
 describe("purchase order document", () => {
   // [PRC-DOC-1]
-  it.effect("creates an owner-local snapshot, context, and AST", () =>
+  it.effect("creates an owner-local snapshot and context", () =>
     Effect.gen(function* () {
       const snapshot = yield* makePurchaseOrderDocumentSnapshot(confirmedOrder, snapshotInput)
 
       yield* Schema.decodeUnknownEffect(DocumentSnapshot)(snapshot)
       const context = yield* makePurchaseOrderDocumentContext(snapshot)
       yield* Schema.decodeUnknownEffect(DocumentContext)(context)
-      const ast = yield* makePurchaseOrderDocumentAst(snapshot)
-      yield* Schema.decodeUnknownEffect(DocumentAst)(ast)
 
       assert.strictEqual(snapshot.source.owner, "procurement")
       assert.strictEqual(snapshot.source.type, "purchase_order")
       assert.strictEqual(context.snapshotChecksum, snapshot.checksum)
-      assert.strictEqual(ast.snapshotId, snapshot.snapshotId)
-      assert.strictEqual(ast.documentType, "purchase_order")
 
       const { payload } = yield* Schema.decodeUnknownEffect(PurchaseOrderDocumentSnapshot)(snapshot)
       assert.strictEqual(snapshot.schemaVersion, 2)
@@ -40,12 +31,6 @@ describe("purchase order document", () => {
         [payload.supplier, payload.lines[0]!.productCode, payload.grandTotal],
         [snapshotInput.supplier, "WIDGET", "27.75"],
       )
-
-      const text = JSON.stringify(ast.nodes)
-
-      for (const shown of ["Order PO/2026/00001", "Supplier PT Vendor", "WIDGET Widget", "PCS"]) {
-        assert.include(text, shown)
-      }
     }),
   )
 

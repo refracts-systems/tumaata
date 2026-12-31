@@ -116,11 +116,18 @@ export const runInvoiceEvaluationOnce = Effect.fn("InvoiceEvaluationWorker.runOn
         Effect.sleep("1 minute").pipe(Effect.andThen(process.renewJob(lease)), Effect.asVoid),
       )
 
+      const assets = yield* billing.getImages({
+        principal: decoded.principal,
+        tenantId: decoded.tenantId,
+        invoiceId: payload.invoiceId,
+      })
+
       const rendered = yield* Effect.raceAllFirst([
         renderer.render({
           context: documentContextFromSnapshot(staged.snapshot),
           ast: staged.ast,
           request: staged.request,
+          assets,
         }),
         heartbeat,
       ])

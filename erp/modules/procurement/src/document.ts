@@ -2,19 +2,13 @@ import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
 import {
-  DocumentAst,
   DocumentContext,
   documentContextFromSnapshot,
-  DocumentNode,
   DocumentSnapshot,
   DocumentSnapshotInput,
-  DocumentTableNode,
-  DocumentTextNode,
-  createDocumentAst,
   createDocumentSnapshot,
   FinancialMajorAmount,
   uuidv7,
-  describedLine,
 } from "../../../../framework/foundation/mod.ts"
 import { DocumentParties, DocumentPartyIdentity } from "../../party/mod.ts"
 import { Product } from "../../product/mod.ts"
@@ -160,45 +154,5 @@ export const makePurchaseOrderDocumentContext = (
 
     return documentContextFromSnapshot(decoded)
   })
-
-export const makePurchaseOrderDocumentAst = (
-  snapshot: Schema.Codec.Encoded<typeof DocumentSnapshot>,
-) =>
-  Effect.gen(function* () {
-    const { snapshotId, payload } = yield* Schema.decodeUnknownEffect(
-      PurchaseOrderDocumentSnapshot,
-    )(snapshot)
-
-    const nodes: DocumentNode[] = [
-      DocumentTextNode.make({ value: "PURCHASE ORDER" }),
-      DocumentTextNode.make({ value: `Order ${payload.number}` }),
-      DocumentTextNode.make({ value: `From ${payload.issuer.name}` }),
-      DocumentTextNode.make({ value: `Supplier ${payload.supplier.name}` }),
-      DocumentTextNode.make({ value: `Confirmed ${payload.confirmedAt}` }),
-      DocumentTableNode.make({
-        headers: ["No", "Item", "Quantity", "Unit", "Unit Price", "Net"],
-        rows: payload.lines.map((line) => [
-          line.position.toString(),
-          describedLine(`${line.productCode} ${line.productName}`, line.description),
-          line.quantity,
-          line.unitOfMeasure,
-          line.unitPrice,
-          line.netAmount,
-        ]),
-      }),
-      DocumentTextNode.make({ value: `Total ${payload.currency} ${payload.total}` }),
-      DocumentTextNode.make({ value: `Estimated tax ${payload.currency} ${payload.taxTotal}` }),
-      DocumentTextNode.make({ value: `Grand total ${payload.currency} ${payload.grandTotal}` }),
-    ]
-
-    return yield* createDocumentAst({
-      snapshotId,
-      documentType: "purchase_order",
-      astVersion: 2,
-      nodes,
-    })
-  })
-
-export type PurchaseOrderDocumentAst = DocumentAst
 
 export type PurchaseOrderDocumentContext = DocumentContext

@@ -184,10 +184,8 @@ describe("document rendering contracts", () => {
         allowJavaScript: false,
         allowNetwork: false,
         maxAstNodes: 10,
-        maxTableRows: 1_000,
         maxPages: 2,
         maxAssetBytes: 1_024,
-        maxImagePixels: 1_000_000,
         maxOutputBytes: 1_000_000,
       }
 
@@ -206,10 +204,8 @@ describe("document rendering contracts", () => {
           allowJavaScript: false,
           allowNetwork: false,
           maxAstNodes: 5,
-          maxTableRows: 1_000,
           maxPages: 1,
           maxAssetBytes: 0,
-          maxImagePixels: 1_000_000,
           maxOutputBytes: 1_000_000,
         }),
       )

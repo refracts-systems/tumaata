@@ -88,65 +88,47 @@ export const DocumentContext = Schema.Struct({
 
 export type DocumentContext = Schema.Schema.Type<typeof DocumentContext>
 
-export const DocumentTextNode = Schema.TaggedStruct("text", {
-  value: NonEmptyString,
+/**
+ * One document as the layout engine draws it (ADR-0287): the words, sizes, and colours a template gave
+ * its facts, with the fonts and images they need. The document is private to the engine, so it has no
+ * shape here.
+ */
+export const DocumentLayout = Schema.Struct({
+  document: Schema.Json,
+  /** Identifies the document inside the PDF. */
+  identity: NonEmptyString,
+  /** The time the PDF says it was made. */
+  issuedAt: InstantString,
+  fonts: Schema.Array(Schema.Literals(["sans", "serif", "mono"])),
+  /** The names of its images, `<sha256>.<extension>`. */
+  images: Schema.Array(Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}\.[a-z]+$/))),
 })
 
-export const DocumentImageNode = Schema.TaggedStruct("image", {
-  assetId: NonEmptyString,
-  alt: NonEmptyString,
-})
+export type DocumentLayout = Schema.Schema.Type<typeof DocumentLayout>
 
-export const DocumentTableNode = Schema.TaggedStruct("table", {
-  headers: Schema.Array(NonEmptyString).check(Schema.isMinLength(1)),
-  rows: Schema.Array(Schema.Array(NonEmptyString)),
-}).check(
-  Schema.makeFilter((node) => node.rows.every((row) => row.length === node.headers.length), {
-    expected: "document table rows must match the header width",
-  }),
-)
+/** How many parts the engine lays out: each node and each row of a table. */
+export const countLayoutParts = (value: Schema.Json): number => {
+  if (
+    value === null ||
+    Predicate.isString(value) ||
+    Predicate.isNumber(value) ||
+    Predicate.isBoolean(value)
+  ) {
+    return 0
+  }
 
-export const DocumentDividerNode = Schema.TaggedStruct("divider", {})
-
-export const DocumentSpacerNode = Schema.TaggedStruct("spacer", {
-  heightPx: NonNegativeInteger,
-})
-
-export const DocumentPageBreakNode = Schema.TaggedStruct("page_break", {})
-
-export const DocumentBarcodeNode = Schema.TaggedStruct("barcode", {
-  value: NonEmptyString,
-})
-
-export const DocumentQrCodeNode = Schema.TaggedStruct("qr_code", {
-  value: NonEmptyString,
-})
-
-export const DocumentSignatureNode = Schema.TaggedStruct("signature", {
-  assetId: NonEmptyString,
-  label: NonEmptyString,
-})
-
-export const DocumentNode = Schema.Union([
-  DocumentTextNode,
-  DocumentImageNode,
-  DocumentTableNode,
-  DocumentDividerNode,
-  DocumentSpacerNode,
-  DocumentPageBreakNode,
-  DocumentBarcodeNode,
-  DocumentQrCodeNode,
-  DocumentSignatureNode,
-]).pipe(Schema.toTaggedUnion("_tag"))
-
-export type DocumentNode = Schema.Schema.Type<typeof DocumentNode>
+  return Object.values(value).reduce<number>(
+    (sum, item) => sum + countLayoutParts(item),
+    "kind" in value ? 1 : 0,
+  )
+}
 
 export const DocumentAstInput = Schema.Struct({
   astId: Schema.optionalKey(Uuid),
   snapshotId: Uuid,
   documentType: Slug,
   astVersion: PositiveInteger,
-  nodes: Schema.Array(DocumentNode).check(Schema.isMinLength(1)),
+  layout: DocumentLayout,
 })
 
 export type DocumentAstInput = Schema.Schema.Type<typeof DocumentAstInput>
@@ -156,7 +138,7 @@ export const DocumentAst = Schema.Struct({
   snapshotId: Uuid,
   documentType: Slug,
   astVersion: PositiveInteger,
-  nodes: Schema.Array(DocumentNode).check(Schema.isMinLength(1)),
+  layout: DocumentLayout,
   checksum: Sha256,
 })
 
@@ -281,10 +263,19 @@ export type DocumentArtifactRecord = {
   readonly bytes: Uint8Array
 }
 
+export const DocumentAsset = Schema.Struct({
+  assetId: NonEmptyString,
+  content: Schema.Uint8Array,
+})
+
+export type DocumentAsset = Schema.Schema.Type<typeof DocumentAsset>
+
 export type DocumentRenderInput = {
   readonly context: DocumentContext
   readonly ast: DocumentAst
   readonly request: DocumentRenderRequest
+  /** The bytes of every asset the request names. */
+  readonly assets: ReadonlyArray<DocumentAsset>
 }
 
 export type DocumentRenderedOutput = {
@@ -353,16 +344,7 @@ export class DocumentRenderPolicyViolation extends Schema.TaggedError<DocumentRe
 export class DocumentRenderLimitExceeded extends Schema.TaggedError<DocumentRenderLimitExceeded>()(
   "DocumentRenderLimitExceeded",
   {
-    limit: Schema.Literals([
-      "ast_nodes",
-      "table_rows",
-      "qr_nodes",
-      "qr_bytes",
-      "pages",
-      "asset_bytes",
-      "image_pixels",
-      "output_bytes",
-    ]),
+    limit: Schema.Literals(["ast_nodes", "pages", "asset_bytes", "output_bytes"]),
     actual: NonNegativeInteger,
     maximum: NonNegativeInteger,
   },
@@ -400,10 +382,8 @@ export const DocumentRenderPolicy = Schema.Struct({
   allowJavaScript: Schema.Boolean,
   allowNetwork: Schema.Boolean,
   maxAstNodes: PositiveInteger,
-  maxTableRows: NonNegativeInteger,
   maxPages: PositiveInteger,
   maxAssetBytes: NonNegativeInteger,
-  maxImagePixels: PositiveInteger,
   maxOutputBytes: PositiveInteger,
 })
 
@@ -489,7 +469,7 @@ export const createDocumentAst = (input: Schema.Codec.Encoded<typeof DocumentAst
       snapshotId: decoded.snapshotId,
       documentType: decoded.documentType,
       astVersion: decoded.astVersion,
-      nodes: decoded.nodes,
+      layout: decoded.layout,
     })
 
     return {

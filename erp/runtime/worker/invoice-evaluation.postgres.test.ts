@@ -4,9 +4,9 @@ import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Ref from "effect/Ref"
 import * as TestClock from "effect/testing/TestClock"
-import { extractText } from "pdfnative"
 
 import {
+  countLayoutParts,
   createDocumentRenderRequest,
   Database,
   DatabaseFailure,
@@ -15,9 +15,9 @@ import {
   uuidv7,
 } from "../../../framework/foundation/mod.ts"
 import {
-  makePdfNativeDocumentRenderer,
+  makeTypstDocumentRenderer,
   makePostgresDatabase,
-  pdfNativeRendererVersion,
+  typstRendererVersion,
   runMigrations,
 } from "../../../framework/platform/mod.ts"
 import {
@@ -54,6 +54,8 @@ import {
   InvoiceEvaluationRenderer,
   runInvoiceEvaluationOnce,
 } from "./invoice-evaluation.ts"
+import { pdfPages } from "../../../tests/support/pdf-text.ts"
+import { standardInvoiceForms } from "../../../tests/support/standard-invoice-form.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 const sandboxRehearsal = process.env["TUMAATA_TEST_INVOICE_SANDBOX"] === "1"
@@ -75,7 +77,7 @@ it.effect.skipIf(databaseUrl === undefined)(
         Effect.gen(function* () {
           const renderer = sandboxRehearsal
             ? makeInvoiceBubblewrapEvaluationRenderer(resourceLimits)
-            : makePdfNativeDocumentRenderer()
+            : makeTypstDocumentRenderer()
 
           yield* runMigrations(client)
           const fixture = yield* seedErpFixture(client)
@@ -127,6 +129,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           const billing = yield* makeInvoiceRenderEvaluationService.pipe(
             Effect.provide(
               Layer.mergeAll(
+                standardInvoiceForms,
                 Layer.succeed(Database, database),
                 Layer.succeed(PartyService, partyService),
                 authorizationLayer,
@@ -242,10 +245,10 @@ it.effect.skipIf(databaseUrl === undefined)(
               templateVersion: 1,
               documentSchemaVersion: 1,
               rendererFamily: "native-transactional",
-              rendererVersion: pdfNativeRendererVersion,
+              rendererVersion: typstRendererVersion,
               assetVersions: [],
               capabilities: [],
-              astNodeCount: ast.nodes.length,
+              astNodeCount: countLayoutParts(ast.layout.document),
               pageCount: 1,
               assetBytes: 0,
               correlationId: `worker-evaluation:${number}`,
@@ -413,9 +416,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.strictEqual(Buffer.from(artifact!.content).subarray(0, 5).toString(), "%PDF-")
           assert.deepStrictEqual(artifact?.content, firstRender)
 
-          const renderedText = extractText(artifact!.content)
-            .map((page) => page.text)
-            .join("\n")
+          const renderedText = (yield* Effect.promise(() => pdfPages(artifact!.content))).join("\n")
 
           assert.include(renderedText, "INV-WORKER")
           assert.include(renderedText, "Customer")
@@ -483,7 +484,10 @@ it.effect.skipIf(databaseUrl === undefined)(
 
                 assert.isNotNull(stored)
                 assert.strictEqual(stored?.renderFingerprint, invoice.request.renderFingerprint)
-                assert.include(extractText(stored!.content)[0]?.text ?? "", invoice.number)
+                assert.include(
+                  (yield* Effect.promise(() => pdfPages(stored!.content)))[0] ?? "",
+                  invoice.number,
+                )
               }
             },
           )

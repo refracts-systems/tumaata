@@ -42,7 +42,11 @@
   ],
   "ignoreDependencies": [
     "@expo-google-fonts/noto-sans",
+    "@expo-google-fonts/noto-sans-arabic",
+    "@expo-google-fonts/noto-sans-jp",
+    "@expo-google-fonts/noto-sans-kr",
     "@expo-google-fonts/noto-sans-mono",
+    "@expo-google-fonts/noto-sans-sc",
     "@expo-google-fonts/noto-serif",
     "@axe-core/playwright",
     "@effect/vitest",
@@ -287,7 +291,12 @@
       },
       {
         "from": "framework-platform",
-        "allow": ["framework-platform", "framework-foundation", "framework-modules"]
+        "allow": [
+          "framework-platform",
+          "document-engine",
+          "framework-foundation",
+          "framework-modules"
+        ]
       },
       {
         "from": "framework-modules",

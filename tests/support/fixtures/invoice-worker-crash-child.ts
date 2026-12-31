@@ -54,6 +54,7 @@ import {
 } from "../../../erp/modules/communication/mod.ts"
 import { runInvoiceCommunicationEvaluationOnce } from "../../../erp/runtime/worker/invoice-communication-evaluation.ts"
 import { partial } from "../partial.ts"
+import { standardInvoiceForms } from "../standard-invoice-form.ts"
 
 type Input = {
   databaseUrl: string
@@ -92,7 +93,9 @@ process.once("message", (input: Input) => {
       )
 
       const billing = yield* makeInvoiceRenderEvaluationService.pipe(
-        Effect.provide(Layer.mergeAll(base, Layer.succeed(PartyService, party))),
+        Effect.provide(
+          Layer.mergeAll(standardInvoiceForms, base, Layer.succeed(PartyService, party)),
+        ),
       )
 
       const processService = yield* makeProcessService.pipe(

@@ -13,6 +13,7 @@ import * as HttpApiMiddleware from "effect/http-api/HttpApiMiddleware"
 import * as HttpApiTest from "effect/http-api/HttpApiTest"
 
 import {
+  countLayoutParts,
   createDocumentRenderRequest,
   Database,
   DatabaseFailure,
@@ -28,7 +29,7 @@ import {
 } from "../../../../framework/foundation/mod.ts"
 import {
   makePostgresDatabase,
-  pdfNativeRendererVersion,
+  typstRendererVersion,
   runMigrations,
   WebCryptoLive,
 } from "../../../../framework/platform/mod.ts"
@@ -127,6 +128,7 @@ import {
   ProcessJobNotRecoverable,
   ProcessService,
 } from "../../process/mod.ts"
+import { standardInvoiceForms } from "../../../../tests/support/standard-invoice-form.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 
@@ -291,10 +293,10 @@ it.effect.skipIf(databaseUrl === undefined)(
           templateVersion: 1,
           documentSchemaVersion: 1,
           rendererFamily: "native-transactional",
-          rendererVersion: pdfNativeRendererVersion,
+          rendererVersion: typstRendererVersion,
           assetVersions: [],
           capabilities: [],
-          astNodeCount: ast.nodes.length,
+          astNodeCount: countLayoutParts(ast.layout.document),
           pageCount: 1,
           assetBytes: 0,
           correlationId: "invoice-test",
@@ -1485,7 +1487,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               )
 
               const storedBilling = yield* makeInvoiceRenderEvaluationService.pipe(
-                Effect.provide(billingDependencies),
+                Effect.provide(Layer.merge(billingDependencies, standardInvoiceForms)),
               )
 
               const queue = yield* makeInvoiceRenderQueueEvaluationService.pipe(
@@ -1503,6 +1505,7 @@ it.effect.skipIf(databaseUrl === undefined)(
                   context: documentContextFromSnapshot(snapshot),
                   ast,
                   request,
+                  assets: [],
                 }),
               )
 
@@ -1514,6 +1517,7 @@ it.effect.skipIf(databaseUrl === undefined)(
                   context: documentContextFromSnapshot(snapshot),
                   ast,
                   request: { ...request, pageCount: 10_001 },
+                  assets: [],
                 }),
               )
 
@@ -1581,7 +1585,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               assert.strictEqual(rendered.status, "completed")
 
               const reopenedBilling = yield* makeInvoiceRenderEvaluationService.pipe(
-                Effect.provide(billingDependencies),
+                Effect.provide(Layer.merge(billingDependencies, standardInvoiceForms)),
               )
 
               const storedArtifact = yield* reopenedBilling.getArtifact({
@@ -1598,6 +1602,7 @@ it.effect.skipIf(databaseUrl === undefined)(
                 context: documentContextFromSnapshot(snapshot),
                 ast,
                 request,
+                assets: [],
               })
 
               assert.strictEqual(reproduced.metadata.renderFingerprint, request.renderFingerprint)
@@ -1759,7 +1764,11 @@ it.effect.skipIf(databaseUrl === undefined)(
 
                   const realBilling = yield* makeInvoiceRenderEvaluationService.pipe(
                     Effect.provide(
-                      Layer.mergeAll(realBase, Layer.succeed(PartyService, realParty)),
+                      Layer.mergeAll(
+                        standardInvoiceForms,
+                        realBase,
+                        Layer.succeed(PartyService, realParty),
+                      ),
                     ),
                   )
 

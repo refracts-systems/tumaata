@@ -1,9 +1,10 @@
 import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
 import * as Result from "effect/Result"
 
 import { startingForm } from "../../../../framework/foundation/document-template/mod.ts"
-import { uuidv7 } from "../../../../framework/foundation/mod.ts"
+import { documentContextFromSnapshot, uuidv7 } from "../../../../framework/foundation/mod.ts"
 import { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import { DocumentTemplateService } from "../../../../framework/modules/document-templates/mod.ts"
 import {
@@ -11,7 +12,11 @@ import {
   PrintLayoutRefused,
   PrintLayoutVersionConflict,
 } from "../../../../framework/modules/print-layouts/mod.ts"
-import { runMigrations } from "../../../../framework/platform/mod.ts"
+import {
+  makeTypstDocumentRenderer,
+  runMigrations,
+  typstRendererVersion,
+} from "../../../../framework/platform/mod.ts"
 import { AccountingCapabilities, GeneralLedgerService } from "../../accounting/mod.ts"
 import { InventoryCapabilities, StockKeepingService } from "../../inventory/mod.ts"
 import {
@@ -33,16 +38,28 @@ import {
   BillingCapabilities,
   BillingInvoiceLayout,
   BillingService,
+  InvoiceRenderEvaluationLive,
+  InvoiceRenderEvaluationService,
+  InvoiceRenderInputInvalid,
   PrintedDocument,
 } from "../mod.ts"
 import { addFixtureBillingAddress, seedErpFixture } from "../../../../tests/support/erp-fixture.ts"
 import { erpChainLayers } from "../../../../tests/support/erp-layers.ts"
+import { buildInvoiceRenderInput } from "../../../../tests/support/invoice-render-input.ts"
+import { pdfPages } from "../../../../tests/support/pdf-text.ts"
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
 import { postgresCode, postgresConstraint } from "../../../../tests/support/postgres-error.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 const admin = { userAccountId: "layout-admin", sessionId: "layout-admin-session" }
 const clerk = { userAccountId: "layout-clerk", sessionId: "layout-clerk-session" }
+
+const pixel = Uint8Array.from(
+  Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC",
+    "base64",
+  ),
+)
 
 type Form = (typeof PrintedDocument.Type)["form"]
 
@@ -58,7 +75,7 @@ const settings = {
   paperSize: "A4" as const,
 }
 
-// [BIL-PRINT-1]
+// [BIL-PRINT-1] [BIL-RENDER-2]
 it.effect.skipIf(databaseUrl === undefined)(
   "keeps the layout an invoice was issued with and refuses unreleased, stale, or unauthorized layouts",
   () =>
@@ -260,10 +277,13 @@ it.effect.skipIf(databaseUrl === undefined)(
           const document = { ...scope, documentType: "billing.customer_invoice" }
           const { contract, frame } = yield* templates.fields(document)
 
+          const logo = yield* templates.addImage({ ...document, label: "Logo", content: pixel })
+          const plain = startingForm(contract, frame)
+
           const template = yield* templates.create({
             ...document,
             name: "Faktur",
-            draft: startingForm(contract, frame),
+            draft: { ...plain, logo: { ...plain.logo, image: logo.name } },
           })
 
           const published = yield* templates.publish({
@@ -285,7 +305,12 @@ it.effect.skipIf(databaseUrl === undefined)(
           const designed = yield* invoiceAnOrder("2026-10-07")
           const { form } = yield* billing.getPrintedDocument({ ...scope, invoiceId: designed.id })
 
-          assert.deepStrictEqual(formFacts(form), [published.id, designed.id, ["sans"], []])
+          assert.deepStrictEqual(formFacts(form), [
+            published.id,
+            designed.id,
+            ["sans"],
+            [logo.name],
+          ])
           assert.include(printedWords(form), designed.number)
           assert.include(printedWords(form), "Dua puluh rupiah")
           assert.include(printedWords(form), "#1f5a4b")
@@ -296,6 +321,48 @@ it.effect.skipIf(databaseUrl === undefined)(
             (yield* billing.getPrintedDocument({ ...scope, invoiceId: designed.id })).form,
             form,
           )
+
+          // A stored PDF is drawn from that same form, and from no other (ADR-0287).
+          const rendering = yield* InvoiceRenderEvaluationService
+          const stored = { ...scope, invoiceId: designed.id }
+
+          const asked = {
+            ...stored,
+            rendererVersion: typstRendererVersion,
+            correlationId: "company-form",
+          }
+
+          const input = (yield* rendering.prepare(asked))!
+          assert.deepStrictEqual(input.ast.layout.document, form!.document)
+          assert.strictEqual(input.request.templateId, `form-${published.id}`)
+          const unformed = yield* buildInvoiceRenderInput(input.snapshot)
+
+          const refused = yield* Effect.flip(rendering.stage({ ...scope, input: unformed }))
+          assert.instanceOf(refused, InvoiceRenderInputInvalid)
+          assert.strictEqual(refused.reason, "ast")
+
+          yield* rendering.stage({ ...scope, input })
+          const assets = yield* rendering.getImages(stored)
+          assert.deepStrictEqual(
+            assets.map(({ assetId }) => assetId),
+            [logo.name],
+          )
+
+          const { bytes } = yield* makeTypstDocumentRenderer().render({
+            context: documentContextFromSnapshot(input.snapshot),
+            ast: input.ast,
+            request: input.request,
+            assets,
+          })
+
+          const [printed] = yield* Effect.promise(() => pdfPages(bytes))
+          assert.include(printed, designed.number)
+          assert.include(printed, "Dua puluh rupiah")
+
+          // Without a form of the company, the standard one, in the color of the company.
+          const ownStandard = yield* rendering.prepare({ ...asked, invoiceId: next.id })
+          assert.strictEqual(ownStandard?.request.templateId, "invoice-default")
+          assert.notInclude(JSON.stringify(ownStandard?.ast.layout), "#7a2e3d")
           yield* layouts.removeLayout({ ...scope, legalEntityId, layoutId: withForm.id })
 
           // A layout may name only what Billing released.
@@ -617,7 +684,11 @@ it.effect.skipIf(databaseUrl === undefined)(
             ),
             AuthorizationDenied,
           )
-        }).pipe(Effect.provide(erpChainLayers(client, grants)))
+        }).pipe(
+          Effect.provide(
+            InvoiceRenderEvaluationLive.pipe(Layer.provideMerge(erpChainLayers(client, grants))),
+          ),
+        )
 
         // A saved version never changes; a change is a new version.
         const failure = yield* Effect.tryPromise({

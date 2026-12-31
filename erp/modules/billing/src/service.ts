@@ -47,7 +47,7 @@ import {
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
 import { MessagingService } from "../../../../framework/modules/messaging/mod.ts"
 import { GeneralLedgerService, type LedgerLineInput } from "../../accounting/mod.ts"
-import { DocumentColorService, LegalEntityDayService, PartyService } from "../../party/mod.ts"
+import { LegalEntityDayService, PartyService } from "../../party/mod.ts"
 import { ProductService } from "../../product/mod.ts"
 import {
   OrderReceiptsReader,
@@ -144,9 +144,8 @@ import {
   SettlementExceedsOpenAmount,
 } from "./errors.ts"
 import { makeBillingDocumentLoader } from "./document-store.ts"
-import { DocumentTemplateService } from "../../../../framework/modules/document-templates/mod.ts"
 import { InvoiceDocumentPayload, InvoiceDocumentSnapshot } from "./document.ts"
-import { customerInvoiceData } from "./invoice-form.ts"
+import { makeInvoiceFormPrinter } from "./render-form.ts"
 import { BillingInvoiceLayout } from "./print-layout.ts"
 import {
   PrintLayoutNotFound,
@@ -328,7 +327,7 @@ export const makeBillingService = Effect.gen(function* () {
   const approvals = yield* ApprovalService
   const messaging = yield* MessagingService
   const invoiceLayout = yield* BillingInvoiceLayout
-  const templates = yield* DocumentTemplateService
+  const forms = yield* makeInvoiceFormPrinter
   const loadDocument = yield* makeBillingDocumentLoader
 
   const existing = (tenantId: string, invoiceId: string) =>
@@ -411,7 +410,6 @@ export const makeBillingService = Effect.gen(function* () {
   const billedMatchedValues = (tenantId: string, kind: InvoiceKind, sourceLineIds: string[]) =>
     billedSums(tenantId, kind, sourceLineIds, invoiceLines.matchedValue, minor)
 
-  const colors = yield* DocumentColorService
   const exceptions = makeBillExceptions(database, yield* LegalEntityDayService)
   const references = makeSupplierReferences(database, exceptions.current)
   const receipts = yield* OrderReceiptsReader
@@ -1683,21 +1681,7 @@ export const makeBillingService = Effect.gen(function* () {
 
     if (versionId == null || snapshot === null || issuedAt === undefined) return null
 
-    const accent = yield* colors.printedWith({
-      tenantId: snapshot.tenantId,
-      legalEntityId: snapshot.payload.legalEntityId,
-      issuedAt: issuedAt.toISOString(),
-    })
-
-    return yield* templates.print({
-      tenantId: snapshot.tenantId,
-      documentType: "billing.customer_invoice",
-      versionId,
-      data: customerInvoiceData(snapshot.payload),
-      identity: snapshot.source.id,
-      issuedAt: snapshot.capturedAt,
-      accent,
-    })
+    return yield* forms.printedWith(versionId, snapshot, issuedAt)
   })
 
   const getPrintedDocument = Effect.fn("BillingService.getPrintedDocument")(function* (

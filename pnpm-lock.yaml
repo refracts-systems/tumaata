@@ -189,9 +189,21 @@ importers:
       '@expo-google-fonts/noto-sans':
         specifier: 0.4.2
         version: 0.4.2
+      '@expo-google-fonts/noto-sans-arabic':
+        specifier: 0.4.3
+        version: 0.4.3
+      '@expo-google-fonts/noto-sans-jp':
+        specifier: 0.4.4
+        version: 0.4.4
+      '@expo-google-fonts/noto-sans-kr':
+        specifier: 0.4.4
+        version: 0.4.4
       '@expo-google-fonts/noto-sans-mono':
         specifier: 0.4.2
         version: 0.4.2
+      '@expo-google-fonts/noto-sans-sc':
+        specifier: 0.4.4
+        version: 0.4.4
       '@expo-google-fonts/noto-serif':
         specifier: 0.4.2
         version: 0.4.2
@@ -213,15 +225,9 @@ importers:
       nodemailer:
         specifier: 10.6.2
         version: 10.6.2
-      pdfnative:
-        specifier: 1.7.0
-        version: 1.7.0
       postgres:
         specifier: 3.4.7
         version: 3.4.7
-      qr:
-        specifier: 0.7.2
-        version: 0.7.2
       read-excel-file:
         specifier: 9.3.32
         version: 9.3.32
@@ -289,6 +295,9 @@ importers:
       typescript:
         specifier: 6.0.3
         version: 6.0.3
+      unpdf:
+        specifier: 3.1.0
+        version: 3.1.0
       vite:
         specifier: 8.2.2
         version: 8.2.2(@types/node@24.19.2)(esbuild@0.28.0)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
@@ -1178,8 +1187,20 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@expo-google-fonts/noto-sans-arabic@0.4.3':
+    resolution: {integrity: sha512-YvtxyuegxPegu2g5urXJ+gQxRp8i798nQswTmEjwXOWR/fqy0Gvey6h5IoNRBrc43SxRxPezqCiR9ivpfPAXSg==}
+
+  '@expo-google-fonts/noto-sans-jp@0.4.4':
+    resolution: {integrity: sha512-1vl2U7uYG5JAXGERZaLMXtfOSgyOU4Qhq30OOPrbAHjOu8AW9Pral/qN9Anta9fjd6eVRTijiNqcgy2TowzrDA==}
+
+  '@expo-google-fonts/noto-sans-kr@0.4.4':
+    resolution: {integrity: sha512-zePBzeh74ja/0Jiw3T/9+V6Ie3+eONlIl5o1dQQYsOCmfXjJttMz0rGv1oB2AWlzX/TPiL7J3IP3M9Ga7CBvWA==}
+
   '@expo-google-fonts/noto-sans-mono@0.4.2':
     resolution: {integrity: sha512-Am5TeZeLlqPiDbWH71OprS/LZTuWwvpZ0cEObA9I3/FO2uhZEHgbp+fm/3aDPbEiMNr7xN8YpUAnuyBGuEeHoQ==}
+
+  '@expo-google-fonts/noto-sans-sc@0.4.4':
+    resolution: {integrity: sha512-LF4+p6xdtgUArufW0K+l9/FeDiXrW8FcEkEbOPIUC5ZnPupeFVA6yY9qCZ0sBrdAeLdlusDhv0R7q2x3onXo3w==}
 
   '@expo-google-fonts/noto-sans@0.4.2':
     resolution: {integrity: sha512-zYD8G2ijWLxqmquoQgghNh/x9p0yxWwArD0oxO1oXY1qx5vOd4t0Kbhnu/Cx8RTy08OgA8RtxuULZFaXwVPnPw==}
@@ -3387,11 +3408,6 @@ packages:
     resolution: {integrity: sha512-//nshmD55c46FuFw26xV/xFAaB5HF9Xdap7HJBBnrKdAd6/GxDBaNA1870O79+9ueg61cZLSVc+OaFlfmObYVQ==}
     engines: {node: '>= 14.16'}
 
-  pdfnative@1.7.0:
-    resolution: {integrity: sha512-GTU2XFmhhbJrbX67ctYU5ctleBdUx9ClbEMKnB4QJSgB2VN5Xylylxm+Tj39BfFnNt/yGldzJLhSwhC1WNnJgg==}
-    engines: {node: '>=22'}
-    hasBin: true
-
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
 
@@ -3433,10 +3449,6 @@ packages:
   pretty-format@29.7.0:
     resolution: {integrity: sha512-Pdlw/oPxN+aXdmM9R00JVC9WVFoCLTKJvDVLgmJ+qAffBMxsV85l/Lu7sNx4zSzPyoL2euImuEwHhOXdEgNFZQ==}
     engines: {node: ^14.15.0 || ^16.10.0 || >=18.0.0}
-
-  qr@0.7.2:
-    resolution: {integrity: sha512-yovYRuacJBJkG9fWSwcB2bKZhr58c04DpOXguDU+rAAoJZdi6/J3DtlomkKqdd1MutIptIK+kigWmT7LKz8y7A==}
-    engines: {node: '>= 20.19.0'}
 
   react-is@17.0.2:
     resolution: {integrity: sha512-w2GsyukL62IJnlaff/nRegPQR94C/XXamvMWmSHRJ4y7Ts/4ocGRmTHvOs8PSE6pB3dWOrD/nueuU5sduBsQ4w==}
@@ -3653,6 +3665,17 @@ packages:
   undici@8.12.4:
     resolution: {integrity: sha512-8Mx+uNKKER2bA4AdtedkqRbwUCIJFr2nJckXRe5yrDqzePqwLP7VNcctN8/XdmDSbF7mS+jJKIszlL+vbam1VA==}
     engines: {node: '>=22.19.0'}
+
+  unpdf@3.1.0:
+    resolution: {integrity: sha512-QR8UEfSvfKoj6dJ94p9Ao91ozcyGQlUHwYs3/ev0fYXW++WMBo7KFQYQ9VAvnDzbx+WHeaf/ZsacUaUqnWfhYg==}
+    peerDependencies:
+      '@napi-rs/canvas': ^0.1.69 || ^1.0.0
+      pdfjs-dist: '*'
+    peerDependenciesMeta:
+      '@napi-rs/canvas':
+        optional: true
+      pdfjs-dist:
+        optional: true
 
   unzipper-esm@0.13.3:
     resolution: {integrity: sha512-LUO6VZ6fCzkDbdMev0/fOhoIeVGKaOkTIOoYxVLE0SQjfvmAHK+oywl7lfhloSZIsdGJ25mJ18Mtd9CyTASjrA==}
@@ -4352,7 +4375,15 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
+  '@expo-google-fonts/noto-sans-arabic@0.4.3': {}
+
+  '@expo-google-fonts/noto-sans-jp@0.4.4': {}
+
+  '@expo-google-fonts/noto-sans-kr@0.4.4': {}
+
   '@expo-google-fonts/noto-sans-mono@0.4.2': {}
+
+  '@expo-google-fonts/noto-sans-sc@0.4.4': {}
 
   '@expo-google-fonts/noto-sans@0.4.2': {}
 
@@ -6013,8 +6044,6 @@ snapshots:
 
   pathval@2.0.1: {}
 
-  pdfnative@1.7.0: {}
-
   picocolors@1.1.1: {}
 
   picomatch@4.0.7: {}
@@ -6049,8 +6078,6 @@ snapshots:
       '@jest/schemas': 29.6.3
       ansi-styles: 5.2.0
       react-is: 18.3.1
-
-  qr@0.7.2: {}
 
   react-is@17.0.2: {}
 
@@ -6301,6 +6328,8 @@ snapshots:
   undici-types@7.24.6: {}
 
   undici@8.12.4: {}
+
+  unpdf@3.1.0: {}
 
   unzipper-esm@0.13.3:
     dependencies:

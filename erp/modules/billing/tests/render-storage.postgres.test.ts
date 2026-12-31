@@ -5,6 +5,7 @@ import * as Schema from "effect/Schema"
 import * as TestClock from "effect/testing/TestClock"
 
 import {
+  countLayoutParts,
   createDocumentRenderRequest,
   Database,
   DatabaseFailure,
@@ -15,7 +16,7 @@ import {
 } from "../../../../framework/foundation/mod.ts"
 import {
   makePostgresDatabase,
-  pdfNativeRendererVersion,
+  typstRendererVersion,
   runMigrations,
 } from "../../../../framework/platform/mod.ts"
 import {
@@ -54,6 +55,7 @@ import {
   makeInvoiceRenderCompletionService,
   makeInvoiceRenderQueueEvaluationService,
 } from "../mod.ts"
+import { standardInvoiceForms } from "../../../../tests/support/standard-invoice-form.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 const databaseError = Schema.Struct({ code: Schema.String })
@@ -156,10 +158,10 @@ it.effect.skipIf(databaseUrl === undefined)(
           templateVersion: 1,
           documentSchemaVersion: 1,
           rendererFamily: "native-transactional",
-          rendererVersion: pdfNativeRendererVersion,
+          rendererVersion: typstRendererVersion,
           assetVersions: [],
           capabilities: [],
-          astNodeCount: ast.nodes.length,
+          astNodeCount: countLayoutParts(ast.layout.document),
           pageCount: 1,
           assetBytes: 0,
           correlationId: "invoice-storage-test",
@@ -234,6 +236,7 @@ it.effect.skipIf(databaseUrl === undefined)(
         const allowed = yield* makeInvoiceRenderEvaluationService.pipe(
           Effect.provide(
             Layer.mergeAll(
+              standardInvoiceForms,
               Layer.succeed(Database, database),
               Layer.succeed(PartyService, partyService),
               allowedAuth,
@@ -244,6 +247,7 @@ it.effect.skipIf(databaseUrl === undefined)(
         const denied = yield* makeInvoiceRenderEvaluationService.pipe(
           Effect.provide(
             Layer.mergeAll(
+              standardInvoiceForms,
               Layer.succeed(Database, database),
               Layer.succeed(PartyService, partyService),
               makeAuthorizationTestLayer([]),
@@ -279,6 +283,7 @@ it.effect.skipIf(databaseUrl === undefined)(
         const noPartyRead = yield* makeInvoiceRenderEvaluationService.pipe(
           Effect.provide(
             Layer.mergeAll(
+              standardInvoiceForms,
               Layer.succeed(Database, database),
               Layer.succeed(PartyService, noPartyReadParty),
               noPartyReadLayer,
@@ -772,6 +777,7 @@ it.effect.skipIf(databaseUrl === undefined)(
         const otherReader = yield* makeInvoiceRenderEvaluationService.pipe(
           Effect.provide(
             Layer.mergeAll(
+              standardInvoiceForms,
               Layer.succeed(Database, database),
               Layer.succeed(PartyService, partyService),
               makeAuthorizationTestLayer([

@@ -10,7 +10,8 @@ or in its title; `tests/architecture/modules.test.ts` fails when a rule has no s
 names an unknown rule. A rule no test enforces says `unenforced`.
 
 Why: [ADR-0110](../../../docs/decisions/0110-issue-invoices-as-immutable-numbered-artifacts-and-send-by-communication.md),
-[ADR-0122](../../../docs/decisions/0122-stage-invoice-rendering-before-activation.md).
+[ADR-0122](../../../docs/decisions/0122-stage-invoice-rendering-before-activation.md),
+[ADR-0287](../../../docs/decisions/0287-render-stored-pdfs-with-the-same-engine.md).
 
 ### `BIL-RENDER-1` Invoice rendering is staged, not active
 
@@ -21,7 +22,8 @@ This is unenforced by a test; review of runtime composition is the check.
 
 ### `BIL-RENDER-2` One immutable, tenant-scoped artifact per issued invoice
 
-PostgreSQL enforces the render input and artifact integrity: the artifact binds the invoice, snapshot
+A stored invoice has the form it prints in: the one its layout names, or the standard one. Staging refuses
+any other (ADR-0287). PostgreSQL enforces the render input and artifact integrity: the artifact binds the invoice, snapshot
 checksum, render fingerprint, versioned assets, renderer version, and output checksum, and staging
 needs its capability.
 

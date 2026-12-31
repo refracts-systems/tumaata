@@ -42,6 +42,7 @@ import { StockKeepingLive } from "../../erp/modules/inventory/mod.ts"
 import {
   BillingCreditExposureLive,
   BillingInvoiceLayoutLive,
+  InvoiceRenderFormsLive,
   BillingLive,
   BillingFollowsReceiptsLive,
   BillingModule,
@@ -538,8 +539,13 @@ export const erpChainLayers = (
     Layer.provide(Layer.mergeAll(platform, sales, purchasing, settlement)),
   )
 
+  const invoiceRenderForms = InvoiceRenderFormsLive.pipe(
+    Layer.provide(Layer.mergeAll(platform, invoiceLayout, documentTemplates, documentColors)),
+  )
+
   return Layer.mergeAll(
     memberWork,
+    invoiceRenderForms,
     advances,
     platform,
     numbering,

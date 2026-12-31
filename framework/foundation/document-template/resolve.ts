@@ -339,7 +339,7 @@ type LeafResolvers = {
   ) => object
 }
 
-/** What each kind adds to the parts every node has. */
+/** What each kind adds to the parts every node has, such as its `width` in a row; no name is used twice. */
 const leaves: LeafResolvers = {
   text: (node, { place, context }) => ({ runs: resolveRuns(node.runs, place, context) }),
   field: (node, { place, context, style }) => ({
@@ -351,8 +351,8 @@ const leaves: LeafResolvers = {
   }),
   image: (node, { context }) => ({
     image: node.image ?? null,
-    width: node.wide,
-    height: node.high,
+    wide: node.wide,
+    high: node.high,
     fit: node.fit,
     align: node.align ?? "start",
     alt: localized(node.alt, context),
@@ -363,8 +363,8 @@ const leaves: LeafResolvers = {
     return {
       symbology: node.symbology,
       value,
-      width: node.wide,
-      height: node.high,
+      wide: node.wide,
+      high: node.high,
       align: node.align ?? "start",
       ...(node.caption === true ? { caption: value } : undefined),
     }

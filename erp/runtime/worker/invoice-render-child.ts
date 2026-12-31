@@ -5,12 +5,12 @@ import * as Schema from "effect/Schema"
 import { DocumentRendererFailure } from "../../../framework/foundation/mod.ts"
 // This is the isolated process composition root for the concrete renderer.
 // eslint-disable-next-line anti-slop-effect/no-service-constructor-imports
-import { makePdfNativeDocumentRenderer } from "../../../framework/platform/mod.ts"
+import { makeTypstDocumentRenderer } from "../../../framework/platform/mod.ts"
 import { IsolatedInvoiceRenderInput } from "./invoice-render-child-protocol.ts"
 
 process.once("message", (input: Schema.Codec.Encoded<typeof IsolatedInvoiceRenderInput>) => {
   const render = Schema.decodeUnknownEffect(IsolatedInvoiceRenderInput)(input).pipe(
-    Effect.flatMap((decoded) => makePdfNativeDocumentRenderer().render(decoded)),
+    Effect.flatMap((decoded) => makeTypstDocumentRenderer().render(decoded)),
     Effect.result,
   )
 

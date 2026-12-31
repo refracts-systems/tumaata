@@ -100,7 +100,7 @@ export const makeInvoiceBubblewrapEvaluationRenderer = (
         "--chdir",
         root,
         "/runtime/node",
-        "--max-old-space-size=256",
+        "--max-old-space-size=384",
         "--import",
         "tsx",
       ],

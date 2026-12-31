@@ -3,9 +3,8 @@ import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
 import {
+  countLayoutParts,
   DocumentAst,
-  DocumentTableNode,
-  DocumentTextNode,
   createDocumentAst,
   createDocumentRenderRequest,
 } from "../../../../framework/foundation/mod.ts"
@@ -80,7 +79,7 @@ const renderInput = () =>
       rendererVersion: "evaluation@1",
       assetVersions: [],
       capabilities: [],
-      astNodeCount: ast.nodes.length,
+      astNodeCount: countLayoutParts(ast.layout.document),
       pageCount: 1,
       assetBytes: 0,
       correlationId: "invoice-test",
@@ -108,15 +107,18 @@ describe("invoice document evaluation", () => {
       assert.strictEqual(ast.snapshotId, snapshot.snapshotId)
       assert.strictEqual(ast.astId, astInput.astId)
       assert.deepStrictEqual(replay, ast)
-      assert.deepStrictEqual(ast.nodes[0], DocumentTextNode.make({ value: "INVOICE INV-001" }))
-      assert.deepStrictEqual(
-        ast.nodes[4],
-        DocumentTableNode.make({
-          headers: ["Description", "Quantity", "Unit price", "Net", "Tax"],
-          rows: [["Item", "2", "12.50", "25.00", "2.50"]],
-        }),
-      )
-      assert.deepStrictEqual(ast.nodes.at(-1), DocumentTextNode.make({ value: "Total: 27.50" }))
+      const words = JSON.stringify(ast.layout.document)
+
+      for (const shown of [
+        "FAKTUR",
+        "INV-001",
+        snapshotInput.customerName,
+        "Item",
+        "12,50",
+        "27,50",
+      ]) {
+        assert.include(words, shown)
+      }
     }),
   )
 
@@ -181,7 +183,7 @@ describe("invoice document evaluation", () => {
 
       const changedAst = yield* createDocumentAst({
         ...input.ast,
-        nodes: [DocumentTextNode.make({ value: "INVOICE OTHER" }), ...input.ast.nodes.slice(1)],
+        snapshotId: input.ast.astId,
       })
 
       const matchingRequest = yield* createDocumentRenderRequest({

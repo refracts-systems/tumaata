@@ -131,15 +131,21 @@ export {
   InvoiceRenderInput,
   InvoiceRenderInputInvalid,
   validateInvoiceRenderInput,
+  makeInvoiceRenderInput,
 } from "./src/render-input.ts"
+
+export { type InvoiceForm, standardInvoiceForm } from "./src/invoice-form.ts"
 
 export {
   GetInvoiceRenderInput,
   InvoiceRenderEvaluationService,
   InvoiceRenderArtifact,
   InvoiceRenderInputConflict,
+  PrepareInvoiceRenderInput,
   StageInvoiceRenderInput,
 } from "./src/render-contract.ts"
+
+export { InvoiceRenderForms, InvoiceRenderFormsLive } from "./src/render-form.ts"
 
 export {
   InvoiceRenderEvaluationLive,
