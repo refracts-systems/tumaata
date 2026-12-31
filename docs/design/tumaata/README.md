@@ -22,6 +22,8 @@ The primary visual reference for the web application
   and the forms of status, SLA, and progress ([ADR-0269](../../decisions/0269-read-status-from-form-and-word.md)).
 - `mockups/PR-7-akun-dan-tampilan`: the six-digit code, a new password, cropping a photo, the print color, preferences, the
   customer's logo, and signing in again ([ADR-0270](../../decisions/0270-show-an-account-setting-at-its-real-size.md)).
+- `mockups/PR-8-ikon`: a proposal, not yet accepted: when a menu has icons, one icon for each meaning, all from Phosphor
+  (ADR-0077), and a language shown by its code and never by a flag.
 - Every mockup file starts with its code, and its board title on the canvas reads "code · name"
   (`A3-grup.dc.html.txt` is "A3 · Grup multi-entitas"). A code is stable: documents cite it, and a
   board keeps it when it moves between pages.
