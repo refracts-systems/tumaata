@@ -1278,7 +1278,9 @@ Version 1 simulation focuses on:
 - timeout and compensation-path inspection;
 - expected human-task and event-wait points;
 - a replay of earlier documents through the draft and the version in force, and the checks before publishing
-  ([ADR-0296](../decisions/0296-check-and-replay-a-flow-before-it-is-published.md)).
+  ([ADR-0296](../decisions/0296-check-and-replay-a-flow-before-it-is-published.md));
+- a search for documents that escape the rules of the flow, and pinned examples
+  ([ADR-0297](../decisions/0297-search-a-flow-for-documents-that-escape-its-rules.md)).
 
 Basic version 1 analysis may report:
 

@@ -473,7 +473,10 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 .ujt{margin-top:12px;font-size:15px;line-height:1.4;border-top:1px solid #E4E4E8}.ujt>div,.ujt sc-for>div{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) 110px 80px 80px;gap:2px 16px;padding:10px 12px;border-bottom:1px solid #E4E4E8}.ujt.satu>div,.ujt.satu sc-for>div{grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) 80px}.ujt .h{font:600 13px 'Rubik',Arial,sans-serif;color:#4A4A52}.ujt [role=rowheader],.ujt .d{font-weight:600}.ujt .n{text-align:right;font-variant-numeric:tabular-nums}
 .ujc{list-style:none;margin:0;padding:0;border-top:1px solid #E4E4E8}.ujc li{display:grid;grid-template-columns:260px minmax(0,1fr) minmax(0,1fr);gap:4px 20px;padding:10px 12px;border-bottom:1px solid #E4E4E8}.ujc b{font:600 15px 'Rubik',Arial,sans-serif;font-variant-numeric:tabular-nums}.ujc small{display:block;font-size:14px;line-height:1.4;color:#4A4A52}.ujc p{margin:0;font-size:15px;line-height:1.4}.ujc .ujv{display:block;font:600 13px 'Rubik',Arial,sans-serif;color:#4A4A52}
 .tps .b.b.b.b.b:disabled:hover{background:#F0F0F3!important}
-@media (max-width:820px){.ujc li{grid-template-columns:minmax(0,1fr);padding-inline:0}.ujt>div,.ujt sc-for>div,.ujt.satu>div,.ujt.satu sc-for>div{grid-template-columns:repeat(3,minmax(0,1fr));padding-inline:0}.ujt [role=rowheader],.ujt [role=rowheader]+span{grid-column:1/-1}.ujt .h .q{position:absolute;clip-path:inset(50%)}.ujt .n{text-align:left}.ikg{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}}
+.jg .prh+.ps{margin:0 0 10px;max-width:820px}.jg h3{margin:16px 0 6px;font:600 15px 'Rubik',Arial,sans-serif}.jg li>div{scroll-margin:120px}.jg .jgt{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.jgl.jgl{list-style:none;margin:8px 0 0;padding:0 0 0 14px;border:0;border-left:2px solid #C9C9CF}.jgl.jgl li{display:block;padding:3px 0;border:0;font-size:15px;line-height:1.45}.jgl b{font-variant-numeric:tabular-nums}
+.jgf{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:12px;font-size:15px}.jgf select,.jgf input,.jg li select{min-height:44px;max-width:100%;box-sizing:border-box;border:1px solid #8A8C95;border-radius:10px;background:#fff;color:#1C1C1E;padding:0 12px;font:500 15px 'Rubik',Arial,sans-serif}@media (max-width:820px){.jgf .jgp select{width:100%}}.jgf input{width:96px;text-align:right}.jgf :is(select,input):focus-visible,.jg li select:focus-visible{outline:3px solid #3E574F;outline-offset:2px}.jgp{max-width:100%;display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px}.jgm{flex-basis:100%;margin:0;color:var(--m-gagal,#BA1A2B)}
+.ujc.smt li{grid-template-columns:260px minmax(0,1fr) minmax(0,1fr) auto}
+@media (max-width:820px){.ujc li,.ujc.smt li{grid-template-columns:minmax(0,1fr);justify-items:start;padding-inline:0}.jg .jgt{justify-content:flex-start}.ujt>div,.ujt sc-for>div,.ujt.satu>div,.ujt.satu sc-for>div{grid-template-columns:repeat(3,minmax(0,1fr));padding-inline:0}.ujt [role=rowheader],.ujt [role=rowheader]+span{grid-column:1/-1}.ujt .h .q{position:absolute;clip-path:inset(50%)}.ujt .n{text-align:left}.ikg{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}}
 </style>
 <style>/* Bagian bawah spine selalu terlihat, alurnya yang bergulir (ADR-0284) */
 @media (min-height:600px) and (min-width:721px){.nv3 .low{position:sticky;bottom:49px;padding-bottom:4px;z-index:1;background:#E9E9EC}.dk .nv3 .low{background:#111614}.nv3 .low::before{content:"";position:absolute;inset:-14px 0 auto;height:14px;background:linear-gradient(to top,#E9E9EC,rgba(233,233,236,0));pointer-events:none}.dk .nv3 .low::before{background:linear-gradient(to top,#111614,rgba(17,22,20,0))}.nv3 .low:has(details:is(:hover,:focus-within)){z-index:31}}@media (min-height:600px) and (max-height:800px) and (min-width:721px){.nv3 .low{padding-top:8px;box-shadow:0 -1px 0 #D5D6DB}.dk .nv3 .low{box-shadow:0 -1px 0 #2C3431}}
@@ -566,6 +569,11 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 <section class="prk" data-sb="2" data-sk="adj" aria-labelledby="prk-h"><div class="prh"><h2 id="prk-h">{{prk.j}}</h2><span class="prr {{prk.cls}}" role="status">{{prk.r}}</span><sc-if value="{{ prk.ada }}" hint-placeholder-val="{{ true }}"><button type="button" class="prb" aria-expanded="{{ prk.buka }}" onClick="{{ prk.k }}">{{prk.tb}}</button></sc-if></div>
 <ul><sc-for list="{{prk.soal}}" as="h" hint-placeholder-count="1"><li><span class="prr {{h.cls}}">{{h.w}}</span><div><b>{{h.t}}</b><p>{{h.k}}</p></div><button type="button" class="b g" onClick="{{ h.go }}">{{h.a}}</button></li></sc-for><sc-for list="{{prk.lolos}}" as="h" hint-placeholder-count="0"><li><span class="prr lolos">Lolos</span><div><b>{{h.t}}</b><p>{{h.k}}</p></div></li></sc-for></ul></section>
 
+<sc-if value="{{ jg.ada }}" hint-placeholder-val="{{ false }}"><section class="prk jg" data-sb="10" data-sk="new" aria-labelledby="jg-h"><div class="prh"><h2 id="jg-h">Aturan yang harus selalu berlaku</h2><span class="prr {{jg.cls}}" role="status">{{jg.r}}</span></div><p class="ps">{{jg.ket}}</p>
+<sc-if value="{{ jg.adaAturan }}" hint-placeholder-val="{{ true }}"><ul><sc-for list="{{jg.aturan}}" as="h" hint-placeholder-count="2"><li><span class="prr {{h.cls}}">{{h.w}}</span><div id="{{h.id}}" tabindex="-1"><b>{{h.t}}</b><p>{{h.k}}</p><sc-if value="{{ h.adaL }}" hint-placeholder-val="{{ false }}"><ol class="jgl"><sc-for list="{{h.langkah}}" as="l" hint-placeholder-count="2"><li><b>{{l.a}}</b> {{l.b}}</li></sc-for></ol></sc-if></div><span class="jgt"><sc-if value="{{ h.adaBaik }}" hint-placeholder-val="{{ false }}"><button type="button" class="b g" onClick="{{ h.baiki }}">{{h.tb}}</button></sc-if><sc-if value="{{ h.ubah }}" hint-placeholder-val="{{ false }}"><button type="button" class="b g" aria-label="{{h.al}}" onClick="{{ h.lepas }}">Lepas</button></sc-if></span></li></sc-for></ul></sc-if>
+<sc-if value="{{ jg.bisaTambah }}" hint-placeholder-val="{{ false }}"><form class="jgf" novalidate onSubmit="{{ jg.kirim }}"><span class="jgp"><label for="jg-j">Kalau</label><select id="jg-j" onChange="{{ jg.isiJ }}"><sc-for list="{{jg.jenis}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}" selected="{{ o.on }}">{{o.t}}</option></sc-for></select></span><sc-if value="{{ jg.pakaiB }}" hint-placeholder-val="{{ true }}"><span class="jgp"><label for="jg-b">di atas Rp</label><input id="jg-b" inputmode="numeric" value="{{jg.b}}" aria-invalid="{{jg.bad}}" aria-describedby="jg-m" onInput="{{ jg.isiB }}"><span>jt</span></span></sc-if><span class="jgp"><label for="jg-k">harus lewat</label><select id="jg-k" onChange="{{ jg.isiK }}"><sc-for list="{{jg.tujuan}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}" selected="{{ o.on }}">{{o.t}}</option></sc-for></select></span><button type="submit" class="b g">Tambah aturan</button><p class="jgm" id="jg-m" role="status">{{jg.msg}}</p></form></sc-if>
+<sc-if value="{{ jg.adaContoh }}" hint-placeholder-val="{{ false }}"><h3>{{jg.jc}}</h3><ul><sc-for list="{{jg.contoh}}" as="h" hint-placeholder-count="1"><li><span class="prr {{h.cls}}">{{h.w}}</span><div id="{{h.id}}" tabindex="-1"><b>{{h.t}}</b><p>{{h.k}}</p></div><span class="jgt"><sc-if value="{{ h.ubah }}" hint-placeholder-val="{{ false }}"><select aria-label="{{h.sl}}" onChange="{{ h.pilih }}"><sc-for list="{{h.opsi}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}" selected="{{ o.on }}">{{o.t}}</option></sc-for></select><button type="button" class="b g" aria-label="{{h.al}}" onClick="{{ h.lepas }}">Lepas</button></sc-if></span></li></sc-for></ul></sc-if></section></sc-if>
+
 <sc-if value="{{ uji.ada }}" hint-placeholder-val="{{ false }}"><section class="uji" data-sb="9" data-sk="new" aria-labelledby="uji-h"><h2 id="uji-h">Uji dengan dokumen lama</h2>
 <div class="ujb"><label for="uji-m">Dokumen dari</label><select id="uji-m" onChange="{{ uji.pilih }}"><sc-for list="{{uji.masa}}" as="o" hint-placeholder-count="2"><option value="{{o.v}}" selected="{{ o.on }}">{{o.t}}</option></sc-for></select><button type="button" class="b g" disabled="{{ uji.off }}" onClick="{{ uji.k }}">{{uji.t}}</button><span class="ps">{{uji.ket}}</span></div>
 <div role="status"><sc-if value="{{ uji.basi }}" hint-placeholder-val="{{ false }}"><p class="prr lihat ujw">Draf berubah setelah uji ini. Uji ulang untuk hasil yang benar.</p></sc-if>
@@ -573,7 +581,7 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 <sc-for list="{{uji.masalah}}" as="m" hint-placeholder-count="0"><p class="prr {{m.cls}} ujw">{{m.t}}</p></sc-for>
 <sc-if value="{{ uji.adaTabel }}" hint-placeholder-val="{{ false }}"><div role="table" class="ujt {{uji.kol}}" aria-label="Jumlah dokumen di tiap langkah"><div role="row" class="h"><span role="columnheader" class="q">Langkah</span><span role="columnheader" class="q">Dikerjakan oleh</span><sc-if value="{{ uji.banding }}" hint-placeholder-val="{{ true }}"><span role="columnheader" class="n">{{uji.hl}}</span></sc-if><span role="columnheader" class="n">{{uji.hb}}</span><sc-if value="{{ uji.banding }}" hint-placeholder-val="{{ true }}"><span role="columnheader" class="n">Beda</span></sc-if></div><sc-for list="{{uji.tabel}}" as="b" hint-placeholder-count="4"><div role="row"><span role="rowheader">{{b.t}}</span><span role="cell">{{b.p}}</span><sc-if value="{{ uji.banding }}" hint-placeholder-val="{{ true }}"><span role="cell" class="n">{{b.l}}</span></sc-if><span role="cell" class="n">{{b.b}}</span><sc-if value="{{ uji.banding }}" hint-placeholder-val="{{ true }}"><span role="cell" class="n d">{{b.d}}</span></sc-if></div></sc-for></div></sc-if>
 <sc-if value="{{ uji.adaSama }}" hint-placeholder-val="{{ false }}"><button type="button" class="prb" aria-expanded="{{ uji.bSama }}" onClick="{{ uji.kSama }}">{{uji.tSama}}</button></sc-if>
-<sc-if value="{{ uji.adaContoh }}" hint-placeholder-val="{{ false }}"><h3>Yang berjalan lain</h3><ul class="ujc"><sc-for list="{{uji.contoh}}" as="c" hint-placeholder-count="3"><li><div><b>{{c.no}}</b><small>{{c.s}}</small></div><p><span class="ujv">{{uji.hl}}</span>{{c.l}}</p><p><span class="ujv">{{uji.hb}}</span>{{c.b}}</p></li></sc-for></ul>
+<sc-if value="{{ uji.adaContoh }}" hint-placeholder-val="{{ false }}"><h3>Yang berjalan lain</h3><ul class="ujc {{uji.smt}}"><sc-for list="{{uji.contoh}}" as="c" hint-placeholder-count="3"><li><div><b>{{c.no}}</b><small>{{c.s}}</small></div><p><span class="ujv">{{uji.hl}}</span>{{c.l}}</p><p><span class="ujv">{{uji.hb}}</span>{{c.b}}</p><sc-if value="{{ c.bisa }}" hint-placeholder-val="{{ false }}"><button type="button" class="b g" aria-label="{{c.al}}" disabled="{{ c.off }}" onClick="{{ c.k }}">{{c.tk}}</button></sc-if></li></sc-for></ul>
 <sc-if value="{{ uji.lebih }}" hint-placeholder-val="{{ false }}"><button type="button" class="prb" aria-expanded="{{ uji.bSemua }}" onClick="{{ uji.kSemua }}">{{uji.tSemua}}</button></sc-if></sc-if></section></sc-if>
 
 <section class="vsn" data-sb="7" data-sk="adj" aria-labelledby="vsn-h"><h2 id="vsn-h">Versi</h2>
@@ -784,12 +792,12 @@ const KAT = {
   tahan: ['Perintah', 'cmd', 'Tahan Order', 'Order ditahan sampai pelanggan membayar piutangnya.', 'SalesOrder.hold', 1],
   review: ['Tugas manusia', 'human', 'Tinjauan manual', 'Analis kredit meninjau dalam satu hari kerja, lalu alur kembali ke persetujuan.', 'Task.review'],
   appr: ['Persetujuan', 'appr', 'Persetujuan Manajer', 'Manajer menyetujui nilai dan diskon order.', 'SalesOrder.approve'],
-  direksi: ['Persetujuan', 'appr', 'Persetujuan Direksi', 'Hanya untuk order di atas Rp500 jt, sebelum stok dicadangkan.', 'SalesOrder.approveBoard'],
+  direksi: ['Persetujuan', 'appr', 'Persetujuan Direksi', 'Direksi menyetujui sebelum stok dicadangkan. Syaratnya tertulis di garis menuju langkah ini.', 'SalesOrder.approveBoard'],
   stok: ['Perintah', 'cmd', 'Cadangkan Stok', 'Cadangkan stok untuk baris yang tersedia di gudang asal.', 'Stock.reserve'],
   faktur: ['Perintah', 'cmd', 'Terbitkan Faktur', 'Terbitkan faktur dari barang yang sudah dikirim, dengan harga dan pajak dari order.', 'Invoice.issue', 1],
   po: ['Perintah', 'cmd', 'Pesanan Pembelian', 'Pesanan dibuat dari permintaan barang yang sudah disetujui.', 'PurchaseOrder.create'],
   pappr: ['Persetujuan', 'appr', 'Persetujuan Pembelian', 'Kepala pembelian menyetujui pemasok, harga, dan jumlah.', 'PurchaseOrder.approve'],
-  dirkeu: ['Persetujuan', 'appr', 'Persetujuan Direktur', 'Hanya untuk pesanan di atas Rp100 jt.', 'PurchaseOrder.approveFinance'],
+  dirkeu: ['Persetujuan', 'appr', 'Persetujuan Direktur', 'Direktur Keuangan menyetujui sebelum barang dipesan. Syaratnya tertulis di garis menuju langkah ini.', 'PurchaseOrder.approveFinance'],
   terima: ['Tugas manusia', 'human', 'Terima Barang', 'Gudang mencatat jumlah yang benar-benar datang.', 'PurchaseReceipt.record'],
   cocok: ['Kondisi', 'cond', 'Cocokkan Tagihan', 'Bandingkan tagihan dengan pesanan dan penerimaan. Jika berbeda, ikuti cabang gagal.', 'SupplierBill.match'],
   selisih: ['Tugas manusia', 'human', 'Tinjau Selisih', 'Staf AP menyelesaikan selisih dengan pemasok sebelum tagihan dibayar.', 'Task.review'],
@@ -817,6 +825,9 @@ const alurAwal = () => [
     { no: 2, st: 'jalan', oleh: 'Sari M.', tgl: 'sejak 1 Apr 2026', jml: 1, ubah: 'Kelengkapan dicek sebelum periode ditutup', g: garisDari('jurnal>rekon rekon>cek cek>tutup>lolos cek>lengkapi>gagal lengkapi>tutup tutup>lapor') },
     { no: 1, st: 'lama', oleh: 'Sari M.', tgl: '5 Jan – 31 Mar 2026', jml: 0, ubah: 'Versi pertama', g: garisDari('jurnal>tutup tutup>lapor') }] }
 ];
+// Penjaga ikut tersimpan di tiap versi, jadi melepasnya adalah perubahan draf dan harus disetujui orang lain.
+const JAGA = { o2c: { aturan: [{ j: 'total', b: 500, ke: 'direksi' }, { j: 'nilai', b: 500, ke: 'direksi' }], contoh: [['order', 0, (d) => d.nilai > 5e8 && d.kredit, 'direksi']] }, p2p: { aturan: [{ j: 'total', b: 100, ke: 'dirkeu' }, { j: 'cocok', ke: 'selisih' }], contoh: [] }, gl: { aturan: [{ j: 'semua', ke: 'cek' }], contoh: [] } };
+const jagaDari = (v) => v.jaga || { aturan: [], contoh: [] };
 const KATA = { draf: 'Draf', tunggu: 'Menunggu persetujuan', jalan: 'Berlaku', lama: 'Diganti' }, SAYA = 'Hendra T.', FIXED = ['CARI', 'ATUR', 'DATA', 'PANTAU', 'TINDAKAN'];
 const langkahDari = (v) => [...new Set([v.awal, ...v.g.flatMap((e) => [e.from, e.to])].filter(Boolean))].map((id) => { const [kind, t, title, rule, contract, akhir] = KAT[id]; return { id, kind, t, title, rule, contract, akhir }; });
 const awalDari = (v) => v.awal || v.g[0].from;
@@ -856,10 +867,14 @@ const dokumenLama = (satuan, i) => {
   const [, a, b] = MASA[satuan][i], D = [];
   for (let n = a; n <= b; n++) {
     const x = (n * 7919 + 104729) % 1000, y = (n * 6101 + 3571) % 1000, bulan = 'Januari Februari Maret April Mei Juni Juli Agustus September Oktober'.split(' ')[n - 1], besar = y < 34;
-    D.push(satuan === 'periode' ? { no: bulan + ' 2026', siapa: '', nilai: 0, cek: x > 300 } : { no: (satuan === 'order' ? 'SO' : 'PO') + '/2026/' + String(n).padStart(5, '0'), siapa: PELANGGAN[(n * n + 3 * n + (n >> 3)) % 10], nilai: (besar ? (satuan === 'order' ? 510 : 105) + y * 9 : 6 + (y * 97) % (satuan === 'order' ? 480 : 92)) * 1e6 + (x % 20) * 5e4, ...(satuan === 'order' ? { kredit: x > 78 } : { cocok: x > 110 }) });
+    // Nomor berurutan menurut tanggal, sekitar empat dokumen sehari.
+    const hari = Math.floor(n / 4.25);
+    D.push(satuan === 'periode' ? { no: bulan + ' 2026', siapa: '', nilai: 0, cek: x > 300 } : { hari, no: (satuan === 'order' ? 'SO' : 'PO') + '/2026/' + String(n).padStart(5, '0'), siapa: PELANGGAN[(n * n + 3 * n + (n >> 3)) % 10], nilai: (besar ? (satuan === 'order' ? 510 : 105) + y * 9 : 6 + (y * 97) % (satuan === 'order' ? 480 : 92)) * 1e6 + (x % 20) * 5e4, ...(satuan === 'order' ? { kredit: x > 78 } : { cocok: x > 110 }) });
   }
+  if (satuan !== 'periode') D.forEach((d, j) => { d.total = D.slice(0, j + 1).filter((x) => x.hari === d.hari && x.siapa === d.siapa).reduce((t, x) => t + x.nilai, 0); });
   return D;
 };
+const UKUR = /^(total sehari )?di atas Rp(\d+) jt$/, lewatUkur = (t, d) => { const m = UKUR.exec(t || ''); return !!m && (m[1] ? d.total : d.nilai) > +m[2] * 1e6; };
 // Mengikuti satu dokumen dari awal alur. Syarat dibaca dari catatan dokumen itu, tidak ditebak.
 const jalankan = (v, d) => {
   const lewat = []; let id = awalDari(v);
@@ -868,10 +883,27 @@ const jalankan = (v, d) => {
     lewat.push(id);
     const k = v.g.filter((e) => e.from === id); let e;
     if (KAT[id][1] === 'cond') { if (d[id] === undefined) return { lewat, akhir: 'takTahu', di: id }; e = k.find((x) => x.t === (d[id] ? 'lolos' : 'gagal')); }
-    else e = k.find((x) => /^di atas Rp(\d+) jt$/.test(x.t || '') && d.nilai > +x.t.match(/\d+/)[0] * 1e6) || k.find((x) => !x.t);
+    else e = k.find((x) => lewatUkur(x.t, d)) || k.find((x) => !x.t);
     if (!e) return { lewat, akhir: KAT[id][5] ? 'selesai' : 'henti', di: id };
     id = e.to;
   }
+};
+// Cari celah: jalan sebuah dokumen hanya berubah di batas nilai dan di cabang kondisi.
+// Dokumen yang ditahan belum lolos, jadi bukan celah.
+// Jadi cukup mencoba satu nilai di tiap ruas antarbatas, untuk semua cabang, dan tidak ada nilai yang terlewat.
+const cariCelah = (v, r, satuan) => {
+  const uang = satuan !== 'periode', ambang = [...v.g.map((e) => UKUR.exec(e.t || '')).filter(Boolean).map((m) => +m[2]), ...(r.b ? [r.b] : [])], enak = r.b || Math.max(100, ...ambang);
+  const N = uang ? [...new Set([1, ...ambang.flatMap((t) => [Math.max(1, Math.round(t * 0.06) * 10), t, t + 1])])].filter((n) => n > 0).sort((a, b) => Math.abs(a - enak * 0.6) - Math.abs(b - enak * 0.6)) : [0];
+  const kond = langkahDari(v).filter((n) => n.t === 'cond').map((n) => n.id), cabang = [...Array(2 ** kond.length).keys()].map((m) => Object.fromEntries(kond.map((k, i) => [k, !(m >> i & 1)])));
+  const kena = (d) => r.j === 'total' ? d.total > r.b * 1e6 : r.j === 'nilai' ? d.nilai > r.b * 1e6 : r.j === 'semua' ? true : d[r.j] === false;
+  const coba = (c, n, t) => { const d = { ...c, nilai: n * 1e6, total: t * 1e6 }, h = jalankan(v, d); return { d, h, kena: kena(d), jebol: kena(d) && h.akhir === 'selesai' && h.di !== 'tahan' && !h.lewat.includes(r.ke) }; };
+  let jml = 0; const X = [];
+  for (const c of cabang) for (const n of N) for (const t of N) if (t >= n) { jml++; const x = coba(c, n, t); if (x.jebol) X.push(x); }
+  if (!X.length) return { jml };
+  if (r.j !== 'total') return { jml, urut: [X[0]] };
+  // Untuk total sehari, susun dokumen sama besar yang paling sedikit jumlahnya.
+  const calon = cabang.flatMap((c) => N.map((n) => { const k = Math.floor(r.b / n) + 1; if (k > 12) return null; const u = [...Array(k).keys()].map((i) => coba(c, n, n * (i + 1))); return u[k - 1].jebol && u.every((x) => x.h.akhir === 'selesai' && !x.h.lewat.includes(r.ke)) ? u : null; })).filter(Boolean).sort((a, b) => a.length - b.length);
+  return { jml, urut: calon[0] || [X[0]] };
 };
 const ujiDraf = (v, kini, satuan, i) => {
   const D = dokumenLama(satuan, i), H = D.map((d) => ({ d, baru: jalankan(v, d), lama: kini ? jalankan(kini, d) : null })), n = (k, id) => H.filter((h) => h[k] && h[k].lewat.includes(id)).length;
@@ -881,11 +913,11 @@ const ujiDraf = (v, kini, satuan, i) => {
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    const [a, no] = (typeof location === 'object' ? location.hash.slice(1) : '').split('-v'), alur = alurAwal(), x = alur.find((y) => y.id === a);
-    this.state = { hal: x ? 'alur' : a === 'baru' ? 'baru' : 'daftar', aid: x ? a : 'o2c', no: x ? (x.versi.find((v) => v.no === +no) || x.versi.find((v) => v.st === 'jalan')).no : 3, sel: '', alur, taruh: {}, lama: null, tarik: null, tanya: null, kata: '', tp: {}, uji: null, ujiMasa: 0, ujiSama: false, ujiSemua: false, bukaIkon: false, bukaLolos: false, tpKata: '', br: { nama: '', rel: '', asal: '', awal: 'so', coba: false } };
+    const [a, no] = (typeof location === 'object' ? location.hash.slice(1) : '').split('-v'), alur = alurAwal().map((y) => ({ ...y, versi: y.versi.map((v) => { const J = JAGA[y.id]; if (v.st !== 'jalan' && v.st !== 'draf') return v; return { ...v, jaga: { aturan: [...J.aturan, ...(y.id === 'o2c' && v.no === 4 ? [{ j: 'kredit', ke: 'review' }] : [])], contoh: J.contoh.map(([sat, i, f, ke]) => ({ d: dokumenLama(sat, i).find(f), ke })) } }; }) })), x = alur.find((y) => y.id === a);
+    this.state = { hal: x ? 'alur' : a === 'baru' ? 'baru' : 'daftar', aid: x ? a : 'o2c', no: x ? (x.versi.find((v) => v.no === +no) || x.versi.find((v) => v.st === 'jalan')).no : 3, sel: '', alur, taruh: {}, lama: null, tarik: null, tanya: null, kata: '', tp: {}, uji: null, ujiMasa: 0, ujiSama: false, ujiSemua: false, bukaIkon: false, bukaLolos: false, tpKata: '', jgF: {}, br: { nama: '', rel: '', asal: '', awal: 'so', coba: false } };
   }
   pindah(hal, lain) {
-    this.setState({ hal, sel: '', lama: null, tanya: null, kata: '', bukaIkon: false, bukaLolos: false, tpKata: '', ujiMasa: 0, ujiSama: false, ujiSemua: false, ...lain });
+    this.setState({ hal, sel: '', lama: null, tanya: null, kata: '', bukaIkon: false, bukaLolos: false, tpKata: '', jgF: {}, ujiMasa: 0, ujiSama: false, ujiSemua: false, ...lain });
     setTimeout(() => { const j = document.getElementById('jdl'); if (j) j.focus({ preventScroll: true }); scrollTo(0, 0); }, 30);
   }
   // Satu tempat untuk mengubah posisi, dari mouse, tombol panah, maupun tombol geser.
@@ -929,10 +961,48 @@ class Component extends DCLogic {
         e.preventDefault();
         if (nMsg || rMsg) { isi({ coba: true }); setTimeout(() => document.getElementById(nMsg ? 'br-n' : 'br-r').focus(), 30); return; }
         const dari = acuan.find(([a]) => a.id === br.asal), awal = dari ? awalDari(dari[1]) : br.awal, id = 'baru' + alur.length;
-        const a = { id, nama, rel: br.rel.trim(), buku: dari ? dari[0].buku : { so: 'Penjualan', po: 'Pembelian', jurnal: 'Keuangan' }[awal], peran: [], warna: 'lain', ikon: Object.keys(IKON).find((k) => !alur.some((x) => x.ikon === k)) || 'tukar', satuan: dari ? dari[0].satuan : { so: 'order', po: 'pesanan', jurnal: 'periode' }[awal], versi: [{ no: 1, st: 'draf', oleh: SAYA, tgl: 'dibuat hari ini', ubah: dari ? 'Disalin dari ' + dari[0].nama + ' v' + dari[1].no : 'Versi pertama', awal, g: dari ? dari[1].g : [] }] };
+        const a = { id, nama, rel: br.rel.trim(), buku: dari ? dari[0].buku : { so: 'Penjualan', po: 'Pembelian', jurnal: 'Keuangan' }[awal], peran: [], warna: 'lain', ikon: Object.keys(IKON).find((k) => !alur.some((x) => x.ikon === k)) || 'tukar', satuan: dari ? dari[0].satuan : { so: 'order', po: 'pesanan', jurnal: 'periode' }[awal], versi: [{ no: 1, st: 'draf', oleh: SAYA, tgl: 'dibuat hari ini', ubah: dari ? 'Disalin dari ' + dari[0].nama + ' v' + dari[1].no : 'Versi pertama', awal, g: dari ? dari[1].g : [], jaga: { aturan: dari ? jagaDari(dari[1]).aturan : [], contoh: [] } }] };
         this.pindah('alur', { alur: [...alur, a], aid: id, no: 1, br: { nama: '', rel: '', asal: '', awal: 'so', coba: false } });
       }
     };
+  }
+  // Aturan dan contoh yang harus selalu benar. Yang jebol hanya di versi ini menahan penerbitan. Yang sudah jebol di versi berlaku cukup terlihat.
+  jaga(V, A, all) {
+    const kini = A.versi.find((v) => v.st === 'jalan' && v.no !== V.no), { aturan, contoh } = jagaDari(V), sat = A.satuan, uang = sat !== 'periode', pihak = sat === 'order' ? 'pelanggan' : 'pemasok', nama = (id) => KAT[id][2], ubah = V.st === 'draf';
+    const rusak = periksa(V, A, '', []).some((h) => h.s === 'gagal' && h.id), isi = (f) => this.ubahDraf((v) => ({ jaga: f(jagaDari(v)) })), J1 = (n) => 'Rp ' + n + ' jt', besar = (x) => x[0].toUpperCase() + x.slice(1);
+    const syarat = (r) => r.j === 'total' ? 'Total satu ' + pihak + ' sehari di atas Rp' + r.b + ' jt' : r.j === 'nilai' ? besar(sat) + ' di atas Rp' + r.b + ' jt' : r.j === 'semua' ? 'Setiap ' + sat : besar(sat) + ' yang gagal ' + nama(r.j), kalimat = (r) => syarat(r) + ' harus lewat ' + nama(r.ke);
+    const jalan = (h) => 'lewat ' + h.lewat.slice(1).map(nama).join(', ');
+    const nasib = (lama) => !kini ? 'gagal' : lama ? 'lihat' : 'gagal';
+    const L = aturan.map((r, i) => {
+      if (rusak) return { r, i, cls: 'lihat', w: 'Belum dicari', k: 'Perbaiki dulu langkah yang disebut di Pemeriksaan.' };
+      const c = cariCelah(V, r, sat), u = c.urut;
+      if (!u) return { r, i, cls: 'lolos', w: 'Tertutup', k: 'Berlaku untuk semua nilai dan cabang di alur ini.' };
+      const lama = V.st === 'jalan' || !!(kini && cariCelah(kini, r, sat).urut), x = u[u.length - 1], gagalDi = Object.keys(x.d).filter((k) => x.d[k] === false).map(nama), ket = gagalDi.length ? ', gagal ' + gagalDi.join(' dan ') : '', T = x.d.total / 1e6, n1 = x.d.nilai / 1e6;
+      const garis = V.g.find((e) => { const m = UKUR.exec(e.t || ''); return e.to === r.ke && m && !m[1]; });
+      const langkah = !uang ? [{ a: besar(sat), b: (ket.slice(2) ? ket.slice(2) + ', ' : '') + jalan(x.h) + '.' }] : u.length > 3 ? [{ a: u.length + ' ' + sat + ', masing-masing ' + J1(n1) + ket, b: jalan(x.h) + '. Total hari itu ' + J1(T) + '.' }] : u.map((y, j) => ({ a: besar(sat) + (u.length > 1 ? ' ke-' + (j + 1) : '') + ', ' + J1(y.d.nilai / 1e6) + ket, b: jalan(y.h) + '.' + (r.j === 'total' ? ' Total hari itu ' + J1(y.d.total / 1e6) + '.' : '') }));
+      return { r, i, cls: V.st === 'jalan' ? 'lihat' : nasib(lama), lama, u, w: 'Ada celah', langkah, k: (r.j === 'total' && u.length > 1 ? u.length + ' ' + sat + ' dari satu ' + pihak + ' di hari yang sama lolos tanpa ' : 'Contoh yang lolos tanpa ') + nama(r.ke) + '.' + (V.st !== 'jalan' && lama ? ' Celah ini sudah ada di v' + kini.no + ' yang berlaku.' : ''), garis: ubah && r.j === 'total' ? garis : null, sebab: r.j === 'total' && garis ? ' Syarat menuju langkah itu melihat nilai tiap ' + sat + ', bukan totalnya.' : '' };
+    });
+    const C = contoh.map(({ d, ke }, i) => {
+      const h = jalankan(V, d), ok = h.lewat.includes(ke), lama = V.st === 'jalan' || !!(kini && !jalankan(kini, d).lewat.includes(ke));
+      return { d, ke, i, ok, cls: ok ? 'lolos' : nasib(lama), w: ok ? 'Sesuai' : 'Dilanggar', t: d.no + ' harus lewat ' + nama(ke), k: [d.siapa, d.nilai ? RP(d.nilai) : ''].filter(Boolean).join(', ') + '. ' + besar(jalan(h)) + '.' };
+    });
+    const kunci = (r) => r.d ? r.d.no + r.ke : JSON.stringify(r), kiniJ = kini && ubah || kini && V.st === 'tunggu' ? jagaDari(kini) : { aturan: [], contoh: [] };
+    const dilepas = [...kiniJ.aturan.filter((r) => !aturan.some((x) => kunci(x) === kunci(r))).map((r) => ['Aturan', kalimat(r)]), ...kiniJ.contoh.filter((c) => !contoh.some((x) => kunci(x) === kunci(c))).map((c) => ['Contoh', c.d.no + ' harus lewat ' + nama(c.ke)])];
+    const bocor = L.filter((x) => x.u), langgar = C.filter((c) => !c.ok);
+    const H = [...bocor.map((x) => ({ s: x.cls, ke: 'jg-a' + x.i, a: 'Lihat celahnya', t: 'Ada celah: ' + kalimat(x.r), k: x.k })), ...langgar.map((c) => ({ s: c.cls, ke: 'jg-c' + c.i, a: 'Lihat contohnya', t: 'Contoh dilanggar: ' + c.t, k: c.k })), ...dilepas.map(([a, t]) => ({ s: 'lihat', ke: 'jg-h', a: 'Lihat aturannya', t: a + ' dilepas: ' + t, k: 'Masih dijaga di v' + kini.no + ' yang berlaku.' }))];
+    if (aturan.length && !bocor.length && !rusak) H.push({ s: 'lolos', t: 'Tidak ada celah di aturan yang harus selalu berlaku', k: aturan.length + ' aturan dicari untuk semua nilai' });
+    if (contoh.length && !langgar.length) H.push({ s: 'lolos', t: 'Semua contoh berjalan sesuai', k: contoh.length + ' contoh' });
+    const F = this.state.jgF, jenis = [...(uang ? [['total', 'total satu ' + pihak + ' sehari'], ['nilai', 'nilai satu ' + sat]] : []), ...all.filter((n) => n.t === 'cond').map((n) => [n.id, sat + ' gagal ' + n.title]), ['semua', 'apa pun, setiap ' + sat]], tuj = all.filter((n) => n.id !== awalDari(V)), j = jenis.some(([v]) => v === F.j) ? F.j : jenis[0][0], ke = tuj.some((n) => n.id === F.ke) ? F.ke : (tuj.find((n) => n.t === 'appr') || tuj[0] || {}).id, pakaiB = j === 'total' || j === 'nilai', b = F.b === undefined ? '' : F.b;
+    const setF = (x) => this.setState((s) => ({ jgF: { ...s.jgF, msg: '', ...x } }));
+    return { H, n: bocor.length + langgar.length, kata: [bocor.length && bocor.length + ' aturan masih punya celah', langgar.length && langgar.length + ' contoh masih dilanggar'].filter(Boolean).join(' dan '), sematkan: (d, k) => isi((g) => ({ ...g, contoh: [...g.contoh, { d, ke: k }] })), ada1: (no) => contoh.some((c) => c.d.no === no), v: {
+      ada: V.st !== 'lama' && (ubah || aturan.length > 0) && all.length > 1, cls: bocor.length || langgar.length ? (L.concat(C).some((x) => x.cls === 'gagal') ? 'gagal' : 'lihat') : rusak ? 'lihat' : 'lolos',
+      r: !aturan.length && !contoh.length ? '' : [bocor.length && bocor.length + ' aturan punya celah', langgar.length && langgar.length + ' contoh dilanggar'].filter(Boolean).join(', ') || (rusak ? 'Belum dicari' : 'Tidak ada celah'),
+      ket: 'Mesin mencari ' + sat + ' yang bisa lolos dari aturan ini, termasuk yang belum pernah terjadi. Setiap persetujuan dianggap disetujui.' + (uang ? ' Yang dipecah ke hari lain atau ke ' + pihak + ' lain tidak ikut dicari.' : ''),
+      adaAturan: aturan.length > 0, aturan: L.map((x) => ({ id: 'jg-a' + x.i, cls: x.cls, w: x.w, t: kalimat(x.r), k: x.k + (x.sebab || ''), adaL: !!x.langkah, langkah: x.langkah || [], adaBaik: !!x.garis, tb: 'Pakai total sehari', baiki: () => this.ubahDraf((v) => ({ g: v.g.map((e) => e.to === x.r.ke && x.garis && e.from === x.garis.from ? { ...e, t: 'total sehari di atas Rp' + Math.min(x.r.b, +UKUR.exec(x.garis.t)[2]) + ' jt' } : e) })), ubah, al: 'Lepas aturan: ' + kalimat(x.r), lepas: () => isi((g) => ({ ...g, aturan: g.aturan.filter((_, i) => i !== x.i) })) })),
+      bisaTambah: ubah, jenis: jenis.map(([v, t]) => ({ v, t, on: v === j })), tujuan: tuj.map((n) => ({ v: n.id, t: n.title, on: n.id === ke })), pakaiB, b, bad: F.msg ? 'true' : 'false', msg: F.msg || '', isiJ: (e) => setF({ j: e.target.value }), isiK: (e) => setF({ ke: e.target.value }), isiB: (e) => setF({ b: e.target.value }),
+      kirim: (e) => { e.preventDefault(); const n = String(b).trim(); if (pakaiB && !/^[1-9]\d{0,6}$/.test(n)) { setF({ msg: 'Isi batasnya dengan angka bulat dalam juta, misalnya 250.' }); return this.tuju('jg-b'); } const r = pakaiB ? { j, b: +n, ke } : { j, ke }; if (aturan.some((x) => kunci(x) === kunci(r))) return setF({ msg: 'Aturan ini sudah ada.' }); isi((g) => ({ ...g, aturan: [...g.aturan, r] })); this.setState({ jgF: {} }); this.tuju('jg-a' + aturan.length); },
+      adaContoh: C.length > 0, jc: C.length + ' contoh yang disematkan', contoh: C.map((c) => ({ id: 'jg-c' + c.i, cls: c.cls, w: c.w, t: c.t, k: c.k, ubah, sl: c.d.no + ' harus lewat', al: 'Lepas contoh ' + c.d.no, opsi: [...tuj, ...(tuj.some((n) => n.id === c.ke) ? [] : [{ id: c.ke, title: nama(c.ke) }])].map((n) => ({ v: n.id, t: n.title, on: n.id === c.ke })), pilih: (e) => { const k = e.target.value; isi((g) => ({ ...g, contoh: g.contoh.map((x, i) => i === c.i ? { ...x, ke: k } : x) })); }, lepas: () => isi((g) => ({ ...g, contoh: g.contoh.filter((_, i) => i !== c.i) })) }))
+    } };
   }
   renderVals() {
     const { hal, aid, no, alur, lama, tarik, tanya, kata } = this.state, S = (x) => this.setState(x);
@@ -958,7 +1028,7 @@ class Component extends DCLogic {
       },
       panah: (e) => { const g = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[e.key]; if (!g) return; e.preventDefault(); S({ sel: n.id }); geser(n.id, ...g); }
     }));
-    const cur = all.find((n) => n.id === sel), keluar = V.g.filter((e) => e.from === sel), H = periksa(V, A, this.cekRel(A.rel, A.id), alur), gagal = H.filter((h) => h.s === 'gagal'), lihat = H.filter((h) => h.s === 'lihat'), lolos = H.filter((h) => h.s === 'lolos'), ok = !gagal.length;
+    const cur = all.find((n) => n.id === sel), keluar = V.g.filter((e) => e.from === sel), J = this.jaga(V, A, all), H = [...periksa(V, A, this.cekRel(A.rel, A.id), alur), ...J.H], gagal = H.filter((h) => h.s === 'gagal'), lihat = H.filter((h) => h.s === 'lihat'), lolos = H.filter((h) => h.s === 'lolos'), ok = !gagal.length;
     const berlaku = A.versi.some((v) => v.st === 'jalan'), kosongPr = !T.peran.length && berlaku;
     const draf = A.versi.find((v) => v.st === 'draf' || v.st === 'tunggu'), kini = A.versi.find((v) => v.st === 'jalan'), sendiri = V.oleh.includes(SAYA);
     const U = this.state.uji && this.state.uji.k === kunciPos ? this.state.uji : null, basi = U && U.g !== JSON.stringify(V.g), hu = U && U.h, nama = (id) => KAT[id][2], bisaUji = V.st === 'draf' || V.st === 'tunggu';
@@ -967,7 +1037,7 @@ class Component extends DCLogic {
     const setTaruh = (t, l) => this.setState((s) => ({ taruh: { ...s.taruh, [kunciPos]: t }, lama: l }));
     const ganti = (f) => ({ alur: alur.map((a) => a.id !== A.id ? a : { ...a, versi: f(a.versi) }) });
     const terbit = () => S({ ...ganti((x) => x.map((v) => v.no === V.no ? { ...v, st: 'jalan', tgl: 'sejak 29 Nov 2026', jml: 0 } : v.st === 'jalan' ? { ...v, st: 'lama', tgl: v.tgl.replace('sejak ', '') + ' – hari ini' } : v)), tanya: null, kata: 'v' + V.no + ' berlaku mulai sekarang.' });
-    const buatDraf = () => { const n = Math.max(...A.versi.map((v) => v.no)) + 1; this.pindah('alur', { ...ganti((x) => [{ no: n, st: 'draf', oleh: SAYA, tgl: 'dibuat hari ini', ubah: 'Disalin dari v' + V.no, awal, g: V.g }, ...x]), taruh: { ...this.state.taruh, [A.id + n]: taruh }, no: n }); };
+    const buatDraf = () => { const n = Math.max(...A.versi.map((v) => v.no)) + 1; this.pindah('alur', { ...ganti((x) => [{ no: n, st: 'draf', oleh: SAYA, tgl: 'dibuat hari ini', ubah: 'Disalin dari v' + V.no, awal, g: V.g, jaga: jagaDari(V) }, ...x]), taruh: { ...this.state.taruh, [A.id + n]: taruh }, no: n }); };
     const tanyaTerbit = () => { S({ tanya: 'terbit', kata: '' }); setTimeout(() => { const h = document.getElementById('tny-h'); if (h) h.focus(); }, 30); };
     const aksi = tanya ? [] : V.st === 'draf' ? [sendiri ? { t: 'Ajukan persetujuan', off: !ok, k: () => S({ ...ganti((x) => x.map((v) => v.no === V.no ? { ...v, st: 'tunggu', tgl: 'diajukan hari ini' } : v)), kata: 'Diajukan ke Sari M.' }) } : { t: 'Setujui dan terbitkan v' + V.no, off: !ok, k: tanyaTerbit }]
       : V.st === 'tunggu' ? [{ t: 'Tarik kembali', cls: 'g', k: () => S({ ...ganti((x) => x.map((v) => v.no === V.no ? { ...v, st: 'draf', tgl: 'ditarik hari ini' } : v)), kata: 'v' + V.no + ' kembali menjadi draf.' }) }]
@@ -985,8 +1055,8 @@ class Component extends DCLogic {
       kunci: bisaUbah ? '' : V.st === 'tunggu' ? 'Langkah dan aturan terkunci sampai versi ini diputuskan.' : 'Versi yang sudah terbit tidak bisa diubah. Perubahan dibuat di draf baru.',
       v: { cls: V.st, status: 'v' + V.no + ' ' + KATA[V.st].toLowerCase(), kalimat: V.ubah + '.' },
       versi: A.versi.map((v) => ({ no: v.no, cls: v.st, status: KATA[v.st], ubah: v.ubah, oleh: v.oleh + ', ' + v.tgl, jalan: v.st === 'draf' || v.st === 'tunggu' ? 'Belum dipakai' : v.jml ? v.jml + ' ' + A.satuan : 'Tidak ada', on: v.no === V.no ? 'true' : 'false', pilih: () => S({ no: v.no, sel: '', lama: null, tanya: null, kata: '' }) })),
-      tanya: tanya ? { t: 'Terbitkan v' + V.no + ' ' + A.nama + '?', y: 'Terbitkan v' + V.no, u: !hu ? 'Draf ini belum diuji dengan ' + A.satuan + ' lama.' : basi ? 'Draf berubah setelah diuji, jadi hasil ujinya tidak berlaku lagi.' : 'Hasil uji ' + hu.masa + ': ' + (kini ? hu.beda.length + ' dari ' + hu.jml + ' ' + A.satuan + ' akan berjalan lain.' : hu.jml + ' ' + A.satuan + ' dicoba.'), k: (kini ? 'Setiap ' + A.satuan + ' baru memakai v' + V.no + '. ' + kini.jml + ' ' + A.satuan + ' yang sedang berjalan tetap memakai v' + kini.no + ' sampai selesai. ' : '') + 'Setelah terbit, versi ini tidak bisa diubah lagi.', ya: terbit, batal: () => S({ tanya: null }) } : null,
-      bedaJ: sebelum ? 'Beda dari v' + sebelum.no + ':' : '', beda: sebelum ? [baruAda.length && 'ditambah ' + baruAda.map((n) => n.title).join(', '), hilang.length && 'dihapus ' + hilang.map((n) => n.title).join(', ')].filter(Boolean).join('; ') || 'langkahnya sama.' : '',
+      tanya: tanya ? { t: 'Terbitkan v' + V.no + ' ' + A.nama + '?', y: 'Terbitkan v' + V.no, u: (!hu ? 'Draf ini belum diuji dengan ' + A.satuan + ' lama.' : basi ? 'Draf berubah setelah diuji, jadi hasil ujinya tidak berlaku lagi.' : 'Hasil uji ' + hu.masa + ': ' + (kini ? hu.beda.length + ' dari ' + hu.jml + ' ' + A.satuan + ' akan berjalan lain.' : hu.jml + ' ' + A.satuan + ' dicoba.')) + (J.n ? ' ' + J.kata + ', sama seperti di v' + (kini ? kini.no : V.no) + ' yang berlaku.' : ''), k: (kini ? 'Setiap ' + A.satuan + ' baru memakai v' + V.no + '. ' + kini.jml + ' ' + A.satuan + ' yang sedang berjalan tetap memakai v' + kini.no + ' sampai selesai. ' : '') + 'Setelah terbit, versi ini tidak bisa diubah lagi.', ya: terbit, batal: () => S({ tanya: null }) } : null,
+      bedaJ: sebelum ? 'Beda dari v' + sebelum.no + ':' : '', beda: sebelum ? [baruAda.length && 'ditambah ' + baruAda.map((n) => n.title).join(', '), hilang.length && 'dihapus ' + hilang.map((n) => n.title).join(', '), ...V.g.filter((e) => { const x = sebelum.g.find((y) => y.from === e.from && y.to === e.to); return UKUR.test(e.t || '') && x && x.t !== e.t; }).map((e) => 'syarat ke ' + KAT[e.to][2] + ' menjadi ' + e.t)].filter(Boolean).join('; ') || 'langkah dan syaratnya sama.' : '',
       nodes, lebar: Math.max(0, ...tepi.map((q) => q.x + LB + 50)), tinggi: Math.max(...tepi.map((q) => q.y + TB + 30)),
       garis: garis.map((g) => ({ d: g.d, c: g.g ? G : '#1C1C1E', p: g.g ? '6 5' : 'none', m: g.g ? 'url(#ar)' : 'url(#ah)' })),
       label: garis.filter((g) => g.t).map((g) => ({ t: g.t, x: g.lx, y: g.ly, c: g.g ? G : '#4A4A52' })),
@@ -1006,18 +1076,19 @@ class Component extends DCLogic {
       prk: {
         cls: gagal.length ? 'gagal' : lihat.length ? 'lihat' : 'lolos', j: 'Pemeriksaan v' + V.no,
         r: gagal.length ? gagal.length + ' harus diperbaiki sebelum terbit' : (V.st === 'draf' || V.st === 'tunggu' ? 'Siap diterbitkan' : 'Lolos') + (lihat.length ? ', ' + lihat.length + ' perlu dilihat' : ''),
-        soal: [...gagal, ...lihat].map((h) => ({ cls: h.s, w: h.s === 'gagal' ? 'Harus diperbaiki' : 'Perlu dilihat', t: h.t, k: h.k, a: h.id ? 'Buka langkahnya' : h.peran ? 'Tambahkan ' + h.peran : 'Perbaiki', go: () => { if (h.id) { S({ sel: h.id }); this.tuju('ins'); } else if (h.peran) { this.tampil({ peran: [...T.peran.filter((p) => p !== h.peran), h.peran] }); this.tuju('spn-smp'); } else { if (h.ke === 'spn-ik') S({ bukaIkon: true }); this.tuju(h.ke); } } })),
+        soal: [...gagal, ...lihat].map((h) => ({ cls: h.s, w: h.s === 'gagal' ? 'Harus diperbaiki' : 'Perlu dilihat', t: h.t, k: h.k, a: h.a ? h.a : h.id ? 'Buka langkahnya' : h.peran ? 'Tambahkan ' + h.peran : 'Perbaiki', go: () => { if (h.id) { S({ sel: h.id }); this.tuju('ins'); } else if (h.peran) { this.tampil({ peran: [...T.peran.filter((p) => p !== h.peran), h.peran] }); this.tuju('spn-smp'); } else { if (h.ke === 'spn-ik') S({ bukaIkon: true }); this.tuju(h.ke); } } })),
         lolos: this.state.bukaLolos ? lolos : [], ada: !!lolos.length, buka: this.state.bukaLolos ? 'true' : 'false', tb: (this.state.bukaLolos ? 'Sembunyikan ' : 'Lihat ') + lolos.length + ' yang lolos', k: () => S({ bukaLolos: !this.state.bukaLolos })
       },
+      jg: J.v,
       uji: {
         ada: bisaUji, masa: MASA[A.satuan].map(([t], i) => ({ v: i, t, on: i === this.state.ujiMasa })), pilih: (e) => S({ ujiMasa: +e.target.value }), k: mulaiUji, off: all.length < 2, t: hu ? 'Uji ulang' : 'Uji draf',
         ket: all.length < 2 ? 'Tambahkan langkah dulu, baru bisa diuji.' : hu ? '' : (kini ? 'Lihat apa yang berubah kalau ' + A.satuan + ' lama memakai v' + V.no + ', bukan v' + kini.no + '.' : 'Lihat ke mana ' + A.satuan + ' lama akan berjalan di alur ini.') + ' Tidak ada dokumen yang diubah atau dikirim.',
         hasil: !!hu, basi: !!basi, pokok: !hu ? '' : kini ? (hu.beda.length ? hu.beda.length + ' dari ' + hu.jml + ' ' + A.satuan + ' akan berjalan lain dari v' + kini.no + '.' : 'Semua ' + hu.jml + ' ' + A.satuan + ' berjalan sama seperti di v' + kini.no + '.') : hu.jml - hu.henti.length - hu.takTahu.length + ' dari ' + hu.jml + ' ' + A.satuan + ' sampai ke akhir alur.',
         sub: hu ? 'Data ' + hu.masa + '. Syarat dibaca dari catatan dokumen waktu itu. Setiap persetujuan dan tinjauan dianggap disetujui, dan lama menunggu tidak dihitung.' : '',
         masalah: !hu ? [] : [...Object.entries(hu.henti.reduce((m, h) => ({ ...m, [h.baru.di]: (m[h.baru.di] || 0) + 1 }), {})).map(([id, n]) => ({ cls: 'gagal', t: n + ' ' + A.satuan + ' tidak sampai ke akhir, terhenti di ' + nama(id) + '.' })), ...Object.entries(hu.takTahu.reduce((m, h) => ({ ...m, [h.baru.di]: (m[h.baru.di] || 0) + 1 }), {})).map(([id, n]) => ({ cls: 'lihat', t: n + ' ' + A.satuan + ' belum bisa diuji, karena hasil ' + nama(id) + ' tidak pernah dicatat untuknya.' }))],
-        kol: kini ? '' : 'satu', hl: kini ? 'v' + kini.no + ' sekarang' : '', hb: 'v' + V.no, banding: !!kini, tabel: (kini ? [...barisBeda, ...(this.state.ujiSama ? barisSama : [])] : barisBeda).map((b) => { const p = PENGERJA[b.id], d = b.baru - (b.lama || 0); return { t: nama(b.id), p: p ? p + ', ' + PERAN[p] + ' orang' : 'Sistem', l: b.lama === null ? '' : b.lama, b: b.baru, d: b.lama === null ? '' : d > 0 ? '+' + d : d < 0 ? '−' + -d : '0' }; }),
+        smt: bisaUbah ? 'smt' : '', kol: kini ? '' : 'satu', hl: kini ? 'v' + kini.no + ' sekarang' : '', hb: 'v' + V.no, banding: !!kini, tabel: (kini ? [...barisBeda, ...(this.state.ujiSama ? barisSama : [])] : barisBeda).map((b) => { const p = PENGERJA[b.id], d = b.baru - (b.lama || 0); return { t: nama(b.id), p: p ? p + ', ' + PERAN[p] + ' orang' : 'Sistem', l: b.lama === null ? '' : b.lama, b: b.baru, d: b.lama === null ? '' : d > 0 ? '+' + d : d < 0 ? '−' + -d : '0' }; }),
         adaTabel: !!hu && (barisBeda.length > 0 || this.state.ujiSama), adaSama: !!kini && !!hu && barisSama.length > 0, bSama: this.state.ujiSama ? 'true' : 'false', tSama: (this.state.ujiSama ? 'Sembunyikan ' : 'Tampilkan ') + barisSama.length + ' langkah yang jumlahnya sama', kSama: () => S({ ujiSama: !this.state.ujiSama }),
-        adaContoh: !!hu && hu.beda.length > 0, contoh: hu ? hu.beda.slice(0, this.state.ujiSemua ? 999 : 3).map(({ d, lama: l, baru: b }) => { const i = b.lewat.findIndex((x, j) => x !== l.lewat[j]), c = (r) => { const j = i < 0 ? r.lewat.length : i; return r.lewat[j] ? nama(r.lewat[j]) + (j === r.lewat.length - 1 ? ', lalu ' + (r.akhir === 'selesai' ? 'selesai' : 'terhenti') : ', lanjut sampai ' + nama(r.lewat[r.lewat.length - 1])) : (r.akhir === 'selesai' ? 'Selesai' : 'Terhenti') + ' di ' + nama(r.di); }; return { no: d.no, s: [d.siapa, d.nilai ? RP(d.nilai) : ''].filter(Boolean).join(', '), l: c(l), b: c(b) }; }) : [],
+        adaContoh: !!hu && hu.beda.length > 0, contoh: hu ? hu.beda.slice(0, this.state.ujiSemua ? 999 : 3).map(({ d, lama: l, baru: b }) => { const i = b.lewat.findIndex((x, j) => x !== l.lewat[j]), c = (r) => { const j = i < 0 ? r.lewat.length : i; return r.lewat[j] ? nama(r.lewat[j]) + (j === r.lewat.length - 1 ? ', lalu ' + (r.akhir === 'selesai' ? 'selesai' : 'terhenti') : ', lanjut sampai ' + nama(r.lewat[r.lewat.length - 1])) : (r.akhir === 'selesai' ? 'Selesai' : 'Terhenti') + ' di ' + nama(r.di); }; return { no: d.no, s: [d.siapa, d.nilai ? RP(d.nilai) : ''].filter(Boolean).join(', '), l: c(l), b: c(b), bisa: bisaUbah && b.lewat.length > 1, off: J.ada1(d.no), tk: J.ada1(d.no) ? 'Disematkan' : 'Sematkan', al: 'Sematkan ' + d.no + ' sebagai contoh', k: () => J.sematkan(d, i > 0 && b.lewat[i] ? b.lewat[i] : b.lewat[b.lewat.length - 1]) }; }) : [],
         lebih: !!hu && hu.beda.length > 3, bSemua: this.state.ujiSemua ? 'true' : 'false', tSemua: hu && this.state.ujiSemua ? 'Tampilkan 3 saja' : 'Tampilkan semua ' + (hu ? hu.beda.length : ''), kSemua: () => S({ ujiSemua: !this.state.ujiSemua })
       },
       kerja: PENGERJA[sel] ? PENGERJA[sel] + ', ' + PERAN[PENGERJA[sel]] + ' orang' : 'Sistem, tanpa menunggu orang', soalIni: H.filter((h) => h.id === sel).map((h) => ({ t: h.t + '. ' + h.k })),
@@ -1048,7 +1119,8 @@ class Component extends DCLogic {
     ["new", "Pengenal dan nama tiap garis (lolos, gagal)", "ProcessDefinitionEdge baru punya from dan to"],
     ["adj", "Versi: nomor, penyetuju, dan alasan ada. Isi, ringkasan perubahan, dan jumlah yang berjalan belum", "process.releases, menunggu mesin proses"],
     ["new", "Daftar alur dan alur baru, kosong atau disalin", "menunggu mesin proses"],
-    ["new", "Uji draf dengan dokumen lama, tanpa mengubah apa pun", "menunggu mesin proses; pola yang sama untuk aturan persetujuan di ADR-0174"]];
+    ["new", "Uji draf dengan dokumen lama, tanpa mengubah apa pun", "menunggu mesin proses; pola yang sama untuk aturan persetujuan di ADR-0174"],
+    ["new", "Mencari celah di aturan yang harus selalu berlaku, dan contoh yang disematkan", "ADR-0297, menunggu mesin proses; alat pembuktian ADR-0291 baru dipakai di tes"]];
   // Label digambar di lapisan sendiri, supaya tidak menggeser atau terpotong isi layar.
   const label = (on) => {
     document.documentElement.classList.toggle('sb7on', on);
