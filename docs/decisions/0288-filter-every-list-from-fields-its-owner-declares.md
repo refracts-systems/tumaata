@@ -89,32 +89,58 @@ shoppers support.
     - text stays out, and owners still never join the custom-fields schema;
     - an answer stays limited to 1,000 ids, and a longer one asks for another condition of that kind.
 
-12. **The cost of a list is bounded by its contract.**
+12. **A field need not be a column, and may be inside the document.**
+    - A hidden column still filters, and its condition stays visible above the list.
+    - An owner may declare fields of its lines, such as item, quantity, and account. They stand under "Isi dokumen".
+    - Conditions on lines hold for one and the same line. "Cement" and "above 100" find a line with more than 100 of cement, not a
+      bill with five bags of cement and 200 nails.
+    - "Does not contain" is about the whole document: no line has that value.
+    - The row names the line that matched, for example "Semen, 120 sak", because no column shows it.
+    - A fact of another module is a field only when the owner of the list keeps it. A list never reads another module's tables.
+
+13. **The cost of a list is bounded by its contract.**
     - An owner offers a field only when an index serves it or the list is small by nature.
-    - Counts per value are read for the one field that is open, not for all.
+    - Counts per value are read for the one field that is open, not for all. A field with thousands of values, such as an item,
+      shows counts only for the values that a search suggests.
     - A total stops at "1.000+". The exact number is read when someone asks for it.
     - The next page continues after the last row. There is no page number and no offset.
     - PostgreSQL answers all of it. No search engine is added for lists.
 
-13. **Lists change one at a time.** A list keeps its present parameters until its owner declares its fields. Bills come first,
+14. **Lists change one at a time.** A list keeps its present parameters until its owner declares its fields. Bills come first,
     because that list has the most rows and the most questions.
 
 ## Measurement
 
 PostgreSQL 19 beta 3 with one million sample bills, 700,000 of them of one tenant, one reader, and a warm cache:
 
-| Query                                             |     Time |
-| ------------------------------------------------- | -------: |
-| 50 rows by status and due date, with an index     |   0.1 ms |
-| Four conditions joined by "and", few matches      |    24 ms |
-| "Or" across fields, few matches                   |   138 ms |
-| Count of one pinned view                          |     2 ms |
-| Exact total of the tenant                         |    26 ms |
-| Total that stops at 1,000                         |   0.2 ms |
-| Counts per value of one field                     | 14–62 ms |
-| Counts per value of three fields                  |   365 ms |
-| Page at offset 100,000                            |   114 ms |
-| The same depth, continuing after the last row     |   0.3 ms |
+| Query                                         |     Time |
+| --------------------------------------------- | -------: |
+| 50 rows by status and due date, with an index |   0.1 ms |
+| Four conditions joined by "and", few matches  |    24 ms |
+| "Or" across fields, few matches               |   138 ms |
+| Count of one pinned view                      |     2 ms |
+| Exact total of the tenant                     |    26 ms |
+| Total that stops at 1,000                     |   0.2 ms |
+| Counts per value of one field                 | 14–62 ms |
+| Counts per value of three fields              |   365 ms |
+| Page at offset 100,000                        |   114 ms |
+| The same depth, continuing after the last row |   0.3 ms |
+
+Fields of lines, with four million lines, an index on tenant, item, and quantity, and a status condition where it says so:
+
+| Query                                                      |         Time |
+| ---------------------------------------------------------- | -----------: |
+| 50 bills by status with more than 100 of one item          | 0.1–9 ms  |
+| The same without a status, with an index on the due date   | 0.1–22 ms |
+| The same without that index                                | up to 196 ms |
+| Total that stops at 1,000                                  | 0.1–11 ms |
+| Bills by status that do not contain an item                |   0.2 ms  |
+| A quantity that no line has, without an item               |    34 ms  |
+| Counts for the 20 items that a search suggests             |    22 ms  |
+| Counts for all items                                       |   604 ms  |
+
+The range is from an item on 43 lines to one on 82,000. In this sample, of the bills with a middling item and any line above 100,
+31 percent did not have both on one line. That is what decision 12 avoids.
 
 These numbers compare shapes of queries. They are not a promise for many readers at once or for a cold cache.
 
@@ -149,6 +175,7 @@ These numbers compare shapes of queries. They are not a promise for many readers
 - A condition the declaration does not have is refused with the names of what is allowed.
 - A view that names a removed field shows that condition and no rows.
 - Two currencies never match one money condition.
+- Two conditions on lines never match through two different lines, and the row names the line that matched.
 - The query plan of every pinned view uses an index, on a tenant with many rows.
 
 ## Implementation status
@@ -156,6 +183,7 @@ These numbers compare shapes of queries. They are not a promise for many readers
 - [x] The part and its use in the lists of the mockups: E8, E11, E14, E18, E21, E22, E24, E28, L2, L3, L6, L7, and L8
 - [ ] The declaration, with the bill list as the first owner
 - [ ] Saved views, their table, and their capability
+- [ ] Fields of lines, with the line that matched
 - [ ] Number and date custom fields, "is not", and "is empty"
 - [ ] The part in the application, from January 2027
 

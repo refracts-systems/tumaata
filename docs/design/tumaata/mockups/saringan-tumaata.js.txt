@@ -72,14 +72,23 @@
     cocok(r, s = this.st.s, q = this.st.q) {
       if (this.def.dasar && !this.def.dasar(r, s)) return false;
       const t = q.trim().toLowerCase(); if (t && !t.split(/\s+/).every((w) => this.def.teks(r).toLowerCase().includes(w))) return false;
-      return s.every((c) => this.punya(r, c));
+      // Syarat atas isi dokumen berlaku di baris yang sama: semen DAN di atas 100 berarti satu baris semen yang lebih dari 100.
+      const I = s.filter((c) => this.dalam(c.k)), L = I.length ? this.def.isi.baris(r) : [], ada = I.filter((c) => c.o !== 'bukan');
+      if (I.some((c) => c.o === 'bukan' && L.some((l) => this.punya(l, { ...c, o: 'ya' }))) || (ada.length && !L.some((l) => ada.every((c) => this.punya(l, c))))) return false;
+      return s.every((c) => I.includes(c) || this.punya(r, c));
+    }
+    dalam(k) { const b = this.B(k); return !!b && b.g === 'isi'; }
+    // Kenapa baris ini cocok, saat penyebabnya tidak ada di kolom mana pun.
+    sebab(r) {
+      const A = this.st.s.filter((c) => this.dalam(c.k) && c.o !== 'bukan'); if (!A.length) return '';
+      const L = this.def.isi.baris(r).filter((l) => A.every((c) => this.punya(l, c))); return L.length ? this.def.isi.ket(L[0]) + (L.length > 1 ? ', dan ' + (L.length - 1) + ' baris lain' : '') : '';
     }
     jml(s, q) { return this.def.baris.filter((r) => (!this.def.hitung || this.def.hitung(r, s)) && this.cocok(r, s, q)).length; }
     total(v) { return this.def.jumlah && v.k in this.def.jumlah ? this.def.jumlah[v.k] : this.jml(v.s || [], ''); }
     kata(c) {
       const b = this.B(c.k), rp = (n) => (b.j === 'uang' ? (b.polos ? '' : c.m && c.m !== 'IDR' ? c.m + ' ' : 'Rp ') + pendek(n) : tgl(n)), nm = (v) => (b.nama && b.nama[v]) || v || 'kosong';
       if (c.o === 'kosong' || c.o === 'isi') return [b.n, c.o === 'isi' ? 'ada' : 'kosong'];
-      if (b.j === 'pilihan') return [b.n + (c.o === 'bukan' ? ' bukan' : ''), c.v.slice(0, 2).map(nm).join(' atau ') + (c.v.length > 2 ? ' +' + (c.v.length - 2) : '')];
+      if (b.j === 'pilihan') return [b.n + (c.o === 'bukan' ? (b.g === 'isi' ? ' tidak memuat' : ' bukan') : ''), c.v.slice(0, 2).map(nm).join(' atau ') + (c.v.length > 2 ? ' +' + (c.v.length - 2) : '')];
       if (c.o === 'lewat') return [b.n, 'sudah lewat']; if (c.o === 'depan') return [b.n, c.v[0] + ' hari ke depan'];
       if (c.o === 'antara') return [b.n, rp(c.v[0]) + ' sampai ' + rp(c.v[1])];
       return [b.n, { atas: 'di atas ', bawah: 'di bawah ', sebelum: 'sebelum ', sesudah: 'sesudah ' }[c.o] + rp(c.v[0])];
@@ -160,16 +169,16 @@
       return ['Tabel', '<div class="f"><label id="tg">Tinggi baris</label><div class="sg" role="group" aria-labelledby="tg">' + [['', 'Lega'], ['1', 'Padat']].map(([k, n]) => '<button data-a="rapat" data-v="' + k + '" data-f="r-' + k + '" aria-pressed="' + (!!k === S.rapat) + '">' + n + '</button>').join('') + '</div></div>' + (K ? '<h3>Kolom</h3>' + K.map((k) => '<button class="r" role="checkbox" aria-checked="' + !S.sb[k.k] + '" data-a="kolom" data-v="' + k.k + '" data-f="k-' + k.k + '"' + (k.wajib ? ' disabled' : '') + '><span class="c" style="flex:none">' + IK.cek + '</span><span>' + esc(k.n) + (k.wajib ? '<small>Selalu tampil</small>' : '') + '</span></button>').join('') : '') + '<p class="ps" style="padding:8px 10px 4px">Ini hanya mengubah cara membaca. Baris yang tampil tetap sama.</p>'];
     }
     p_bidang(P) {
-      const t = (P.t || '').toLowerCase(), G = [['', 'Bidang'], ['tambahan', 'Bidang tambahan perusahaan'], ['aplikasi', 'Dari aplikasi tambahan']], L = this.def.bidang.filter((b) => !t || b.n.toLowerCase().includes(t));
+      const t = (P.t || '').toLowerCase(), G = [['', 'Bidang'], ['isi', 'Isi dokumen'], ['tambahan', 'Bidang tambahan perusahaan'], ['aplikasi', 'Dari aplikasi tambahan']], L = this.def.bidang.filter((b) => !t || b.n.toLowerCase().includes(t));
       return ['Pilih bidang', (this.def.bidang.length > 7 ? '<div class="f"><input class="i" data-i="cariB" data-f="cariB" type="text" autocomplete="off" aria-label="Cari bidang" placeholder="Cari bidang" value="' + esc(P.t || '') + '"></div>' : '') + G.map(([g, n]) => { const X = L.filter((b) => (b.g || '') === g); return X.length ? '<h3>' + n + '</h3>' + X.map((b) => '<button class="r" data-a="syarat" data-v="' + b.k + '" data-f="b-' + b.k + '"><span>' + esc(b.n) + (b.ket ? '<small>' + esc(b.ket) + '</small>' : '') + '</span>' + (this.st.s.some((c) => c.k === b.k) ? '<span class="jm">dipakai</span>' : '') + '</button>').join('') : ''; }).join('') + (L.length ? '' : '<p class="ps" style="padding:10px">Tidak ada bidang bernama itu.</p>')];
     }
     p_syarat(P) {
       const b = this.B(P.k), d = P.d, lain = this.st.s.filter((c) => c.k !== P.k), kepala = '<div class="kp"><button class="t" data-a="bidang" data-f="kembali" aria-label="Pilih bidang lain">' + IK.kiri + '</button><h2>' + esc(b.n) + '</h2></div>'; let h = '';
       if (b.j === 'pilihan') {
-        const m = new Map(); (b.semua || []).forEach((v) => m.set(v, 0)); this.def.baris.forEach((r) => { const x = b.nilai(r), A = Array.isArray(x) ? (x.length ? x : ['']) : [x || '']; A.forEach((v) => { if (!m.has(v)) m.set(v, 0); }); if ((!this.def.hitung || this.def.hitung(r, lain.concat([{ k: P.k, o: 'ya', v: A }]))) && this.cocok(r, lain.concat(this.def.dasar ? [{ k: P.k, o: 'ya', v: A }] : []))) A.forEach((v) => m.set(v, m.get(v) + 1)); });
+        const m = new Map(); (b.semua || []).forEach((v) => m.set(v, 0)); this.def.baris.forEach((r) => { if (b.g === 'isi') return [...new Set(this.def.isi.baris(r).map((l) => b.nilai(l) || ''))].forEach((v) => { const t = [{ k: P.k, o: 'ya', v: [v] }]; m.set(v, (m.get(v) || 0) + (this.cocok(r, lain.concat(t)) && (!this.def.hitung || this.def.hitung(r, lain)) ? 1 : 0)); }); const x = b.nilai(r), A = Array.isArray(x) ? (x.length ? x : ['']) : [x || '']; A.forEach((v) => { if (!m.has(v)) m.set(v, 0); }); if ((!this.def.hitung || this.def.hitung(r, lain.concat([{ k: P.k, o: 'ya', v: A }]))) && this.cocok(r, lain.concat(this.def.dasar ? [{ k: P.k, o: 'ya', v: A }] : []))) A.forEach((v) => m.set(v, m.get(v) + 1)); });
         const nama = (v) => (b.nama && b.nama[v]) || v || 'Kosong', t = (P.t || '').toLowerCase();
         const L = [...m.entries()].sort((x, y) => (P.dulu.includes(y[0]) - P.dulu.includes(x[0])) || (b.semua ? 0 : (x[0] === '') - (y[0] === '') || nama(x[0]).localeCompare(nama(y[0]), 'id'))), T = L.filter(([v]) => !t || nama(v).toLowerCase().includes(t));
-        h = '<div class="f"><div class="sg" role="group" aria-label="Pembanding">' + [['ya', 'Salah satu dari'], ['bukan', 'Bukan']].map(([o, n]) => '<button data-a="op" data-v="' + o + '" data-f="o-' + o + '" aria-pressed="' + (d.o === o) + '">' + n + '</button>').join('') + '</div>' + (L.length > 7 ? '<input class="i" data-i="cariV" data-f="cariV" data-aw type="text" autocomplete="off" aria-label="Cari ' + esc(b.n) + '" placeholder="Cari di ' + L.length + ' pilihan" value="' + esc(P.t || '') + '">' : '') + '</div>'
+        h = '<div class="f"><div class="sg" role="group" aria-label="Pembanding">' + [['ya', b.g === 'isi' ? 'Memuat' : 'Salah satu dari'], ['bukan', b.g === 'isi' ? 'Tidak memuat' : 'Bukan']].map(([o, n]) => '<button data-a="op" data-v="' + o + '" data-f="o-' + o + '" aria-pressed="' + (d.o === o) + '">' + n + '</button>').join('') + '</div>' + (L.length > 7 ? '<input class="i" data-i="cariV" data-f="cariV" data-aw type="text" autocomplete="off" aria-label="Cari ' + esc(b.n) + '" placeholder="Cari di ' + L.length + ' pilihan" value="' + esc(P.t || '') + '">' : '') + '</div>'
           + T.map(([v, n]) => '<button class="r' + (n ? '' : ' nol') + '" role="checkbox" aria-checked="' + d.v.includes(v) + '" data-a="nilai" data-v="' + esc(v) + '" data-f="n-' + esc(v) + '"><span class="c" style="flex:none">' + IK.cek + '</span><span style="flex:1">' + esc(nama(v)) + '</span><span class="jm">' + rib(n) + '</span></button>').join('') + (T.length ? '' : '<p class="ps" style="padding:10px">Tidak ada pilihan bernama itu.</p>');
       } else {
         const O = OP[b.j].concat(b.kosong ? LAIN : []), u = b.j === 'uang', mt = b.mata || ['IDR'], satu = !['lewat', 'kosong', 'isi'].includes(d.o), dua = d.o === 'antara';
@@ -177,6 +186,7 @@
         h = '<div class="f">' + (u && mt.length > 1 ? '<select class="i" data-i="m" data-f="m" aria-label="Mata uang">' + mt.map((m) => '<option' + (m === d.m ? ' selected' : '') + '>' + m + '</option>').join('') + '</select>' : '') + '<select class="i" data-i="o" data-f="o" aria-label="Pembanding">' + O.map(([o, n]) => '<option value="' + o + '"' + (o === d.o ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>' + (satu ? isian(0, dua ? 'Dari' : 'Nilai') : '') + (dua ? isian(1, 'Sampai') : '') + '</div>';
       }
       const c = this.jadi(), n = this.jml(lain.concat(c ? [c] : []), this.st.q);
+      const kawan = b.g === 'isi' ? lain.filter((x) => this.dalam(x.k) && x.o !== 'bukan') : []; if (kawan.length && d.o !== 'bukan') h += '<p class="ps" style="padding:4px 10px">Berlaku di baris yang sama dengan ' + kawan.map((x) => esc(this.B(x.k).n) + ' ' + esc(this.kata(x)[1])).join(' dan ') + '.</p>';
       return [b.n, kepala + h + '<div class="kk">' + (this.st.s.some((x) => x.k === P.k) ? '<button class="lk" data-a="lepas" data-v="' + P.k + '" data-f="hapus">Lepas syarat</button>' : '<span></span>') + '<button class="u" data-a="selesai" data-f="selesai">Lihat ' + rib(n) + ' ' + esc(this.def.benda) + '</button></div>'];
     }
     p_simpan(P) {

@@ -669,7 +669,7 @@ class Component extends DCLogic {
     const NG = 'Menunggu jawaban', ng = (i) => s.st[i] === NG, dijawab = (i) => !s.st[i] && tj(i).length > 1;
     const janggal = (i) => !!D[i].buka;
     const sr = TmSaring.pakai('e21', {
-      kini: 20261128, cari: 'Nomor, pemasok, atau barang', benda: 'tagihan', baris: D, teks: (x) => [x.no, x.pem, x.brg, x.ref, x.pj].join(' '),
+      kini: 20261128, cari: 'Nomor, pemasok, atau barang', benda: 'tagihan', baris: D, isi: { baris: (x) => [{ brg: x.brg.replace(/^./, (h) => h.toUpperCase()), tagih: x.tagih, sat: x.sat }], ket: (l) => l.brg + ', ' + uang(l.tagih) + ' ' + l.sat }, teks: (x) => [x.no, x.pem, x.brg, x.ref, x.pj].join(' '),
       // Yang sedang menunggu jawaban hanya tampil kalau diminta. Yang sudah diputuskan tetap terlihat, tetapi tidak ikut dihitung.
       dasar: (x, c) => !ng(D.indexOf(x)) || c.some((y) => y.k === 'jwb'), hitung: (x) => !s.st[D.indexOf(x)] || ng(D.indexOf(x)),
       bidang: [
@@ -677,6 +677,7 @@ class Component extends DCLogic {
         { k: 'pem', n: 'Pemasok', j: 'pilihan', nilai: (x) => x.pem }, { k: 'pj', n: 'Pengaju', j: 'pilihan', nilai: (x) => x.pj },
         { k: 'jt', n: 'Jatuh tempo', j: 'tanggal', nilai: (x) => TmSaring.tanggal(x.jt, 20261128) }, { k: 'rp', n: 'Nilai', j: 'uang', nilai: (x) => x.rp }, { k: 'sel', n: 'Selisih', j: 'uang', nilai: (x) => x.sel },
         { k: 'jwb', n: 'Penjelasan', j: 'pilihan', nilai: (x) => { const i = D.indexOf(x); return ng(i) ? NG : dijawab(i) ? 'Sudah dijawab' : ''; }, semua: [NG, 'Sudah dijawab', ''], nama: { '': 'Belum ditanyakan' } },
+        { k: 'brg', n: 'Barang', g: 'isi', j: 'pilihan', nilai: (l) => l.brg }, { k: 'jml', n: 'Jumlah ditagih', g: 'isi', j: 'uang', polos: true, nilai: (l) => l.tagih },
         { k: 'pry', n: 'Proyek', g: 'tambahan', j: 'pilihan', nilai: (x) => ({ 'pelat besi': 'Gudang Cikarang 2', 'besi H': 'Gudang Cikarang 2', semen: 'Gudang Cikarang 2', 'panel beton': 'Ruko Bekasi', keramik: 'Ruko Bekasi' })[x.brg] || '' },
         { k: 'kur', n: 'Kurir', g: 'aplikasi', ket: 'Ekspedisi Kilat', j: 'pilihan', nilai: (x) => ['Truk sendiri', 'Kilat Kargo', ''][x.brg.length % 3] },
       ],
@@ -745,7 +746,7 @@ class Component extends DCLogic {
       },
       baris: D.map((x, i) => [x, i]).filter(([x]) => masuk(x)).map(([x, i]) => {
         const st = s.st[i], cekd = s.pilih.indexOf(i) >= 0, on = satuan && i === s.aktif;
-        return { id: 'b' + i, no: x.no, nama: x.no + ' ' + x.pem, pem: x.pem, pj: pj(i), als: x.als, sel: x.sel ? uang(x.sel) : '', jt: x.jt, lt: x.lewat && (!st || st === NG) ? 'lt' : '', rp: uang(x.rp), st: st === NG ? 'Ditanyakan' : st || (dijawab(i) ? 'Dijawab' : ''), kc: dijawab(i) ? 'jw' : '', sudah: !!st, cek: cekd, aks: on ? 'true' : 'false',
+        return { id: 'b' + i, no: x.no, nama: x.no + ' ' + x.pem, pem: x.pem, pj: pj(i), als: [sr.sebab(x), x.als].filter(Boolean).join(' · '), sel: x.sel ? uang(x.sel) : '', jt: x.jt, lt: x.lewat && (!st || st === NG) ? 'lt' : '', rp: uang(x.rp), st: st === NG ? 'Ditanyakan' : st || (dijawab(i) ? 'Dijawab' : ''), kc: dijawab(i) ? 'jw' : '', sudah: !!st, cek: cekd, aks: on ? 'true' : 'false',
           cls: (st && st !== NG ? 'sd ' : '') + (on ? 'ak' : cekd ? 'pl2' : ''), jg: janggal(i) ? 'jg' : '', kata: janggal(i) ? 'Buka' : 'Setujui', tombol: !satuan && !st, apung: s.mode === 'aktif' && on && !st && !banyak, teks: true,
           klik: () => { if (satuan) set({ isi: false, tulis: '', aktif: i, antre: s.antre.indexOf(i) >= 0 ? s.antre : [] }); }, pilih: () => cek(i),
           setuju: () => putus(i, 'Disetujui'), tolak: () => putus(i, 'Ditolak'), bukaRinci: (e) => { if (e && e.stopPropagation) e.stopPropagation(); set({ isi: false, tulis: '', aktif: i, buka: true, luas: false }); } };
