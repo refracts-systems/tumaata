@@ -66,9 +66,9 @@ export class SupplierAccountCreated extends Domain.Event("SupplierAccountCreated
 }) {}
 
 export class CreateSupplierAccount extends Domain.Command("CreateSupplierAccount", {
-  target: SupplierAccountId,
   input: {
     /** The Party relationship the service read, or null when Party has none. */
+    target: SupplierAccountId,
     relationship: Schema.NullOr(Schema.Struct({ kind: Schema.String, active: Schema.Boolean })),
     partyId: Schema.String,
     legalEntityId: Schema.String,
@@ -89,6 +89,7 @@ export class SupplierAccount extends Domain.Aggregate("SupplierAccount", {
   state: Schema.Union([NoSupplierAccount, SupplierAccountOfRelationship]),
   initial: NoSupplierAccount.make({}),
   commands: [CreateSupplierAccount],
+  keyOf: (cmd) => cmd.target,
   decide: {
     CreateSupplierAccount: (account, cmd) => {
       // The role check comes first, as in `createSupplierAccount`; the key never changes, so a
@@ -145,8 +146,11 @@ export class PurchaseOrderDrafted extends Domain.Event("PurchaseOrderDrafted", {
 }) {}
 
 export class DraftPurchaseOrder extends Domain.Command("DraftPurchaseOrder", {
-  target: PurchaseOrderId,
-  input: { supplierAccountId: Schema.String, lines: Schema.Array(LineInput) },
+  input: {
+    target: PurchaseOrderId,
+    supplierAccountId: Schema.String,
+    lines: Schema.Array(LineInput),
+  },
   events: [PurchaseOrderDrafted],
   rejects: [PurchaseOrderLinesInvalid, PurchaseOrderInvalidState],
 }) {}
@@ -175,16 +179,14 @@ const confirmRejects = [
 
 /** The older command: confirms, and asks for an exact approval when the policy requires one. */
 export class ConfirmPurchaseOrder extends Domain.Command("ConfirmPurchaseOrder", {
-  target: PurchaseOrderId,
-  input: approvalFields,
+  input: { target: PurchaseOrderId, ...approvalFields },
   events: [PurchaseOrderConfirmed],
   rejects: confirmRejects,
 }) {}
 
 /** Release: checks the approval is at least the total, then confirms exactly as above. */
 export class ReleasePurchaseOrder extends Domain.Command("ReleasePurchaseOrder", {
-  target: PurchaseOrderId,
-  input: approvalFields,
+  input: { target: PurchaseOrderId, ...approvalFields },
   events: [PurchaseOrderConfirmed],
   rejects: confirmRejects,
 }) {}
@@ -192,9 +194,7 @@ export class ReleasePurchaseOrder extends Domain.Command("ReleasePurchaseOrder",
 export class PurchaseOrderCancelled extends Domain.Event("PurchaseOrderCancelled", {}) {}
 
 export class CancelPurchaseOrder extends Domain.Command("CancelPurchaseOrder", {
-  target: PurchaseOrderId,
-  /** Whether a receipt exists for the order; the service reads it before it sends the command. */
-  input: { hasReceipts: Schema.Boolean },
+  input: { target: PurchaseOrderId, hasReceipts: Schema.Boolean },
   events: [PurchaseOrderCancelled],
   rejects: [PurchaseOrderNotFound, PurchaseOrderInvalidState, PurchaseOrderHasReceipts],
 }) {}
@@ -269,6 +269,7 @@ export class PurchaseOrder extends Domain.Aggregate("PurchaseOrder", {
   state: PurchaseOrderState,
   initial: absent,
   commands: [DraftPurchaseOrder, ConfirmPurchaseOrder, ReleasePurchaseOrder, CancelPurchaseOrder],
+  keyOf: (cmd) => cmd.target,
   decide: {
     DraftPurchaseOrder: (order, cmd) => {
       // Once drafted, no command changes the order's lines, supplier account, or total: the
@@ -354,8 +355,7 @@ export class SupplierPriceSet extends Domain.Event("SupplierPriceSet", {
 }) {}
 
 export class SetSupplierPrice extends Domain.Command("SetSupplierPrice", {
-  target: SupplierPriceId,
-  input: { unitPrice: FinancialMajorAmount },
+  input: { target: SupplierPriceId, unitPrice: FinancialMajorAmount },
   events: [SupplierPriceSet],
 }) {}
 
@@ -364,6 +364,7 @@ export class SupplierPrice extends Domain.Aggregate("SupplierPrice", {
   state: Schema.Struct({ unitPrice: Schema.NullOr(FinancialMajorAmount) }),
   initial: { unitPrice: null },
   commands: [SetSupplierPrice],
+  keyOf: (cmd) => cmd.target,
   decide: {
     SetSupplierPrice: (s, cmd) => [
       new SupplierPriceSet({ unitPrice: cmd.unitPrice, replaced: s.unitPrice }),

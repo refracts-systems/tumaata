@@ -1,4 +1,4 @@
-import { assert, describe, it } from "@effect/vitest"
+import { describe, it } from "@effect/vitest"
 import * as Data from "effect/Data"
 
 import * as Domain from "../../../../framework/foundation/domain-model/mod.ts"
@@ -52,8 +52,8 @@ const line = (itemId: string, sourceValue = "100.00") => ({
   inTransitQuantity: "0",
 })
 
-const accept = (items: ReadonlyArray<ReturnType<typeof line>>) =>
-  new AcceptOpening({ warehouseId: warehouse, cutoffDate: cutoff, lines: items })
+const accept = (target: AcceptOpening["target"], items: ReadonlyArray<ReturnType<typeof line>>) =>
+  new AcceptOpening({ target, warehouseId: warehouse, cutoffDate: cutoff, lines: items })
 
 const accepted = (items: ReadonlyArray<ReturnType<typeof line>>) =>
   new OpeningAccepted({ warehouseId: warehouse, cutoffDate: cutoff, lines: items })
@@ -68,13 +68,12 @@ const a = line("A")
 const b = line("B")
 
 describe("the opening stock load staged as a saga (INV-OPEN-5)", () => {
-  it("the model is well defined", () =>
-    assert.deepStrictEqual(Domain.verify(InventoryOpeningPosting), []))
+  it.effect("the model is well defined", () => story())
 
   // [INV-OPEN-5]
   it.effect("the load is recorded, the journal posted once, and every position loaded", () =>
     story(
-      Story.when(opening, accept([a, b])),
+      Story.when(accept(opening.id, [a, b])),
       Story.then(opening, accepted([a, b])),
       Story.then(journal, posted("20000")),
       Story.then(position("A"), loaded),
@@ -87,7 +86,7 @@ describe("the opening stock load staged as a saga (INV-OPEN-5)", () => {
   // [INV-OPEN-5]
   it.effect("stock with no value posts no journal", () =>
     story(
-      Story.when(opening, accept([line("A", "0.00")])),
+      Story.when(accept(opening.id, [line("A", "0.00")])),
       Story.then(opening, accepted([line("A", "0.00")])),
       Story.then(journal),
       Story.then(position("A"), loaded),
@@ -100,7 +99,7 @@ describe("the opening stock load staged as a saga (INV-OPEN-5)", () => {
   it.effect("a refused position leaves the journal and one reversal marked as a failed load", () =>
     story(
       Story.given(position("B"), new ItemDeactivated()),
-      Story.when(opening, accept([a, b])),
+      Story.when(accept(opening.id, [a, b])),
       Story.then(opening, accepted([a, b])),
       // The journal stays recorded and is reversed once; the position A loaded is unloaded.
       Story.then(journal, posted("20000"), reversed("20000")),
@@ -120,28 +119,28 @@ describe("the opening stock load staged as a saga (INV-OPEN-5)", () => {
   it.effect("a journal is posted once per reference and a reversed one is never posted again", () =>
     story(
       Story.given(journal, posted("20000")),
-      Story.when(journal, new PostOpeningJournal({ amountMinor: "20000" })),
+      Story.when(new PostOpeningJournal({ target: journal.id, amountMinor: "20000" })),
       Story.then(journal),
-      Story.when(journal, new ReverseOpeningJournal({})),
+      Story.when(new ReverseOpeningJournal({ target: journal.id })),
       Story.then(journal, reversed("20000")),
-      Story.when(journal, new ReverseOpeningJournal({})),
+      Story.when(new ReverseOpeningJournal({ target: journal.id })),
       Story.then(journal),
       // A retry after the reversal posts nothing: the load is parked, not completed without a journal.
-      Story.when(journal, new PostOpeningJournal({ amountMinor: "20000" })),
+      Story.when(new PostOpeningJournal({ target: journal.id, amountMinor: "20000" })),
       Story.then(journal),
     ),
   )
 
   // [INV-OPEN-5]
   it.effect("a reversal with nothing posted records nothing", () =>
-    story(Story.when(journal, new ReverseOpeningJournal({})), Story.then(journal)),
+    story(Story.when(new ReverseOpeningJournal({ target: journal.id })), Story.then(journal)),
   )
 
   // [INV-OPEN-5]
   it.effect("an item deactivated after it was loaded does not undo the load", () =>
     story(
       Story.given(position("A"), loaded),
-      Story.when(position("A"), new DeactivateItem({})),
+      Story.when(new DeactivateItem({ target: position("A").id })),
       Story.then(position("A")),
     ),
   )

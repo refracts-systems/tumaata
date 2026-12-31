@@ -47,8 +47,7 @@ export class MoveRecorded extends Domain.Event("MoveRecorded", {
 }) {}
 
 export class RecordMove extends Domain.Command("RecordMove", {
-  target: DocumentId,
-  input: { legalEntityId: Schema.String, lines: Schema.Array(MoveLine) },
+  input: { target: DocumentId, legalEntityId: Schema.String, lines: Schema.Array(MoveLine) },
   events: [MoveRecorded],
 }) {}
 
@@ -61,6 +60,7 @@ export class StockDocument extends Domain.Aggregate("StockDocument", {
   state: Schema.Union([Unrecorded, Recorded]),
   initial: Unrecorded.make({}),
   commands: [RecordMove],
+  keyOf: (cmd) => cmd.target,
   decide: {
     RecordMove: (s, cmd) =>
       Predicate.isTagged(s, "Unrecorded")
@@ -96,8 +96,8 @@ export class MoveReversed extends Domain.Event("MoveReversed", {
 }) {}
 
 export class MoveStock extends Domain.Command("MoveStock", {
-  target: ItemId,
   input: {
+    target: ItemId,
     documentId: Schema.String,
     itemId: Schema.String,
     quantity: Schema.String,
@@ -108,8 +108,7 @@ export class MoveStock extends Domain.Command("MoveStock", {
 }) {}
 
 export class ReverseMove extends Domain.Command("ReverseMove", {
-  target: ItemId,
-  input: { documentId: Schema.String },
+  input: { target: ItemId, documentId: Schema.String },
   events: [MoveReversed],
 }) {}
 
@@ -127,6 +126,7 @@ export class ValuedItem extends Domain.Aggregate("ValuedItem", {
   state: Valued,
   initial: { quantity: "0", value: "0", moved: {} },
   commands: [MoveStock, ReverseMove],
+  keyOf: (cmd) => cmd.target,
   decide: {
     MoveStock: (s, cmd) => {
       if (s.moved[cmd.documentId] !== undefined) return []
@@ -198,8 +198,7 @@ export class MoveJournalPosted extends Domain.Event("MoveJournalPosted", {
 }) {}
 
 export class PostMoveJournal extends Domain.Command("PostMoveJournal", {
-  target: JournalRef,
-  input: { gainsMinor: Schema.String, lossesMinor: Schema.String },
+  input: { target: JournalRef, gainsMinor: Schema.String, lossesMinor: Schema.String },
   events: [MoveJournalPosted],
 }) {}
 
@@ -211,6 +210,7 @@ export class MoveJournal extends Domain.Aggregate("MoveJournal", {
   state: Schema.Union([Unposted, Posted]),
   initial: Unposted.make({}),
   commands: [PostMoveJournal],
+  keyOf: (cmd) => cmd.target,
   decide: {
     PostMoveJournal: (s, cmd) =>
       Predicate.isTagged(s, "Unposted")
@@ -230,14 +230,12 @@ export class MoveApplied extends Domain.Event("MoveApplied", {}) {}
 export class MoveParked extends Domain.Event("MoveParked", { reason: Schema.String }) {}
 
 export class MarkMoveApplied extends Domain.Command("MarkMoveApplied", {
-  target: DocumentId,
-  input: {},
+  input: { target: DocumentId },
   events: [MoveApplied],
 }) {}
 
 export class ParkMove extends Domain.Command("ParkMove", {
-  target: DocumentId,
-  input: { reason: Schema.String },
+  input: { target: DocumentId, reason: Schema.String },
   events: [MoveParked],
 }) {}
 
@@ -250,6 +248,7 @@ export class MoveStatus extends Domain.Aggregate("MoveStatus", {
   state: Schema.Union([Applying, Applied, Parked]),
   initial: Applying.make({}),
   commands: [MarkMoveApplied, ParkMove],
+  keyOf: (cmd) => cmd.target,
   decide: {
     MarkMoveApplied: (s) => (Predicate.isTagged(s, "Applying") ? [new MoveApplied()] : []),
     ParkMove: (s, cmd) =>
@@ -285,7 +284,7 @@ export const ApplyMoveLive = ApplyMove.toLayer(
       yield* Workflow.addFinalizer((exit) =>
         Exit.isFailure(exit)
           ? statuses
-              .send(key, new ParkMove({ reason: "an item could not be moved" }))
+              .send(new ParkMove({ target: key, reason: "an item could not be moved" }))
               .pipe(Effect.asVoid, Effect.orDie)
           : Effect.void,
       )
@@ -302,7 +301,7 @@ export const ApplyMoveLive = ApplyMove.toLayer(
           success: Moved,
           error: StockValuationUnavailable,
           execute: items
-            .send(target, new MoveStock({ documentId: key, itemId, quantity, receiptValue }))
+            .send(new MoveStock({ target, documentId: key, itemId, quantity, receiptValue }))
             .pipe(
               Effect.map((receipt) => {
                 const values = receipt.events.flatMap((event) =>
@@ -318,7 +317,7 @@ export const ApplyMoveLive = ApplyMove.toLayer(
               ? Activity.make({
                   name: `reverse:${itemId}`,
                   execute: items
-                    .send(target, new ReverseMove({ documentId: key }))
+                    .send(new ReverseMove({ target, documentId: key }))
                     .pipe(Effect.asVoid, Effect.orDie),
                 })
               : Effect.void,
@@ -336,8 +335,11 @@ export const ApplyMoveLive = ApplyMove.toLayer(
           name: "journal",
           execute: journals
             .send(
-              journalRef(key),
-              new PostMoveJournal({ gainsMinor: String(gains), lossesMinor: String(losses) }),
+              new PostMoveJournal({
+                target: journalRef(key),
+                gainsMinor: String(gains),
+                lossesMinor: String(losses),
+              }),
             )
             .pipe(Effect.asVoid, Effect.orDie),
         })
@@ -345,7 +347,9 @@ export const ApplyMoveLive = ApplyMove.toLayer(
 
       yield* Activity.make({
         name: "applied",
-        execute: statuses.send(key, new MarkMoveApplied({})).pipe(Effect.asVoid, Effect.orDie),
+        execute: statuses
+          .send(new MarkMoveApplied({ target: key }))
+          .pipe(Effect.asVoid, Effect.orDie),
       })
     })
   }),

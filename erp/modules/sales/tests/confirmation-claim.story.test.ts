@@ -55,8 +55,13 @@ const tenant = "t-1"
 const claimOf = (key: string) => ConfirmationKeyClaim.ref(ClaimId.make(`${tenant}/${key}`))
 const request = (id: string) => ConfirmationRequest.ref(id)
 
-const ask = (orderId: string, confirmationKey: string) =>
-  new RequestConfirmation({ orderId, confirmationKey, claimId: `${tenant}/${confirmationKey}` })
+const ask = (target: RequestConfirmation["target"], orderId: string, confirmationKey: string) =>
+  new RequestConfirmation({
+    target,
+    orderId,
+    confirmationKey,
+    claimId: `${tenant}/${confirmationKey}`,
+  })
 
 const requested = (orderId: string, confirmationKey: string) =>
   new ConfirmationRequested({ orderId, confirmationKey, claimId: `${tenant}/${confirmationKey}` })
@@ -67,14 +72,13 @@ const completed = Outcome.Completed({ result: undefined })
 const conflict = Outcome.Rejected({ rejection: new SalesOrderConfirmationIdempotencyConflict() })
 
 describe("the claim protocol for the confirmation key (SAL-ORDER-2)", () => {
-  it("the model is well defined", () =>
-    assert.deepStrictEqual(Domain.verify(SalesConfirmationClaims), []))
+  it.effect("the model is well defined", () => story())
 
   // [SAL-ORDER-2]
   it.effect("a free key is claimed and the order is confirmed under it", () =>
     story(
       Story.given(order1, created),
-      Story.when(request("r-1"), ask("o-1", "k-1")),
+      Story.when(ask(request("r-1").id, "o-1", "k-1")),
       Story.then(request("r-1"), requested("o-1", "k-1"), done),
       Story.then(order1, confirmed("k-1")),
       Story.then(claimOf("k-1"), new KeyClaimed({ holder: "o-1" })),
@@ -88,7 +92,7 @@ describe("the claim protocol for the confirmation key (SAL-ORDER-2)", () => {
       Story.given(order1, created, confirmed("k-1")),
       Story.given(claimOf("k-1"), new KeyClaimed({ holder: "o-1" })),
       Story.given(order2, created),
-      Story.when(request("r-2"), ask("o-2", "k-1")),
+      Story.when(ask(request("r-2").id, "o-2", "k-1")),
       Story.then(request("r-2"), requested("o-2", "k-1"), refused),
       Story.then(order2),
       Story.then(claimOf("k-1")),
@@ -101,7 +105,7 @@ describe("the claim protocol for the confirmation key (SAL-ORDER-2)", () => {
     story(
       Story.given(order1, created, confirmed("k-1")),
       Story.given(claimOf("k-1"), new KeyClaimed({ holder: "o-1" })),
-      Story.when(request("r-3"), ask("o-1", "k-1")),
+      Story.when(ask(request("r-3").id, "o-1", "k-1")),
       Story.then(request("r-3"), requested("o-1", "k-1"), done),
       Story.then(order1),
       Story.then(claimOf("k-1")),
@@ -115,7 +119,7 @@ describe("the claim protocol for the confirmation key (SAL-ORDER-2)", () => {
       Story.given(order1, created, confirmed("k-1")),
       Story.given(claimOf("k-1"), new KeyClaimed({ holder: "o-1" })),
       // The order carries k-1, so k-2 conflicts on the order after the claim was taken.
-      Story.when(request("r-4"), ask("o-1", "k-2")),
+      Story.when(ask(request("r-4").id, "o-1", "k-2")),
       Story.then(request("r-4"), requested("o-1", "k-2"), refused),
       Story.then(order1),
       Story.then(
@@ -126,7 +130,7 @@ describe("the claim protocol for the confirmation key (SAL-ORDER-2)", () => {
       Story.saga(ConfirmWithClaim, request("r-4"), conflict),
       // The key is free again for any order.
       Story.given(order2, created),
-      Story.when(request("r-5"), ask("o-2", "k-2")),
+      Story.when(ask(request("r-5").id, "o-2", "k-2")),
       Story.then(request("r-5"), requested("o-2", "k-2"), done),
       Story.then(order2, confirmed("k-2")),
       Story.then(claimOf("k-2"), new KeyClaimed({ holder: "o-2" })),
@@ -139,7 +143,7 @@ describe("the claim protocol for the confirmation key (SAL-ORDER-2)", () => {
     story(
       Story.given(order1, created, confirmed("k-1"), new OrderCancelled()),
       Story.given(claimOf("k-1"), new KeyClaimed({ holder: "o-1" })),
-      Story.when(request("r-6"), ask("o-1", "k-1")),
+      Story.when(ask(request("r-6").id, "o-1", "k-1")),
       Story.then(request("r-6"), requested("o-1", "k-1"), refused),
       Story.then(order1),
       // The holder's retry took nothing, so nothing is released: the cancelled order still carries
@@ -161,11 +165,11 @@ describe("the claim protocol for the confirmation key (SAL-ORDER-2)", () => {
       Story.given(claimOf("k-1"), new KeyClaimed({ holder: "o-1" })),
       Story.given(order2, created),
       // Another order sees a false conflict while the claim is stale...
-      Story.when(request("r-7"), ask("o-2", "k-1")),
+      Story.when(ask(request("r-7").id, "o-2", "k-1")),
       Story.then(request("r-7"), requested("o-2", "k-1"), refused),
       Story.saga(ConfirmWithClaim, request("r-7"), conflict),
       // ...the holder's own retry takes nothing and confirms.
-      Story.when(request("r-8"), ask("o-1", "k-1")),
+      Story.when(ask(request("r-8").id, "o-1", "k-1")),
       Story.then(request("r-8"), requested("o-1", "k-1"), done),
       Story.then(order1, confirmed("k-1")),
       Story.saga(ConfirmWithClaim, request("r-8"), completed),
@@ -179,9 +183,9 @@ describe("the claim protocol for the confirmation key (SAL-ORDER-2)", () => {
       Story.given(claimOf("k-1"), new KeyClaimed({ holder: "o-1" })),
       Story.given(order2, created),
       // The sweep reads the holder (it carries no key), asks `staleClaim`, and releases.
-      Story.when(claimOf("k-1"), new ReleaseKey({ holder: "o-1" })),
+      Story.when(new ReleaseKey({ target: claimOf("k-1").id, holder: "o-1" })),
       Story.then(claimOf("k-1"), new KeyReleased({ holder: "o-1" })),
-      Story.when(request("r-9"), ask("o-2", "k-1")),
+      Story.when(ask(request("r-9").id, "o-2", "k-1")),
       Story.then(request("r-9"), requested("o-2", "k-1"), done),
       Story.then(order2, confirmed("k-1")),
       Story.then(claimOf("k-1"), new KeyClaimed({ holder: "o-2" })),
@@ -199,11 +203,11 @@ describe("the claim protocol for the confirmation key (SAL-ORDER-2)", () => {
   it.effect("only the holder can release a claim, and claiming twice is a no-op", () =>
     story(
       Story.given(claimOf("k-1"), new KeyClaimed({ holder: "o-1" })),
-      Story.when(claimOf("k-1"), new ReleaseKey({ holder: "o-2" })),
+      Story.when(new ReleaseKey({ target: claimOf("k-1").id, holder: "o-2" })),
       Story.then(claimOf("k-1")),
-      Story.when(claimOf("k-1"), new ClaimKey({ holder: "o-1" })),
+      Story.when(new ClaimKey({ target: claimOf("k-1").id, holder: "o-1" })),
       Story.then(claimOf("k-1")),
-      Story.when(claimOf("k-1"), new ClaimKey({ holder: "o-2" })),
+      Story.when(new ClaimKey({ target: claimOf("k-1").id, holder: "o-2" })),
       Story.rejected(new ClaimHeld({ holder: "o-1" })),
       Story.then(claimOf("k-1")),
     ),

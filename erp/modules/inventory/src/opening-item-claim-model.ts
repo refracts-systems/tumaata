@@ -54,15 +54,13 @@ export class ItemClaimed extends Domain.Event("OpeningItemClaimed", { holder: Sc
 export class ItemReleased extends Domain.Event("OpeningItemReleased", { holder: Schema.String }) {}
 
 export class ClaimItem extends Domain.Command("ClaimOpeningItem", {
-  target: ClaimId,
-  input: { holder: Schema.String },
+  input: { target: ClaimId, holder: Schema.String },
   events: [ItemClaimed],
   rejects: [ClaimHeld],
 }) {}
 
 export class ReleaseItem extends Domain.Command("ReleaseOpeningItem", {
-  target: ClaimId,
-  input: { holder: Schema.String },
+  input: { target: ClaimId, holder: Schema.String },
   events: [ItemReleased],
 }) {}
 
@@ -74,6 +72,7 @@ export class OpeningItemClaim extends Domain.Aggregate("OpeningItemClaim", {
   state: Schema.Union([Free, Held]),
   initial: Free.make({}),
   commands: [ClaimItem, ReleaseItem],
+  keyOf: (cmd) => cmd.target,
   decide: {
     ClaimOpeningItem: (claim, cmd) => {
       if (!Predicate.isTagged(claim, "Held")) return [new ItemClaimed({ holder: cmd.holder })]
@@ -125,20 +124,17 @@ export class OpeningRequestRefused extends Domain.Event("OpeningRequestRefused",
 }) {}
 
 export class RequestOpening extends Domain.Command("RequestOpening", {
-  target: RequestId,
-  input: RequestInput,
+  input: { target: RequestId, ...RequestInput },
   events: [OpeningRequested],
 }) {}
 
 export class CompleteOpeningRequest extends Domain.Command("CompleteOpeningRequest", {
-  target: RequestId,
-  input: {},
+  input: { target: RequestId },
   events: [OpeningRequestCompleted],
 }) {}
 
 export class RefuseOpeningRequest extends Domain.Command("RefuseOpeningRequest", {
-  target: RequestId,
-  input: { reason: Schema.String },
+  input: { target: RequestId, reason: Schema.String },
   events: [OpeningRequestRefused],
 }) {}
 
@@ -152,6 +148,7 @@ export class OpeningRequest extends Domain.Aggregate("OpeningRequest", {
   state: Schema.Union([NoRequest, InProgress, Completed, Refused]),
   initial: NoRequest.make({}),
   commands: [RequestOpening, CompleteOpeningRequest, RefuseOpeningRequest],
+  keyOf: (cmd) => cmd.target,
   decide: {
     RequestOpening: (s, cmd) =>
       Predicate.isTagged(s, "NoRequest")
@@ -184,15 +181,18 @@ type Run = Schema.Struct<typeof RequestInput>["Type"] & { readonly key: typeof R
 
 /** The command carries the approval key only when the request states one. */
 const acceptOpening = (
+  target: AcceptOpening["target"],
   run: Pick<Run, "warehouseId" | "cutoffDate" | "revaluationApprovedBy" | "lines">,
 ) =>
   run.revaluationApprovedBy === null
     ? new AcceptOpening({
+        target,
         warehouseId: run.warehouseId,
         cutoffDate: run.cutoffDate,
         lines: run.lines,
       })
     : new AcceptOpening({
+        target,
         warehouseId: run.warehouseId,
         cutoffDate: run.cutoffDate,
         revaluationApprovedBy: run.revaluationApprovedBy,
@@ -230,7 +230,7 @@ export const OpenWithClaimsLive = OpenWithClaims.toLayer(
       yield* Workflow.addFinalizer((exit) =>
         Exit.isFailure(exit)
           ? requests
-              .send(key, new RefuseOpeningRequest({ reason: "rejected" }))
+              .send(new RefuseOpeningRequest({ target: key, reason: "rejected" }))
               .pipe(Effect.asVoid, Effect.orDie)
           : Effect.void,
       )
@@ -246,7 +246,7 @@ export const OpenWithClaimsLive = OpenWithClaims.toLayer(
             name: `claim:${itemId}`,
             success: Schema.Boolean,
             error: OpeningStockAlreadyLoaded,
-            execute: claims.send(target, new ClaimItem({ holder: openingId })).pipe(
+            execute: claims.send(new ClaimItem({ target, holder: openingId })).pipe(
               Effect.map((receipt) => receipt.events.length > 0),
               Effect.catchTag("OpeningItemClaimHeld", () =>
                 Effect.fail(new OpeningStockAlreadyLoaded({ warehouseId, itemId })),
@@ -258,7 +258,7 @@ export const OpenWithClaimsLive = OpenWithClaims.toLayer(
                 ? Activity.make({
                     name: `release:${itemId}`,
                     execute: claims
-                      .send(target, new ReleaseItem({ holder: openingId }))
+                      .send(new ReleaseItem({ target, holder: openingId }))
                       .pipe(Effect.asVoid, Effect.orDie),
                   })
                 : Effect.void,
@@ -281,8 +281,12 @@ export const OpenWithClaimsLive = OpenWithClaims.toLayer(
         ]),
         execute: openings
           .send(
-            OpeningLoadId.make(openingId),
-            acceptOpening({ warehouseId, cutoffDate, revaluationApprovedBy, lines }),
+            acceptOpening(OpeningLoadId.make(openingId), {
+              warehouseId,
+              cutoffDate,
+              revaluationApprovedBy,
+              lines,
+            }),
           )
           .pipe(Effect.asVoid),
       })
@@ -290,7 +294,7 @@ export const OpenWithClaimsLive = OpenWithClaims.toLayer(
       yield* Activity.make({
         name: "complete",
         execute: requests
-          .send(key, new CompleteOpeningRequest({}))
+          .send(new CompleteOpeningRequest({ target: key }))
           .pipe(Effect.asVoid, Effect.orDie),
       })
     })

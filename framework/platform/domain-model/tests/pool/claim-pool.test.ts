@@ -118,7 +118,7 @@ it.live.skipIf(skipReason !== undefined)(
 
       // Wait until the service answers.
       yield* client
-        .ClaimKey(ClaimId.make("warmup"), { holder: "warmup" })
+        .ClaimKey({ target: ClaimId.make("warmup"), holder: "warmup" })
         .pipe(Effect.retry({ schedule: Schedule.spaced(Duration.seconds(2)), times: 90 }))
 
       // Every holder claims every key at once: `keys` x `holders` overlapping commands.
@@ -129,7 +129,7 @@ it.live.skipIf(skipReason !== undefined)(
       const outcomes = yield* Effect.forEach(
         attempts,
         ({ key, holder }) =>
-          client.ClaimKey(ClaimId.make(key), { holder }).pipe(
+          client.ClaimKey({ target: ClaimId.make(key), holder }).pipe(
             Effect.result,
             Effect.map((result) => ({ key, holder, result })),
           ),
@@ -186,16 +186,16 @@ it.live.skipIf(skipReason !== undefined)(
 
       const winner = accepted?.holder ?? ""
 
-      yield* client.ClaimKey(first, { holder: winner })
+      yield* client.ClaimKey({ target: first, holder: winner })
       assert.strictEqual(yield* Effect.sync(() => events("KeyClaimed", "k-0")), 1)
 
-      yield* client.ReleaseKey(first, { holder: "someone-else" })
+      yield* client.ReleaseKey({ target: first, holder: "someone-else" })
       assert.strictEqual(yield* Effect.sync(() => events("KeyReleased", "k-0")), 0)
 
-      yield* client.ReleaseKey(first, { holder: winner })
+      yield* client.ReleaseKey({ target: first, holder: winner })
       assert.strictEqual(yield* Effect.sync(() => events("KeyReleased", "k-0")), 1)
 
-      yield* client.ClaimKey(first, { holder: "second-holder" })
+      yield* client.ClaimKey({ target: first, holder: "second-holder" })
       assert.strictEqual(yield* Effect.sync(() => events("KeyClaimed", "k-0")), 2)
     }).pipe(
       Effect.ensuring(alchemy("destroy", "v4").pipe(Effect.ignore)),

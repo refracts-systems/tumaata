@@ -67,8 +67,8 @@ export class SupplierBillPosted extends Domain.Event("SupplierBillPosted", {
  * and the total (tax comes from Tax and is not this aggregate's to know).
  */
 export class PostSupplierBill extends Domain.Command("PostSupplierBill", {
-  target: InvoiceId,
   input: {
+    target: InvoiceId,
     total: FinancialMajorAmount,
     lines: Schema.Array(BillLine),
     orderLines: Schema.Array(MatchingLine),
@@ -89,8 +89,12 @@ export class SettlementApplied extends Domain.Event("SettlementApplied", {
 }) {}
 
 export class ApplySettlement extends Domain.Command("ApplySettlement", {
-  target: InvoiceId,
-  input: { amount: FinancialMajorAmount, source: Source, settledOn: Schema.String },
+  input: {
+    target: InvoiceId,
+    amount: FinancialMajorAmount,
+    source: Source,
+    settledOn: Schema.String,
+  },
   events: [SettlementApplied],
   rejects: [BillingDocumentNotFound, SettlementExceedsOpenAmount, SettlementConflict],
 }) {}
@@ -114,6 +118,7 @@ export class BillingDocument extends Domain.Aggregate("BillingDocument", {
   state: DocumentState,
   initial: Unposted.make({}),
   commands: [PostSupplierBill, ApplySettlement],
+  keyOf: (cmd) => cmd.target,
   decide: {
     PostSupplierBill: (document, cmd) => {
       // A repeated bill id returns the posted bill.
@@ -206,8 +211,7 @@ const RenderInput = {
 export class RenderInputRecorded extends Domain.Event("RenderInputRecorded", RenderInput) {}
 
 export class RecordRenderInput extends Domain.Command("RecordRenderInput", {
-  target: InvoiceId,
-  input: RenderInput,
+  input: { target: InvoiceId, ...RenderInput },
   events: [RenderInputRecorded],
   rejects: [RenderInputConflict],
 }) {}
@@ -220,8 +224,12 @@ export class RenderArtifactStored extends Domain.Event("RenderArtifactStored", {
 }) {}
 
 export class CompleteRender extends Domain.Command("CompleteRender", {
-  target: InvoiceId,
-  input: { artifactId: Schema.String, contentHash: Schema.String, pageCount: Schema.Int },
+  input: {
+    target: InvoiceId,
+    artifactId: Schema.String,
+    contentHash: Schema.String,
+    pageCount: Schema.Int,
+  },
   events: [RenderArtifactStored],
   rejects: [RenderInputMissing, RenderArtifactExists],
 }) {}
@@ -243,6 +251,7 @@ export class InvoiceRender extends Domain.Aggregate("InvoiceRender", {
   state: RenderState,
   initial: NoRender.make({}),
   commands: [RecordRenderInput, CompleteRender],
+  keyOf: (cmd) => cmd.target,
   decide: {
     RecordRenderInput: (render, cmd) => {
       if (!Predicate.isTagged(render, "Staged")) {

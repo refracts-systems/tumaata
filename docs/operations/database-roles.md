@@ -240,11 +240,10 @@ The Effect Cluster host of the domain model port (ADR-0124) keeps aggregate stat
 connect as its own login, `tumaata_domain_host`, through `CLUSTER_DATABASE_URL`; the host names its table
 without a schema, so `ALTER ROLE tumaata_domain_host SET search_path = domain_model`.
 
-`tumaata_domain_host` receives `USAGE` and `CREATE` on the `domain_model` schema and
-`SELECT`, `INSERT`, `UPDATE`, and `DELETE` on the table, and nothing else. `CREATE` is
-required: the host runs `CREATE TABLE IF NOT EXISTS` at startup, and PostgreSQL checks the schema
-privilege before it checks whether the table exists. The schema holds only host tables so that this
-`CREATE` reaches nothing else. A trigger on the table, which the host role does not own, refuses
+`tumaata_domain_host` receives `USAGE` on the `domain_model` schema and `SELECT`, `INSERT`,
+`UPDATE`, and `DELETE` on the table, and nothing else. Since beta.88 the host looks for its column
+`at` and its index at startup and runs no DDL when both exist, and the migrations make both, so it
+needs no `CREATE`. A trigger on the table, which the host role does not own, refuses
 `UPDATE`, `DELETE`, and `TRUNCATE` of recorded events (`event:` keys). Only the API composition
 roots that host the model read or write this table; `tumaata_reporting` has no grant.
 

@@ -47,7 +47,7 @@ const refOf = (tenantId: string, legalEntityId: string, bankAccountId: string, t
   )
 
 describe("Settlement derived ids on Alchemy", () => {
-  it("the model is well defined", () => assert.deepStrictEqual(Domain.verify(Settlement), []))
+  it.effect("the model is well defined", () => story())
 
   // [SET-BANK-2]
   it.effect("importing the same file again returns the statement and records nothing", () =>
@@ -58,9 +58,9 @@ describe("Settlement derived ids on Alchemy", () => {
       assert.strictEqual(again.id, first.id)
 
       yield* story(
-        Story.when(first, new ImportStatement({ content })),
+        Story.when(new ImportStatement({ target: first.id, content })),
         Story.then(first, imported),
-        Story.when(again, new ImportStatement({ content })),
+        Story.when(new ImportStatement({ target: again.id, content })),
         Story.then(again),
       )
     }),
@@ -76,7 +76,7 @@ describe("Settlement derived ids on Alchemy", () => {
 
       yield* story(
         Story.given(first, imported),
-        Story.when(second, new ImportStatement({ content: otherContent })),
+        Story.when(new ImportStatement({ target: second.id, content: otherContent })),
         Story.then(
           second,
           new StatementImported({ lines: [{ ...imported.lines[0]!, amount: "10.01" }] }),
@@ -102,7 +102,7 @@ describe("Settlement derived ids on Alchemy", () => {
 
       yield* story(
         Story.given(base, imported),
-        Story.when(foreign, new ImportStatement({ content })),
+        Story.when(new ImportStatement({ target: foreign.id, content })),
         Story.then(foreign, imported),
       )
     }),
@@ -115,7 +115,9 @@ describe("Settlement derived ids on Alchemy", () => {
 
       yield* story(
         Story.given(ref, imported),
-        Story.when(ref, new ImportStatement({ content: `${header}\n2026-10-01,Line,,0` })),
+        Story.when(
+          new ImportStatement({ target: ref.id, content: `${header}\n2026-10-01,Line,,0` }),
+        ),
         Story.rejected(new InvalidBankStatement({ row: 2, reason: "amount must not be zero" })),
       )
     }),

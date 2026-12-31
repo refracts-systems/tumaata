@@ -45,8 +45,8 @@ const posted = (total: string) =>
 
 const source = (id: string) => ({ type: "billing.customer_credit_note", id })
 
-const settle = (amount: string, id: string) =>
-  new ApplySettlement({ amount, source: source(id), settledOn: "2026-11-01" })
+const settle = (target: ApplySettlement["target"], amount: string, id: string) =>
+  new ApplySettlement({ target, amount, source: source(id), settledOn: "2026-11-01" })
 
 const openAmountOf = (state: typeof BillingDocument.definition.state.Type) =>
   Predicate.isTagged(state, "Posted") ? state.openAmount : undefined
@@ -55,15 +55,15 @@ const settled = (amount: string, id: string, openAfter: string) =>
   new SettlementApplied({ amount, source: source(id), settledOn: "2026-11-01", openAfter })
 
 describe("Billing on Alchemy", () => {
-  it("the model is well defined", () => assert.deepStrictEqual(Domain.verify(Billing), []))
+  it.effect("the model is well defined", () => story())
 
   // [BIL-SET-1]
   it.effect("settles up to the open amount and lowers it each time", () =>
     story(
       Story.given(doc, posted("100.00")),
-      Story.when(doc, settle("40.00", "s-1")),
+      Story.when(settle(doc.id, "40.00", "s-1")),
       Story.then(doc, settled("40.00", "s-1", "60.00")),
-      Story.when(doc, settle("60.00", "s-2")),
+      Story.when(settle(doc.id, "60.00", "s-2")),
       Story.then(doc, settled("60.00", "s-2", "0.00")),
       Story.state(doc, (state) => assert.strictEqual(openAmountOf(state), "0.00")),
     ),
@@ -73,12 +73,12 @@ describe("Billing on Alchemy", () => {
   it.effect("refuses a settlement above the open amount and changes nothing", () =>
     story(
       Story.given(doc, posted("100.00"), settled("40.00", "s-1", "60.00")),
-      Story.when(doc, settle("60.01", "s-2")),
+      Story.when(settle(doc.id, "60.01", "s-2")),
       Story.rejected(new SettlementExceedsOpenAmount({ openAmount: "60.00", requested: "60.01" })),
       Story.then(doc),
-      Story.when(doc, settle("60.00", "s-2")),
+      Story.when(settle(doc.id, "60.00", "s-2")),
       Story.then(doc, settled("60.00", "s-2", "0.00")),
-      Story.when(doc, settle("0.01", "s-3")),
+      Story.when(settle(doc.id, "0.01", "s-3")),
       Story.rejected(new SettlementExceedsOpenAmount({ openAmount: "0.00", requested: "0.01" })),
       Story.then(doc),
     ),
@@ -90,9 +90,9 @@ describe("Billing on Alchemy", () => {
     () =>
       story(
         Story.given(doc, posted("100.00"), settled("40.00", "s-1", "60.00")),
-        Story.when(doc, settle("40.00", "s-1")),
+        Story.when(settle(doc.id, "40.00", "s-1")),
         Story.then(doc),
-        Story.when(doc, settle("41.00", "s-1")),
+        Story.when(settle(doc.id, "41.00", "s-1")),
         Story.rejected(new SettlementConflict({ sourceId: "s-1" })),
         Story.then(doc),
       ),
@@ -102,16 +102,16 @@ describe("Billing on Alchemy", () => {
   it.effect("keeps a replay a no-op after the document is fully settled", () =>
     story(
       Story.given(doc, posted("100.00"), settled("100.00", "s-1", "0.00")),
-      Story.when(doc, settle("100.00", "s-1")),
+      Story.when(settle(doc.id, "100.00", "s-1")),
       Story.then(doc),
-      Story.when(doc, settle("100.01", "s-1")),
+      Story.when(settle(doc.id, "100.01", "s-1")),
       Story.rejected(new SettlementConflict({ sourceId: "s-1" })),
     ),
   )
 
   // [BIL-SET-1]
   it.effect("settles only a posted document", () =>
-    story(Story.when(doc, settle("1.00", "s-1")), Story.rejected(new BillingDocumentNotFound())),
+    story(Story.when(settle(doc.id, "1.00", "s-1")), Story.rejected(new BillingDocumentNotFound())),
   )
 
   // [BIL-SET-1]
@@ -157,6 +157,7 @@ describe("Billing on Alchemy", () => {
   })
 
   const bill = (
+    target: PostSupplierBill["target"],
     quantity: string,
     unitPrice: string,
     options: {
@@ -166,6 +167,7 @@ describe("Billing on Alchemy", () => {
     } = {},
   ) =>
     new PostSupplierBill({
+      target,
       total: "999.00",
       lines: [{ purchaseOrderLineId: options.lineId ?? lineA, quantity, unitPrice }],
       orderLines: [orderLine(options.received ?? "10")],
@@ -176,7 +178,7 @@ describe("Billing on Alchemy", () => {
   // [BIL-BILL-1]
   it.effect("posts a bill beyond receipt, and says what is not here and what costs more", () =>
     story(
-      Story.when(doc, bill("12", "5.00")),
+      Story.when(bill(doc.id, "12", "5.00")),
       Story.then(
         doc,
         // All 12 clear at the order's 4.00; 2 are missing at 5.00, and 10 cost 1.00 more.
@@ -193,7 +195,7 @@ describe("Billing on Alchemy", () => {
   // [BIL-BILL-1]
   it.effect("refuses a line that is not on the order", () =>
     story(
-      Story.when(doc, bill("1", "4.00", { lineId: lineB })),
+      Story.when(bill(doc.id, "1", "4.00", { lineId: lineB })),
       Story.rejected(new BillLineNotOnOrder({ purchaseOrderLineId: lineB })),
       Story.then(doc),
     ),
@@ -202,7 +204,7 @@ describe("Billing on Alchemy", () => {
   // [BIL-BILL-1]
   it.effect("counts earlier bills against receipt", () =>
     story(
-      Story.when(doc, bill("5", "4.00", { billed: "8", received: "10" })),
+      Story.when(bill(doc.id, "5", "4.00", { billed: "8", received: "10" })),
       Story.then(
         doc,
         new SupplierBillPosted({
@@ -217,7 +219,11 @@ describe("Billing on Alchemy", () => {
 
   // A repeated bill id returns the posted bill (BIL-DOC-1; stated here so the model matches production).
   it.effect("posts a bill id once: repeating it returns the posted bill", () =>
-    story(Story.given(doc, posted("50.00")), Story.when(doc, bill("12", "5.00")), Story.then(doc)),
+    story(
+      Story.given(doc, posted("50.00")),
+      Story.when(bill(doc.id, "12", "5.00")),
+      Story.then(doc),
+    ),
   )
 
   // BIL-RENDER-2 is PostgreSQL's (constraints); this states what the tables do for one invoice. The
@@ -227,21 +233,33 @@ describe("Billing on Alchemy", () => {
   it.effect("issues one artifact per invoice, bound to the staged input", () =>
     story(
       Story.when(
-        render,
-        new CompleteRender({ artifactId: "a-1", contentHash: "h-1", pageCount: 1 }),
+        new CompleteRender({
+          target: render.id,
+          artifactId: "a-1",
+          contentHash: "h-1",
+          pageCount: 1,
+        }),
       ),
       Story.rejected(new RenderInputMissing()),
       Story.when(
-        render,
-        new RecordRenderInput({ snapshotId: "s-1", astId: "ast-1", renderFingerprint: "f-1" }),
+        new RecordRenderInput({
+          target: render.id,
+          snapshotId: "s-1",
+          astId: "ast-1",
+          renderFingerprint: "f-1",
+        }),
       ),
       Story.then(
         render,
         new RenderInputRecorded({ snapshotId: "s-1", astId: "ast-1", renderFingerprint: "f-1" }),
       ),
       Story.when(
-        render,
-        new CompleteRender({ artifactId: "a-1", contentHash: "h-1", pageCount: 2 }),
+        new CompleteRender({
+          target: render.id,
+          artifactId: "a-1",
+          contentHash: "h-1",
+          pageCount: 2,
+        }),
       ),
       Story.then(
         render,
@@ -255,8 +273,12 @@ describe("Billing on Alchemy", () => {
         }),
       ),
       Story.when(
-        render,
-        new CompleteRender({ artifactId: "a-2", contentHash: "h-2", pageCount: 2 }),
+        new CompleteRender({
+          target: render.id,
+          artifactId: "a-2",
+          contentHash: "h-2",
+          pageCount: 2,
+        }),
       ),
       Story.rejected(new RenderArtifactExists()),
       Story.then(render),
@@ -271,13 +293,21 @@ describe("Billing on Alchemy", () => {
         new RenderInputRecorded({ snapshotId: "s-1", astId: "ast-1", renderFingerprint: "f-1" }),
       ),
       Story.when(
-        render,
-        new RecordRenderInput({ snapshotId: "s-1", astId: "ast-1", renderFingerprint: "f-1" }),
+        new RecordRenderInput({
+          target: render.id,
+          snapshotId: "s-1",
+          astId: "ast-1",
+          renderFingerprint: "f-1",
+        }),
       ),
       Story.then(render),
       Story.when(
-        render,
-        new RecordRenderInput({ snapshotId: "s-1", astId: "ast-1", renderFingerprint: "f-2" }),
+        new RecordRenderInput({
+          target: render.id,
+          snapshotId: "s-1",
+          astId: "ast-1",
+          renderFingerprint: "f-2",
+        }),
       ),
       Story.rejected(new RenderInputConflict()),
       Story.then(render),
@@ -294,8 +324,12 @@ describe("Billing on Alchemy", () => {
         new RenderInputRecorded({ snapshotId: "s-1", astId: "ast-1", renderFingerprint: "f-1" }),
       ),
       Story.when(
-        render,
-        new CompleteRender({ artifactId: "a-1", contentHash: "h-1", pageCount: 1 }),
+        new CompleteRender({
+          target: render.id,
+          artifactId: "a-1",
+          contentHash: "h-1",
+          pageCount: 1,
+        }),
       ),
       Story.then(
         render,

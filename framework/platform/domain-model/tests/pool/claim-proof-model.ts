@@ -18,15 +18,13 @@ export class KeyClaimed extends Domain.Event("KeyClaimed", { holder: Schema.Stri
 export class KeyReleased extends Domain.Event("KeyReleased", { holder: Schema.String }) {}
 
 export class ClaimKey extends Domain.Command("ClaimKey", {
-  target: ClaimId,
-  input: { holder: Schema.String },
+  input: { target: ClaimId, holder: Schema.String },
   events: [KeyClaimed],
   rejects: [ClaimHeld],
 }) {}
 
 export class ReleaseKey extends Domain.Command("ReleaseKey", {
-  target: ClaimId,
-  input: { holder: Schema.String },
+  input: { target: ClaimId, holder: Schema.String },
   events: [KeyReleased],
 }) {}
 
@@ -38,6 +36,7 @@ export class KeyClaim extends Domain.Aggregate("KeyClaim", {
   state: Schema.Union([Free, Held]),
   initial: Free.make({}),
   commands: [ClaimKey, ReleaseKey],
+  keyOf: (cmd) => cmd.target,
   decide: {
     ClaimKey: (claim, cmd) => {
       if (!Predicate.isTagged(claim, "Held")) return [new KeyClaimed({ holder: cmd.holder })]

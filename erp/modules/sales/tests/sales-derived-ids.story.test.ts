@@ -29,14 +29,16 @@ const tenantA = "00000000-0000-4000-8000-0000000000a1"
 const tenantB = "00000000-0000-4000-8000-0000000000b2"
 
 describe("phase 3 derived ids on Alchemy: sales", () => {
-  it("the model is well defined", () => assert.deepStrictEqual(Domain.verify(Sales), []))
+  it.effect("the model is well defined", () => story())
 
   // [SAL-CUST-1]
   it.effect("a customer email is created once per tenant, however it is written", () => {
     const customer = customerRef(tenantA, "ada@example.com")
 
     return story(
-      Story.when(customer, new CreateCustomer({ name: " Ada ", email: " Ada@Example.COM " })),
+      Story.when(
+        new CreateCustomer({ target: customer.id, name: " Ada ", email: " Ada@Example.COM " }),
+      ),
       Story.then(customer, new CustomerCreated({ name: "Ada", email: "ada@example.com" })),
       Story.state(customer, (state) =>
         assert.deepStrictEqual(
@@ -45,9 +47,13 @@ describe("phase 3 derived ids on Alchemy: sales", () => {
         ),
       ),
       // Production refuses the duplicate (`CustomerAlreadyExists`), with any name.
-      Story.when(customer, new CreateCustomer({ name: "Ada", email: "ada@example.com" })),
+      Story.when(
+        new CreateCustomer({ target: customer.id, name: "Ada", email: "ada@example.com" }),
+      ),
       Story.rejected(new CustomerAlreadyExists({ email: "ada@example.com" })),
-      Story.when(customer, new CreateCustomer({ name: "Other", email: "ADA@example.com" })),
+      Story.when(
+        new CreateCustomer({ target: customer.id, name: "Other", email: "ADA@example.com" }),
+      ),
       Story.rejected(new CustomerAlreadyExists({ email: "ada@example.com" })),
       Story.then(customer),
     )
@@ -61,8 +67,11 @@ describe("phase 3 derived ids on Alchemy: sales", () => {
         new CustomerCreated({ name: "Ada", email: "ada@example.com" }),
       ),
       Story.when(
-        customerRef(tenantB, "ada@example.com"),
-        new CreateCustomer({ name: "Ada", email: "ada@example.com" }),
+        new CreateCustomer({
+          target: customerRef(tenantB, "ada@example.com").id,
+          name: "Ada",
+          email: "ada@example.com",
+        }),
       ),
       Story.then(
         customerRef(tenantB, "ada@example.com"),
@@ -83,14 +92,14 @@ describe("phase 3 derived ids on Alchemy: sales", () => {
     const list = priceListRef(tenantA, "Retail")
 
     return story(
-      Story.when(list, new CreatePriceList({ name: "Retail", currency: "IDR" })),
+      Story.when(new CreatePriceList({ target: list.id, name: "Retail", currency: "IDR" })),
       Story.then(list, new PriceListCreated({ name: "Retail", currency: "IDR" })),
       Story.state(list, (state) =>
         assert.deepStrictEqual(state, NamedPriceList.make({ name: "Retail", currency: "IDR" })),
       ),
-      Story.when(list, new CreatePriceList({ name: "Retail", currency: "IDR" })),
+      Story.when(new CreatePriceList({ target: list.id, name: "Retail", currency: "IDR" })),
       Story.rejected(new PriceListAlreadyExists({ name: "Retail" })),
-      Story.when(list, new CreatePriceList({ name: "Retail", currency: "USD" })),
+      Story.when(new CreatePriceList({ target: list.id, name: "Retail", currency: "USD" })),
       Story.rejected(new PriceListAlreadyExists({ name: "Retail" })),
       Story.then(list),
     )
@@ -104,8 +113,11 @@ describe("phase 3 derived ids on Alchemy: sales", () => {
         new PriceListCreated({ name: "Retail", currency: "IDR" }),
       ),
       Story.when(
-        priceListRef(tenantB, "Retail"),
-        new CreatePriceList({ name: "Retail", currency: "IDR" }),
+        new CreatePriceList({
+          target: priceListRef(tenantB, "Retail").id,
+          name: "Retail",
+          currency: "IDR",
+        }),
       ),
       Story.then(
         priceListRef(tenantB, "Retail"),
@@ -113,8 +125,11 @@ describe("phase 3 derived ids on Alchemy: sales", () => {
       ),
       // PostgreSQL compares names exactly, so another case is another list.
       Story.when(
-        priceListRef(tenantA, "retail"),
-        new CreatePriceList({ name: "retail", currency: "IDR" }),
+        new CreatePriceList({
+          target: priceListRef(tenantA, "retail").id,
+          name: "retail",
+          currency: "IDR",
+        }),
       ),
       Story.then(
         priceListRef(tenantA, "retail"),
@@ -134,10 +149,22 @@ describe("phase 3 derived ids on Alchemy: sales", () => {
     const conversion = quotationOrderRef(tenantA, "q-1")
 
     return story(
-      Story.when(conversion, new ConvertQuotation({ quotationStatus: "accepted", orderId: "o-1" })),
+      Story.when(
+        new ConvertQuotation({
+          target: conversion.id,
+          quotationStatus: "accepted",
+          orderId: "o-1",
+        }),
+      ),
       Story.then(conversion, new OrderConvertedFromQuotation({ orderId: "o-1" })),
       // A repeat records nothing and keeps the first order, even with a new generated id.
-      Story.when(conversion, new ConvertQuotation({ quotationStatus: "accepted", orderId: "o-2" })),
+      Story.when(
+        new ConvertQuotation({
+          target: conversion.id,
+          quotationStatus: "accepted",
+          orderId: "o-2",
+        }),
+      ),
       Story.then(conversion),
       Story.state(conversion, (state) =>
         assert.deepStrictEqual(state, ConvertedQuotation.make({ orderId: "o-1" })),
@@ -150,9 +177,13 @@ describe("phase 3 derived ids on Alchemy: sales", () => {
     const conversion = quotationOrderRef(tenantA, "q-1")
 
     return story(
-      Story.when(conversion, new ConvertQuotation({ quotationStatus: "sent", orderId: "o-1" })),
+      Story.when(
+        new ConvertQuotation({ target: conversion.id, quotationStatus: "sent", orderId: "o-1" }),
+      ),
       Story.rejected(new QuotationInvalidState({ status: "sent" })),
-      Story.when(conversion, new ConvertQuotation({ quotationStatus: "expired", orderId: "o-1" })),
+      Story.when(
+        new ConvertQuotation({ target: conversion.id, quotationStatus: "expired", orderId: "o-1" }),
+      ),
       Story.rejected(new QuotationInvalidState({ status: "expired" })),
       Story.then(conversion),
     )
@@ -164,7 +195,9 @@ describe("phase 3 derived ids on Alchemy: sales", () => {
 
     return story(
       Story.given(conversion, new OrderConvertedFromQuotation({ orderId: "o-1" })),
-      Story.when(conversion, new ConvertQuotation({ quotationStatus: "expired", orderId: "o-2" })),
+      Story.when(
+        new ConvertQuotation({ target: conversion.id, quotationStatus: "expired", orderId: "o-2" }),
+      ),
       Story.then(conversion),
     )
   })
@@ -177,16 +210,22 @@ describe("phase 3 derived ids on Alchemy: sales", () => {
         new OrderConvertedFromQuotation({ orderId: "o-1" }),
       ),
       Story.when(
-        quotationOrderRef(tenantB, "q-1"),
-        new ConvertQuotation({ quotationStatus: "accepted", orderId: "o-9" }),
+        new ConvertQuotation({
+          target: quotationOrderRef(tenantB, "q-1").id,
+          quotationStatus: "accepted",
+          orderId: "o-9",
+        }),
       ),
       Story.then(
         quotationOrderRef(tenantB, "q-1"),
         new OrderConvertedFromQuotation({ orderId: "o-9" }),
       ),
       Story.when(
-        quotationOrderRef(tenantA, "q-2"),
-        new ConvertQuotation({ quotationStatus: "accepted", orderId: "o-8" }),
+        new ConvertQuotation({
+          target: quotationOrderRef(tenantA, "q-2").id,
+          quotationStatus: "accepted",
+          orderId: "o-8",
+        }),
       ),
       Story.then(
         quotationOrderRef(tenantA, "q-2"),

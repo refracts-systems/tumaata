@@ -29,18 +29,20 @@ const lines = [
 const body = { customerId: "c-1", quotationId: null, lines, total: "21.00" }
 const created = new OrderCreated(body)
 const confirmed = (key: string) => new OrderConfirmed({ idempotencyKey: key })
-const confirm = (key: string) => new ConfirmOrder({ idempotencyKey: key })
+
+const confirm = (target: ConfirmOrder["target"], key: string) =>
+  new ConfirmOrder({ target, idempotencyKey: key })
 
 describe("SAL-ORDER-2 on Alchemy: confirmation is idempotent and publishes one event", () => {
   // [SAL-ORDER-2]
   it.effect("the same key twice records one event and another key conflicts", () =>
     story(
       Story.given(order, created),
-      Story.when(order, confirm("k-1")),
+      Story.when(confirm(order.id, "k-1")),
       Story.then(order, confirmed("k-1")),
-      Story.when(order, confirm("k-1")),
+      Story.when(confirm(order.id, "k-1")),
       Story.then(order),
-      Story.when(order, confirm("k-2")),
+      Story.when(confirm(order.id, "k-2")),
       Story.rejected(new SalesOrderConfirmationIdempotencyConflict()),
       Story.then(order),
     ),
@@ -50,7 +52,7 @@ describe("SAL-ORDER-2 on Alchemy: confirmation is idempotent and publishes one e
   it.effect("a refused confirmation records nothing and leaves the state as it was", () =>
     story(
       Story.given(order, created, confirmed("k-1")),
-      Story.when(order, confirm("k-2")),
+      Story.when(confirm(order.id, "k-2")),
       Story.rejected(new SalesOrderConfirmationIdempotencyConflict()),
       Story.then(order),
       Story.state(order, (state) =>
@@ -68,9 +70,9 @@ describe("SAL-ORDER-2 on Alchemy: confirmation is idempotent and publishes one e
     () =>
       story(
         Story.given(order, created, confirmed("k-1"), new OrderCancelled()),
-        Story.when(order, confirm("k-1")),
+        Story.when(confirm(order.id, "k-1")),
         Story.rejected(new SalesOrderInvalidState({ status: "cancelled" })),
-        Story.when(order, confirm("k-9")),
+        Story.when(confirm(order.id, "k-9")),
         Story.rejected(new SalesOrderInvalidState({ status: "cancelled" })),
         Story.then(order),
         Story.state(order, (state) =>
@@ -88,17 +90,17 @@ describe("SAL-ORDER-2 on Alchemy: confirmation is idempotent and publishes one e
     () =>
       story(
         Story.given(order, created),
-        Story.when(order, confirm("k-1"), { commandId: "req-1" }),
+        Story.when(confirm(order.id, "k-1"), { commandId: "req-1" }),
         Story.then(order, confirmed("k-1")),
-        Story.when(order, new CancelOrder({})),
+        Story.when(new CancelOrder({ target: order.id })),
         Story.then(order, new OrderCancelled()),
         // The same command id returns the first receipt without running `decide`: it is accepted
         // and records nothing, where the decider alone refuses with InvalidState (previous story).
         // So the service must not map a confirmation key to a command id; the key stays in the
         // aggregate state and `decideConfirmation` answers, as in production today.
-        Story.when(order, confirm("k-1"), { commandId: "req-1" }),
+        Story.when(confirm(order.id, "k-1"), { commandId: "req-1" }),
         Story.then(order),
-        Story.when(order, confirm("k-1")),
+        Story.when(confirm(order.id, "k-1")),
         Story.rejected(new SalesOrderInvalidState({ status: "cancelled" })),
       ),
   )
@@ -113,7 +115,7 @@ describe("SAL-ORDER-2 on Alchemy: confirmation is idempotent and publishes one e
         // Production refuses this with SalesOrderConfirmationIdempotencyConflict (tenant-wide
         // key). One aggregate instance cannot see another; closing the gap needs a claim kept
         // outside the order, which is atomic across two aggregates (phase 2, deliverable 4).
-        Story.when(otherOrder, confirm("k-1")),
+        Story.when(confirm(otherOrder.id, "k-1")),
         Story.then(otherOrder, confirmed("k-1")),
       ),
   )

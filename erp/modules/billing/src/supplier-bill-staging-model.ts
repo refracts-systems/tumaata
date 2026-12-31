@@ -54,8 +54,7 @@ export class JournalPosted extends Domain.Event("JournalPosted", {
 }) {}
 
 export class PostJournal extends Domain.Command("PostJournal", {
-  target: JournalRef,
-  input: { lines: Schema.Array(JournalLine) },
+  input: { target: JournalRef, lines: Schema.Array(JournalLine) },
   events: [JournalPosted],
 }) {}
 
@@ -68,6 +67,7 @@ export class BillingJournal extends Domain.Aggregate("BillingJournal", {
   state: Schema.Union([Unposted, Posted]),
   initial: Unposted.make({}),
   commands: [PostJournal],
+  keyOf: (cmd) => cmd.target,
   decide: {
     PostJournal: (s, cmd) =>
       Predicate.isTagged(s, "Unposted") ? [new JournalPosted({ lines: cmd.lines })] : [],
@@ -165,14 +165,12 @@ export class CreditAccepted extends Domain.Event("CreditAccepted", {
 }) {}
 
 export class RecordBill extends Domain.Command("RecordBill", {
-  target: BillId,
-  input: { ...Amounts, lines: Schema.Array(BillLine) },
+  input: { target: BillId, ...Amounts, lines: Schema.Array(BillLine) },
   events: [BillRecorded],
 }) {}
 
 export class AcceptCredit extends Domain.Command("AcceptCredit", {
-  target: BillId,
-  input: { creditId: Schema.String, ...Amounts, lines: Schema.Array(CreditLine) },
+  input: { target: BillId, creditId: Schema.String, ...Amounts, lines: Schema.Array(CreditLine) },
   events: [CreditAccepted],
   rejects: [BillNotRecorded, CreditExceedsInvoice],
 }) {}
@@ -193,6 +191,7 @@ export class StagedBill extends Domain.Aggregate("StagedBill", {
   state: Schema.Union([Unrecorded, Recorded]),
   initial: Unrecorded.make({}),
   commands: [RecordBill, AcceptCredit],
+  keyOf: (cmd) => cmd.target,
   decide: {
     RecordBill: (s, cmd) =>
       Predicate.isTagged(s, "Unrecorded")
@@ -322,8 +321,7 @@ export class BillableRestored extends Domain.Event("BillableRestored", {
 }) {}
 
 export class RestoreBillable extends Domain.Command("RestoreBillable", {
-  target: PurchaseLineId,
-  input: { creditId: Schema.String, quantity: Schema.String },
+  input: { target: PurchaseLineId, creditId: Schema.String, quantity: Schema.String },
   events: [BillableRestored],
 }) {}
 
@@ -333,6 +331,7 @@ export class PurchaseLineMatching extends Domain.Aggregate("PurchaseLineMatching
   state: Schema.Record(Schema.String, Schema.String),
   initial: {},
   commands: [RestoreBillable],
+  keyOf: (cmd) => cmd.target,
   decide: {
     RestoreBillable: (s, cmd) =>
       s[cmd.creditId] === undefined
@@ -351,8 +350,7 @@ export const CreditId = Schema.String.pipe(Schema.brand("StagedCreditId"))
 export class CreditApplied extends Domain.Event("CreditApplied", {}) {}
 
 export class MarkCreditApplied extends Domain.Command("MarkCreditApplied", {
-  target: CreditId,
-  input: {},
+  input: { target: CreditId },
   events: [CreditApplied],
 }) {}
 
@@ -365,6 +363,7 @@ export class CreditApplication extends Domain.Aggregate("CreditApplication", {
   state: Schema.Union([Applying, Applied]),
   initial: Applying.make({}),
   commands: [MarkCreditApplied],
+  keyOf: (cmd) => cmd.target,
   decide: {
     MarkCreditApplied: (s) => (Predicate.isTagged(s, "Applying") ? [new CreditApplied()] : []),
   },
@@ -410,8 +409,10 @@ export const PostBillJournalLive = PostBillJournal.toLayer(
         name: "journal",
         execute: journals
           .send(
-            JournalRef.make(`bill/${key}`),
-            new PostJournal({ lines: billLines({ subtotal, taxTotal, total, matched }) }),
+            new PostJournal({
+              target: JournalRef.make(`bill/${key}`),
+              lines: billLines({ subtotal, taxTotal, total, matched }),
+            }),
           )
           .pipe(Effect.asVoid, Effect.orDie),
       })
@@ -430,8 +431,10 @@ export const ReturnCreditLive = ReturnCredit.toLayer(
         name: "reverse-journal",
         execute: journals
           .send(
-            JournalRef.make(`credit/${key}`),
-            new PostJournal({ lines: creditLines({ subtotal, taxTotal, total, matched }) }),
+            new PostJournal({
+              target: JournalRef.make(`credit/${key}`),
+              lines: creditLines({ subtotal, taxTotal, total, matched }),
+            }),
           )
           .pipe(Effect.asVoid, Effect.orDie),
       })
@@ -443,8 +446,11 @@ export const ReturnCreditLive = ReturnCredit.toLayer(
             name: `restore:${purchaseOrderLineId}`,
             execute: purchaseLines
               .send(
-                PurchaseLineId.make(purchaseOrderLineId),
-                new RestoreBillable({ creditId: key, quantity }),
+                new RestoreBillable({
+                  target: PurchaseLineId.make(purchaseOrderLineId),
+                  creditId: key,
+                  quantity,
+                }),
               )
               .pipe(Effect.asVoid, Effect.orDie),
           }),
@@ -454,7 +460,7 @@ export const ReturnCreditLive = ReturnCredit.toLayer(
       yield* Activity.make({
         name: "applied",
         execute: applications
-          .send(key, new MarkCreditApplied({}))
+          .send(new MarkCreditApplied({ target: key }))
           .pipe(Effect.asVoid, Effect.orDie),
       })
     })

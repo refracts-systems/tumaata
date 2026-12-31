@@ -1,4 +1,4 @@
-import { pgSchema, primaryKey, text } from "drizzle-orm/pg-core"
+import { bigint, index, pgSchema, primaryKey, text } from "drizzle-orm/pg-core"
 
 export const domainModelSchema = pgSchema("domain_model")
 
@@ -14,8 +14,12 @@ export const alchemyDomainObjects = domainModelSchema.table(
     object: text("object").notNull(),
     key: text("key").notNull(),
     value: text("value").notNull(),
+    /** When the host last wrote the row, in epoch milliseconds, for its retention. */
+    at: bigint("at", { mode: "number" }),
   },
   (table) => [
     primaryKey({ name: "alchemy_domain_objects_pkey", columns: [table.object, table.key] }),
+    // With the column and this index in place the host runs no DDL of its own at startup.
+    index("alchemy_domain_objects_at").on(table.at),
   ],
 )

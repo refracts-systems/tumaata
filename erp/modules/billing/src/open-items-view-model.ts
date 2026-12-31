@@ -50,14 +50,17 @@ export class SettlementRecorded extends Domain.Event("OpenItemSettlementRecorded
 }) {}
 
 export class PostDocument extends Domain.Command("PostOpenItemDocument", {
-  target: DocumentId,
-  input: { invoiceDate: Schema.String, total: Schema.String },
+  input: { target: DocumentId, invoiceDate: Schema.String, total: Schema.String },
   events: [DocumentPosted],
 }) {}
 
 export class RecordSettlement extends Domain.Command("RecordOpenItemSettlement", {
-  target: DocumentId,
-  input: { sourceId: Schema.String, amount: Schema.String, settledOn: Schema.String },
+  input: {
+    target: DocumentId,
+    sourceId: Schema.String,
+    amount: Schema.String,
+    settledOn: Schema.String,
+  },
   events: [SettlementRecorded],
 }) {}
 
@@ -72,6 +75,7 @@ export class OpenItemDocument extends Domain.Aggregate("OpenItemDocument", {
   state: Document,
   initial: { posted: false, sources: [] },
   commands: [PostDocument, RecordSettlement],
+  keyOf: (cmd) => cmd.target,
   decide: {
     PostOpenItemDocument: (s, cmd) =>
       s.posted ? [] : [new DocumentPosted({ invoiceDate: cmd.invoiceDate, total: cmd.total })],

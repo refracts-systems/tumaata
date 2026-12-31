@@ -40,8 +40,7 @@ export class StatementImported extends Domain.Event("StatementImported", {
 }) {}
 
 export class ImportStatement extends Domain.Command("ImportStatement", {
-  target: StatementId,
-  input: { content: Schema.String },
+  input: { target: StatementId, content: Schema.String },
   events: [StatementImported],
   rejects: [InvalidBankStatement],
 }) {}
@@ -57,6 +56,7 @@ export class BankStatement extends Domain.Aggregate("BankStatement", {
   state: StatementState,
   initial: Empty.make({}),
   commands: [ImportStatement],
+  keyOf: (cmd) => cmd.target,
   decide: {
     ImportStatement: (statement, cmd) =>
       // The file is judged first, as the service does before it looks for an earlier import.

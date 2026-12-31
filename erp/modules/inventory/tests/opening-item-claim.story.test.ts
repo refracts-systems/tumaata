@@ -79,8 +79,12 @@ const input = (
   lines: items,
 })
 
-const ask = (openingId: string, items: ReadonlyArray<ReturnType<typeof line>>, date?: string) =>
-  new RequestOpening(input(openingId, items, date))
+const ask = (
+  target: RequestOpening["target"],
+  openingId: string,
+  items: ReadonlyArray<ReturnType<typeof line>>,
+  date?: string,
+) => new RequestOpening({ target: target, ...input(openingId, items, date) })
 
 const requested = (
   openingId: string,
@@ -111,13 +115,12 @@ const b = line("B")
 const revalued = line("B", { movingAverageValue: "90.00" })
 
 describe("the claim protocol for the items of an opening (INV-OPEN-4)", () => {
-  it("the model is well defined", () =>
-    assert.deepStrictEqual(Domain.verify(InventoryOpeningClaims), []))
+  it.effect("the model is well defined", () => story())
 
   // [INV-OPEN-4]
   it.effect("free items are claimed by the load and the load is accepted", () =>
     story(
-      Story.when(request("r-1"), ask("o-1", [a, b])),
+      Story.when(ask(request("r-1").id, "o-1", [a, b])),
       Story.then(request("r-1"), requested("o-1", [a, b]), done),
       Story.then(opening1, accepted([a, b])),
       Story.then(claimOf("A"), claimed("o-1")),
@@ -133,7 +136,7 @@ describe("the claim protocol for the items of an opening (INV-OPEN-4)", () => {
       story(
         Story.given(opening2, accepted([b])),
         Story.given(claimOf("B"), claimed("o-2")),
-        Story.when(request("r-2"), ask("o-1", [a, b])),
+        Story.when(ask(request("r-2").id, "o-1", [a, b])),
         Story.then(request("r-2"), requested("o-1", [a, b]), refused),
         Story.then(opening1),
         // A was taken before B was refused, so only A is released again.
@@ -149,7 +152,7 @@ describe("the claim protocol for the items of an opening (INV-OPEN-4)", () => {
       Story.given(opening1, accepted([a, b])),
       Story.given(claimOf("A"), claimed("o-1")),
       Story.given(claimOf("B"), claimed("o-1")),
-      Story.when(request("r-3"), ask("o-1", [a, b])),
+      Story.when(ask(request("r-3").id, "o-1", [a, b])),
       Story.then(request("r-3"), requested("o-1", [a, b]), done),
       Story.then(opening1),
       Story.then(claimOf("A")),
@@ -162,14 +165,14 @@ describe("the claim protocol for the items of an opening (INV-OPEN-4)", () => {
   it.effect("a refused acceptance releases every claim this run took", () =>
     story(
       // The bundle states a moving-average value with no revaluation approval.
-      Story.when(request("r-4"), ask("o-1", [a, revalued])),
+      Story.when(ask(request("r-4").id, "o-1", [a, revalued])),
       Story.then(request("r-4"), requested("o-1", [a, revalued]), refused),
       Story.then(opening1),
       Story.then(claimOf("A"), claimed("o-1"), released("o-1")),
       Story.then(claimOf("B"), claimed("o-1"), released("o-1")),
       Story.saga(OpenWithClaims, request("r-4"), rejectedWith(new RevaluationApprovalMismatch())),
       // Both items are free again for another load.
-      Story.when(request("r-5"), ask("o-2", [a, b])),
+      Story.when(ask(request("r-5").id, "o-2", [a, b])),
       Story.then(request("r-5"), requested("o-2", [a, b]), done),
       Story.then(opening2, accepted([a, b])),
       Story.then(claimOf("A"), claimed("o-2")),
@@ -186,7 +189,7 @@ describe("the claim protocol for the items of an opening (INV-OPEN-4)", () => {
         Story.given(opening1, accepted([a, b])),
         Story.given(claimOf("A"), claimed("o-1")),
         Story.given(claimOf("B"), claimed("o-1")),
-        Story.when(request("r-6"), ask("o-1", [a, b], "2027-01-31")),
+        Story.when(ask(request("r-6").id, "o-1", [a, b], "2027-01-31")),
         Story.then(request("r-6"), requested("o-1", [a, b], "2027-01-31"), refused),
         Story.then(opening1),
         // The load took nothing this run, so nothing is released: it still carries both items.
@@ -203,11 +206,11 @@ describe("the claim protocol for the items of an opening (INV-OPEN-4)", () => {
       Story.given(claimOf("A"), claimed("o-1")),
       Story.given(claimOf("B"), claimed("o-1")),
       // Another load sees a false conflict while the claims are stale...
-      Story.when(request("r-7"), ask("o-2", [a])),
+      Story.when(ask(request("r-7").id, "o-2", [a])),
       Story.then(request("r-7"), requested("o-2", [a]), refused),
       Story.saga(OpenWithClaims, request("r-7"), alreadyLoaded("A")),
       // ...the load's own retry takes nothing and is accepted.
-      Story.when(request("r-8"), ask("o-1", [a, b])),
+      Story.when(ask(request("r-8").id, "o-1", [a, b])),
       Story.then(request("r-8"), requested("o-1", [a, b]), done),
       Story.then(opening1, accepted([a, b])),
       Story.saga(OpenWithClaims, request("r-8"), completed),
@@ -219,9 +222,9 @@ describe("the claim protocol for the items of an opening (INV-OPEN-4)", () => {
     story(
       Story.given(claimOf("A"), claimed("o-1")),
       // The sweep reads the holder (no accepted load carries A), asks `staleClaim`, and releases.
-      Story.when(claimOf("A"), new ReleaseItem({ holder: "o-1" })),
+      Story.when(new ReleaseItem({ target: claimOf("A").id, holder: "o-1" })),
       Story.then(claimOf("A"), released("o-1")),
-      Story.when(request("r-9"), ask("o-2", [a])),
+      Story.when(ask(request("r-9").id, "o-2", [a])),
       Story.then(request("r-9"), requested("o-2", [a]), done),
       Story.then(opening2, accepted([a])),
       Story.then(claimOf("A"), claimed("o-2")),
@@ -239,11 +242,11 @@ describe("the claim protocol for the items of an opening (INV-OPEN-4)", () => {
   it.effect("only the holder can release a claim, and claiming twice is a no-op", () =>
     story(
       Story.given(claimOf("A"), claimed("o-1")),
-      Story.when(claimOf("A"), new ReleaseItem({ holder: "o-2" })),
+      Story.when(new ReleaseItem({ target: claimOf("A").id, holder: "o-2" })),
       Story.then(claimOf("A")),
-      Story.when(claimOf("A"), new ClaimItem({ holder: "o-1" })),
+      Story.when(new ClaimItem({ target: claimOf("A").id, holder: "o-1" })),
       Story.then(claimOf("A")),
-      Story.when(claimOf("A"), new ClaimItem({ holder: "o-2" })),
+      Story.when(new ClaimItem({ target: claimOf("A").id, holder: "o-2" })),
       Story.rejected(new ClaimHeld({ holder: "o-1" })),
       Story.then(claimOf("A")),
     ),

@@ -1,4 +1,4 @@
-import { assert, describe, it } from "@effect/vitest"
+import { describe, it } from "@effect/vitest"
 import * as Data from "effect/Data"
 
 import * as Domain from "../../../../framework/foundation/domain-model/mod.ts"
@@ -44,8 +44,12 @@ const split = [
   { invoiceId: "i-2", amount: "40.00" },
 ]
 
-const record = (amount: string, withheld: string, allocations = split) =>
-  new RecordReceipt({ amount, withheld, allocations })
+const record = (
+  target: RecordReceipt["target"],
+  amount: string,
+  withheld: string,
+  allocations = split,
+) => new RecordReceipt({ target, amount, withheld, allocations })
 
 const recorded = (amount: string, withheld: string, allocations = split) =>
   new ReceiptRecorded({ amount, withheld, allocations })
@@ -53,15 +57,14 @@ const recorded = (amount: string, withheld: string, allocations = split) =>
 const completed = Outcome.Completed({ result: undefined })
 
 describe("a receipt with withholding staged as a saga (SET-WHT-1)", () => {
-  it("the model is well defined", () =>
-    assert.deepStrictEqual(Domain.verify(SettlementWithholding), []))
+  it.effect("the model is well defined", () => story())
 
   // [SET-WHT-1]
   it.effect("records the receipt, posts cash, claim and receivable, and allocates", () =>
     story(
       Story.given(invoice("i-1"), new InvoiceOpened({ open: "60.00" })),
       Story.given(invoice("i-2"), new InvoiceOpened({ open: "40.00" })),
-      Story.when(receipt("r-1"), record("100.00", "2.20")),
+      Story.when(record(receipt("r-1").id, "100.00", "2.20")),
       Story.then(receipt("r-1"), recorded("100.00", "2.20")),
       // The worked receipt of production: 97.80 cash, 2.20 withheld, 100.00 receivable.
       Story.then(
@@ -92,7 +95,9 @@ describe("a receipt with withholding staged as a saga (SET-WHT-1)", () => {
   it.effect("a receipt without withholding posts no claim line", () =>
     story(
       Story.given(invoice("i-1"), new InvoiceOpened({ open: "60.00" })),
-      Story.when(receipt("r-1"), record("50.00", "0.00", [{ invoiceId: "i-1", amount: "50.00" }])),
+      Story.when(
+        record(receipt("r-1").id, "50.00", "0.00", [{ invoiceId: "i-1", amount: "50.00" }]),
+      ),
       Story.then(
         receipt("r-1"),
         recorded("50.00", "0.00", [{ invoiceId: "i-1", amount: "50.00" }]),
@@ -117,15 +122,16 @@ describe("a receipt with withholding staged as a saga (SET-WHT-1)", () => {
   // [SET-WHT-1]
   it.effect("refuses a withholding that is not below the amount, not allocated, or over it", () =>
     story(
-      Story.when(receipt("r-1"), record("100.00", "100.00")),
+      Story.when(record(receipt("r-1").id, "100.00", "100.00")),
       Story.rejected(new InvalidWithholding({ reason: "not_below_payment" })),
       Story.then(receipt("r-1")),
-      Story.when(receipt("r-1"), record("100.00", "2.20", [{ invoiceId: "i-1", amount: "2.19" }])),
+      Story.when(
+        record(receipt("r-1").id, "100.00", "2.20", [{ invoiceId: "i-1", amount: "2.19" }]),
+      ),
       Story.rejected(new InvalidWithholding({ reason: "not_allocated" })),
       Story.then(receipt("r-1")),
       Story.when(
-        receipt("r-1"),
-        record("100.00", "2.20", [{ invoiceId: "i-1", amount: "100.01" }]),
+        record(receipt("r-1").id, "100.00", "2.20", [{ invoiceId: "i-1", amount: "100.01" }]),
       ),
       Story.rejected(new InvalidWithholding({ reason: "exceeds_payment" })),
       Story.then(journal("r-1")),
@@ -136,7 +142,9 @@ describe("a receipt with withholding staged as a saga (SET-WHT-1)", () => {
   it.effect("a withholding exactly covered by the allocations is accepted", () =>
     story(
       Story.given(invoice("i-1"), new InvoiceOpened({ open: "5.00" })),
-      Story.when(receipt("r-1"), record("100.00", "2.20", [{ invoiceId: "i-1", amount: "2.20" }])),
+      Story.when(
+        record(receipt("r-1").id, "100.00", "2.20", [{ invoiceId: "i-1", amount: "2.20" }]),
+      ),
       Story.then(
         receipt("r-1"),
         recorded("100.00", "2.20", [{ invoiceId: "i-1", amount: "2.20" }]),
@@ -164,7 +172,7 @@ describe("a receipt with withholding staged as a saga (SET-WHT-1)", () => {
     story(
       Story.given(invoice("i-1"), new InvoiceOpened({ open: "60.00" })),
       Story.given(invoice("i-2"), new InvoiceOpened({ open: "30.00" })),
-      Story.when(receipt("r-1"), record("100.00", "2.20")),
+      Story.when(record(receipt("r-1").id, "100.00", "2.20")),
       Story.then(receipt("r-1"), recorded("100.00", "2.20")),
       // The cash arrived: the journal stays, and so does the first allocation.
       Story.then(
@@ -202,14 +210,22 @@ describe("a receipt with withholding staged as a saga (SET-WHT-1)", () => {
     story(
       Story.given(invoice("i-1"), new InvoiceOpened({ open: "40.00" })),
       Story.when(
-        invoice("i-1"),
-        new AllocateToInvoice({ invoiceId: "i-1", receiptId: "r-1", amount: "40.01" }),
+        new AllocateToInvoice({
+          target: invoice("i-1").id,
+          invoiceId: "i-1",
+          receiptId: "r-1",
+          amount: "40.01",
+        }),
       ),
       Story.rejected(new AllocationExceedsOpen({ invoiceId: "i-1", open: "40.00" })),
       Story.then(invoice("i-1")),
       Story.when(
-        invoice("i-1"),
-        new AllocateToInvoice({ invoiceId: "i-1", receiptId: "r-1", amount: "40.00" }),
+        new AllocateToInvoice({
+          target: invoice("i-1").id,
+          invoiceId: "i-1",
+          receiptId: "r-1",
+          amount: "40.00",
+        }),
       ),
       Story.then(
         invoice("i-1"),
@@ -222,7 +238,7 @@ describe("a receipt with withholding staged as a saga (SET-WHT-1)", () => {
   it.effect("a repeated receipt, allocation or journal changes nothing", () =>
     story(
       Story.given(receipt("r-1"), recorded("100.00", "2.20")),
-      Story.when(receipt("r-1"), record("999.00", "1.00")),
+      Story.when(record(receipt("r-1").id, "999.00", "1.00")),
       Story.then(receipt("r-1")),
       Story.given(invoice("i-1"), new InvoiceOpened({ open: "60.00" })),
       Story.given(
@@ -230,12 +246,16 @@ describe("a receipt with withholding staged as a saga (SET-WHT-1)", () => {
         new AllocationApplied({ receiptId: "r-1", amount: "60.00", openAfter: "0.00" }),
       ),
       Story.when(
-        invoice("i-1"),
-        new AllocateToInvoice({ invoiceId: "i-1", receiptId: "r-1", amount: "60.00" }),
+        new AllocateToInvoice({
+          target: invoice("i-1").id,
+          invoiceId: "i-1",
+          receiptId: "r-1",
+          amount: "60.00",
+        }),
       ),
       Story.then(invoice("i-1")),
       Story.given(journal("r-1"), new ReceiptJournalPosted({ lines: [] })),
-      Story.when(journal("r-1"), new PostReceiptJournal({ lines: [] })),
+      Story.when(new PostReceiptJournal({ target: journal("r-1").id, lines: [] })),
       Story.then(journal("r-1")),
     ),
   )

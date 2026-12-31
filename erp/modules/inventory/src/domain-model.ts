@@ -84,8 +84,8 @@ export class CorrectionKeyReused extends Domain.Rejection("CorrectionKeyReused",
 export class StockReceived extends Domain.Event("StockReceived", { quantity: Amount }) {}
 
 export class ReceiveStock extends Domain.Command("ReceiveStock", {
-  target: StockItemId,
   input: {
+    target: StockItemId,
     quantity: Amount,
     /** The legal entity of the warehouse, as the service read it. */
     warehouseLegalEntityId: Schema.String,
@@ -102,9 +102,9 @@ export class StockReserved extends Domain.Event("StockReserved", {
 }) {}
 
 export class ReserveStock extends Domain.Command("ReserveStock", {
-  target: StockItemId,
   input: {
     /** The idempotency identity of the reservation: repeating it commits nothing. */
+    target: StockItemId,
     reservationId: Schema.String,
     quantity: Amount,
     warehouseLegalEntityId: Schema.String,
@@ -120,8 +120,7 @@ export class ReservationReleased extends Domain.Event("ReservationReleased", {
 }) {}
 
 export class ReleaseReservation extends Domain.Command("ReleaseReservation", {
-  target: StockItemId,
-  input: { reservationId: Schema.String },
+  input: { target: StockItemId, reservationId: Schema.String },
   events: [ReservationReleased],
   rejects: [ReservationNotFound, ReservationInvalidState],
 }) {}
@@ -132,8 +131,7 @@ export class ReservationFulfilled extends Domain.Event("ReservationFulfilled", {
 }) {}
 
 export class FulfillReservation extends Domain.Command("FulfillReservation", {
-  target: StockItemId,
-  input: { reservationId: Schema.String },
+  input: { target: StockItemId, reservationId: Schema.String },
   events: [ReservationFulfilled],
   rejects: [ReservationNotFound, ReservationInvalidState],
 }) {}
@@ -146,8 +144,8 @@ export class StockCorrected extends Domain.Event("StockCorrected", {
 }) {}
 
 export class CorrectStock extends Domain.Command("CorrectStock", {
-  target: StockItemId,
   input: {
+    target: StockItemId,
     idempotencyKey: Schema.String,
     /** Signed: negative removes stock. */
     adjustment: Amount,
@@ -213,6 +211,7 @@ export class StockItem extends Domain.Aggregate("StockItem", {
   state: StockState,
   initial: { onHand: 0n, reserved: 0n, reservations: {}, corrections: {} },
   commands: [ReceiveStock, ReserveStock, ReleaseReservation, FulfillReservation, CorrectStock],
+  keyOf: (cmd) => cmd.target,
   decide: {
     ReceiveStock: (_, cmd) =>
       warehouseInLegalEntity(cmd.warehouseLegalEntityId, cmd.legalEntityId)
@@ -334,8 +333,7 @@ export class ValueReceived extends Domain.Event("ValueReceived", {
 }) {}
 
 export class ReceiveValue extends Domain.Command("ReceiveValue", {
-  target: ItemValuationId,
-  input: { itemId: Schema.String, quantity: Amount, value: Amount },
+  input: { target: ItemValuationId, itemId: Schema.String, quantity: Amount, value: Amount },
   events: [ValueReceived],
 }) {}
 
@@ -347,8 +345,8 @@ export class ValueIssued extends Domain.Event("ValueIssued", {
 }) {}
 
 export class IssueValue extends Domain.Command("IssueValue", {
-  target: ItemValuationId,
   input: {
+    target: ItemValuationId,
     itemId: Schema.String,
     /** The document that issues the stock; a document moves an item at most once. */
     sourceId: Schema.String,
@@ -371,6 +369,7 @@ export class ItemValuation extends Domain.Aggregate("ItemValuation", {
   state: ValuationState,
   initial: { quantity: 0n, value: 0n, issues: {} },
   commands: [ReceiveValue, IssueValue],
+  keyOf: (cmd) => cmd.target,
   decide: {
     ReceiveValue: (s, cmd) => {
       const valued = valueReceipt(
@@ -432,8 +431,8 @@ export class TransferCreated extends Domain.Event("TransferCreated", {
 
 /** Confirmation and completion move stock in two warehouses, so they are not modeled here. */
 export class CreateTransfer extends Domain.Command("CreateTransfer", {
-  target: StockTransferId,
   input: {
+    target: StockTransferId,
     sourceWarehouseId: Schema.String,
     destinationWarehouseId: Schema.String,
     /** The legal entities of the two warehouses, as the service read them. */
@@ -453,6 +452,7 @@ export class StockTransfer extends Domain.Aggregate("StockTransfer", {
   state: Schema.Union([NoTransfer, DraftTransfer]),
   initial: NoTransfer.make({}),
   commands: [CreateTransfer],
+  keyOf: (cmd) => cmd.target,
   decide: {
     CreateTransfer: (s, cmd) => {
       if (!Predicate.isTagged(s, "None")) return []
@@ -520,8 +520,8 @@ export class OpeningAccepted extends Domain.Event("OpeningAccepted", {
  * bundle.
  */
 export class AcceptOpening extends Domain.Command("AcceptOpening", {
-  target: OpeningLoadId,
   input: {
+    target: OpeningLoadId,
     warehouseId: Schema.String,
     cutoffDate: Schema.String,
     /** Present when the load carries the owner's revaluation approval. */
@@ -555,6 +555,7 @@ export class OpeningLoad extends Domain.Aggregate("OpeningLoad", {
   state: OpeningState,
   initial: Unaccepted.make({}),
   commands: [AcceptOpening],
+  keyOf: (cmd) => cmd.target,
   decide: {
     AcceptOpening: (s, cmd) => {
       // The input schema checks the approval before the service looks at the lines, and both

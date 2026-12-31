@@ -79,20 +79,18 @@ export class ReceiptRecorded extends Domain.Event("ReceiptRecorded", {
 export class ReceivingClosed extends Domain.Event("ReceivingClosed", {}) {}
 
 export class PrepareReceiving extends Domain.Command("PrepareReceiving", {
-  target: PurchaseOrderId,
-  input: { lines: Schema.Array(OrderedLine) },
+  input: { target: PurchaseOrderId, lines: Schema.Array(OrderedLine) },
   events: [ReceivingPrepared],
 }) {}
 
 export class OpenReceiving extends Domain.Command("OpenReceiving", {
-  target: PurchaseOrderId,
-  input: {},
+  input: { target: PurchaseOrderId },
   events: [ReceivingOpened],
 }) {}
 
 export class RecordReceipt extends Domain.Command("RecordReceipt", {
-  target: PurchaseOrderId,
   input: {
+    target: PurchaseOrderId,
     receiptId: Schema.String,
     warehouseId: Schema.String,
     period: Schema.String,
@@ -103,8 +101,7 @@ export class RecordReceipt extends Domain.Command("RecordReceipt", {
 }) {}
 
 export class CloseReceiving extends Domain.Command("CloseReceiving", {
-  target: PurchaseOrderId,
-  input: {},
+  input: { target: PurchaseOrderId },
   events: [ReceivingClosed],
   rejects: [ReceivingNotOpen, PurchaseOrderHasReceipts],
 }) {}
@@ -130,6 +127,7 @@ export class OrderReceiving extends Domain.Aggregate("OrderReceiving", {
   state: Schema.Union([Unprepared, Awaiting, Receiving, Closed]),
   initial: Unprepared.make({}),
   commands: [PrepareReceiving, OpenReceiving, RecordReceipt, CloseReceiving],
+  keyOf: (cmd) => cmd.target,
   decide: {
     PrepareReceiving: (s, cmd) =>
       Predicate.isTagged(s, "Unprepared") ? [new ReceivingPrepared({ lines: cmd.lines })] : [],
@@ -207,15 +205,18 @@ export class StockReceived extends Domain.Event("ReceiptStockReceived", {
 export class StockItemDeactivated extends Domain.Event("ReceiptStockItemDeactivated", {}) {}
 
 export class ReceiveStock extends Domain.Command("ReceiveReceiptStock", {
-  target: StockId,
-  input: { receiptId: Schema.String, itemId: Schema.String, quantity: Schema.String },
+  input: {
+    target: StockId,
+    receiptId: Schema.String,
+    itemId: Schema.String,
+    quantity: Schema.String,
+  },
   events: [StockReceived],
   rejects: [StockItemInactive],
 }) {}
 
 export class DeactivateStockItem extends Domain.Command("DeactivateReceiptStockItem", {
-  target: StockId,
-  input: {},
+  input: { target: StockId },
   events: [StockItemDeactivated],
 }) {}
 
@@ -227,6 +228,7 @@ export class ReceiptStock extends Domain.Aggregate("ReceiptStock", {
   state: Schema.Union([ActiveStock, InactiveStock]),
   initial: ActiveStock.make({ receiptIds: [] }),
   commands: [ReceiveStock, DeactivateStockItem],
+  keyOf: (cmd) => cmd.target,
   decide: {
     ReceiveReceiptStock: (s, cmd) => {
       if (!Predicate.isTagged(s, "ActiveStock"))
@@ -262,15 +264,13 @@ export class GrniJournalPosted extends Domain.Event("GrniJournalPosted", {
 export class PeriodWasClosed extends Domain.Event("ReceiptPeriodWasClosed", {}) {}
 
 export class PostGrniJournal extends Domain.Command("PostGrniJournal", {
-  target: PeriodId,
-  input: { reference: Schema.String, amountMinor: Schema.String },
+  input: { target: PeriodId, reference: Schema.String, amountMinor: Schema.String },
   events: [GrniJournalPosted],
   rejects: [PeriodClosed],
 }) {}
 
 export class ClosePeriod extends Domain.Command("CloseReceiptPeriod", {
-  target: PeriodId,
-  input: {},
+  input: { target: PeriodId },
   events: [PeriodWasClosed],
 }) {}
 
@@ -282,6 +282,7 @@ export class ReceiptLedger extends Domain.Aggregate("ReceiptLedger", {
   state: Schema.Union([OpenPeriod, ClosedPeriod]),
   initial: OpenPeriod.make({ references: [] }),
   commands: [PostGrniJournal, ClosePeriod],
+  keyOf: (cmd) => cmd.target,
   decide: {
     PostGrniJournal: (s, cmd) => {
       if (!Predicate.isTagged(s, "OpenPeriod")) return new PeriodClosed()
@@ -311,14 +312,12 @@ export class ReceiptApplied extends Domain.Event("ReceiptApplied", {}) {}
 export class ReceiptParked extends Domain.Event("ReceiptParked", { reason: Schema.String }) {}
 
 export class MarkReceiptApplied extends Domain.Command("MarkReceiptApplied", {
-  target: ReceiptId,
-  input: {},
+  input: { target: ReceiptId },
   events: [ReceiptApplied],
 }) {}
 
 export class ParkReceipt extends Domain.Command("ParkReceipt", {
-  target: ReceiptId,
-  input: { reason: Schema.String },
+  input: { target: ReceiptId, reason: Schema.String },
   events: [ReceiptParked],
 }) {}
 
@@ -331,6 +330,7 @@ export class ReceiptStatus extends Domain.Aggregate("ReceiptStatus", {
   state: Schema.Union([Applying, Applied, Parked]),
   initial: Applying.make({}),
   commands: [MarkReceiptApplied, ParkReceipt],
+  keyOf: (cmd) => cmd.target,
   decide: {
     MarkReceiptApplied: (s) => (Predicate.isTagged(s, "Applying") ? [new ReceiptApplied()] : []),
     ParkReceipt: (s, cmd) =>
@@ -376,7 +376,7 @@ export const ApplyReceiptLive = ApplyReceipt.toLayer(
       yield* Workflow.addFinalizer((exit) =>
         Exit.isFailure(exit)
           ? statuses
-              .send(key, new ParkReceipt({ reason: "a later step was refused" }))
+              .send(new ParkReceipt({ target: key, reason: "a later step was refused" }))
               .pipe(Effect.asVoid, Effect.orDie)
           : Effect.void,
       )
@@ -389,8 +389,12 @@ export const ApplyReceiptLive = ApplyReceipt.toLayer(
             error: StockItemInactive,
             execute: stocks
               .send(
-                StockId.make(`${warehouseId}/${itemId}`),
-                new ReceiveStock({ receiptId, itemId, quantity }),
+                new ReceiveStock({
+                  target: StockId.make(`${warehouseId}/${itemId}`),
+                  receiptId,
+                  itemId,
+                  quantity,
+                }),
               )
               .pipe(Effect.asVoid),
           }),
@@ -402,8 +406,8 @@ export const ApplyReceiptLive = ApplyReceipt.toLayer(
         error: PeriodClosed,
         execute: ledgers
           .send(
-            PeriodId.make(period),
             new PostGrniJournal({
+              target: PeriodId.make(period),
               reference: `receipt:${receiptId}`,
               amountMinor: String(valueMinor(lines)),
             }),
@@ -413,7 +417,9 @@ export const ApplyReceiptLive = ApplyReceipt.toLayer(
 
       yield* Activity.make({
         name: "applied",
-        execute: statuses.send(key, new MarkReceiptApplied({})).pipe(Effect.asVoid, Effect.orDie),
+        execute: statuses
+          .send(new MarkReceiptApplied({ target: key }))
+          .pipe(Effect.asVoid, Effect.orDie),
       })
     })
   }),
@@ -432,7 +438,7 @@ export const ReceivingPreparationLive = ReceivingPreparation.toLayer(
 
     return Effect.fn(function* ({ source, event }) {
       yield* receivings
-        .send(source.id, new PrepareReceiving({ lines: event.lines }))
+        .send(new PrepareReceiving({ target: source.id, lines: event.lines }))
         .pipe(Effect.asVoid, Effect.orDie)
     })
   }),
@@ -448,7 +454,9 @@ export const ReceivingOpeningLive = ReceivingOpening.toLayer(
     const receivings = yield* OrderReceiving
 
     return Effect.fn(function* ({ source }) {
-      yield* receivings.send(source.id, new OpenReceiving({})).pipe(Effect.asVoid, Effect.orDie)
+      yield* receivings
+        .send(new OpenReceiving({ target: source.id }))
+        .pipe(Effect.asVoid, Effect.orDie)
     })
   }),
 )

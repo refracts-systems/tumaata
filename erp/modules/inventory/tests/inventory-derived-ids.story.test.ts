@@ -28,10 +28,11 @@ const line = (overrides: Partial<(typeof AcceptOpening.Type)["lines"][number]> =
 })
 
 const accept = (
+  target: AcceptOpening["target"],
   lines: ReadonlyArray<ReturnType<typeof line>>,
   warehouseId = "w-1",
   cutoffDate = "2026-12-31",
-) => new AcceptOpening({ warehouseId, cutoffDate, lines })
+) => new AcceptOpening({ target, warehouseId, cutoffDate, lines })
 
 const accepted = (
   lines: ReadonlyArray<ReturnType<typeof line>>,
@@ -42,14 +43,14 @@ const accepted = (
 const bundle = [line(), line({ itemId: "B", quantity: "5", sourceValue: "20.00" })]
 
 describe("INV-OPEN-4 on Alchemy: an opening load is an instance keyed by its openingId", () => {
-  it("the model is well defined", () => assert.deepStrictEqual(Domain.verify(InventoryClassA), []))
+  it.effect("the model is well defined", () => story())
 
   // [INV-OPEN-4]
   it.effect("a repeat of the same bundle returns the recorded load and records nothing", () =>
     story(
-      Story.when(load, accept(bundle)),
+      Story.when(accept(load.id, bundle)),
       Story.then(load, accepted(bundle)),
-      Story.when(load, accept([...bundle].reverse())),
+      Story.when(accept(load.id, [...bundle].reverse())),
       Story.then(load),
     ),
   )
@@ -58,15 +59,15 @@ describe("INV-OPEN-4 on Alchemy: an opening load is an instance keyed by its ope
   it.effect("a changed warehouse, cutoff date, or line fails with OpeningStockConflict", () =>
     story(
       Story.given(load, accepted(bundle)),
-      Story.when(load, accept(bundle, "w-2")),
+      Story.when(accept(load.id, bundle, "w-2")),
       Story.rejected(new OpeningStockConflict()),
-      Story.when(load, accept(bundle, "w-1", "2027-01-31")),
+      Story.when(accept(load.id, bundle, "w-1", "2027-01-31")),
       Story.rejected(new OpeningStockConflict()),
-      Story.when(load, accept([line({ quantity: "11" }), bundle[1]!])),
+      Story.when(accept(load.id, [line({ quantity: "11" }), bundle[1]!])),
       Story.rejected(new OpeningStockConflict()),
       Story.when(
-        load,
         new AcceptOpening({
+          target: load.id,
           warehouseId: "w-1",
           cutoffDate: "2026-12-31",
           revaluationApprovedBy: "finance-owner",
@@ -74,7 +75,7 @@ describe("INV-OPEN-4 on Alchemy: an opening load is an instance keyed by its ope
         }),
       ),
       Story.rejected(new OpeningStockConflict()),
-      Story.when(load, accept([bundle[0]!])),
+      Story.when(accept(load.id, [bundle[0]!])),
       Story.rejected(new OpeningStockConflict()),
       Story.then(load),
     ),
@@ -84,7 +85,7 @@ describe("INV-OPEN-4 on Alchemy: an opening load is an instance keyed by its ope
   it.effect("another tenant's load with the same openingId is a different instance", () =>
     story(
       Story.given(load, accepted(bundle)),
-      Story.when(otherTenant, accept([line({ quantity: "99" })])),
+      Story.when(accept(otherTenant.id, [line({ quantity: "99" })])),
       Story.then(otherTenant, accepted([line({ quantity: "99" })])),
     ),
   )

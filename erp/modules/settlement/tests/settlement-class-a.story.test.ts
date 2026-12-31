@@ -20,21 +20,21 @@ const header = "date,description,reference,amount"
 const file = (...rows: ReadonlyArray<string>) => [header, ...rows].join("\n")
 
 const refuse = (content: string, row: number, reason: string) => [
-  Story.when(statement, new ImportStatement({ content })),
+  Story.when(new ImportStatement({ target: statement.id, content })),
   Story.rejected(new InvalidBankStatement({ row, reason })),
   Story.then(statement),
   Story.state(statement, (state) => assert.isTrue(Predicate.isTagged(state, "Empty"))),
 ]
 
 describe("Settlement on Alchemy", () => {
-  it("the model is well defined", () => assert.deepStrictEqual(Domain.verify(Settlement), []))
+  it.effect("the model is well defined", () => story())
 
   // [SET-BANK-1]
   it.effect("imports a file that follows the profile as one statement with every line", () =>
     story(
       Story.when(
-        statement,
         new ImportStatement({
+          target: statement.id,
           content: file(
             "2026-10-01,Transfer PT Pembeli,INV-1,39.2",
             "",
@@ -80,8 +80,10 @@ describe("Settlement on Alchemy", () => {
       ),
       // The same statement can still be imported once the file is fixed.
       Story.when(
-        statement,
-        new ImportStatement({ content: file("2026-10-01,Ok,,10.00", "2026-10-02,Fixed,,1") }),
+        new ImportStatement({
+          target: statement.id,
+          content: file("2026-10-01,Ok,,10.00", "2026-10-02,Fixed,,1"),
+        }),
       ),
       Story.then(
         statement,
@@ -138,9 +140,13 @@ describe("Settlement on Alchemy", () => {
     () =>
       story(
         Story.given(statement, new StatementImported({ lines: expectedLines(1) })),
-        Story.when(statement, new ImportStatement({ content: file("2026-10-01,Line,,0") })),
+        Story.when(
+          new ImportStatement({ target: statement.id, content: file("2026-10-01,Line,,0") }),
+        ),
         Story.rejected(new InvalidBankStatement({ row: 2, reason: "amount must not be zero" })),
-        Story.when(statement, new ImportStatement({ content: file("2026-10-01,Line,,1") })),
+        Story.when(
+          new ImportStatement({ target: statement.id, content: file("2026-10-01,Line,,1") }),
+        ),
         Story.then(statement),
       ),
   )
@@ -152,7 +158,7 @@ describe("Settlement on Alchemy", () => {
 
     return story(
       ...refuse(lines(5001), 5002, "a statement has at most 5000 lines"),
-      Story.when(statement, new ImportStatement({ content: lines(5000) })),
+      Story.when(new ImportStatement({ target: statement.id, content: lines(5000) })),
       Story.then(statement, new StatementImported({ lines: expectedLines(5000) })),
     )
   })

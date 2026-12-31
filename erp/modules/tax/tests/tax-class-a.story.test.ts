@@ -51,15 +51,19 @@ const inputCreated = new TaxCodeCreated({ code: "IN11", rate: "11.0000", directi
 const line = (key: string, base: string, taxCodeId: string | null) => ({ key, base, taxCodeId })
 
 describe("Tax on Alchemy, class A rules", () => {
-  it("the model is well defined", () => assert.deepStrictEqual(Domain.verify(TaxModel), []))
+  it.effect("the model is well defined", () => story())
 
   // [TAX-CALC-1] The rounding itself is `taxOn`, which tax-arithmetic.test.ts covers by property;
   // here the story shows that tax is rounded on each line and never on the document total.
   it.effect("[TAX-CALC-1] rounds half up on each line, so a total is the sum of its lines", () =>
     story(
-      Story.when(vat, new CreateTaxCode({ code: "VAT11", rate: "11", direction: "sales" })),
+      Story.when(
+        new CreateTaxCode({ target: vat.id, code: "VAT11", rate: "11", direction: "sales" }),
+      ),
       Story.then(vat, vatCreated),
-      Story.when(luxury, new CreateTaxCode({ code: "LUX", rate: "10", direction: "sales" })),
+      Story.when(
+        new CreateTaxCode({ target: luxury.id, code: "LUX", rate: "10", direction: "sales" }),
+      ),
       Story.then(luxury, new TaxCodeCreated({ code: "LUX", rate: "10.0000", direction: "sales" })),
       // 0.05 at 10% is exactly half a cent: it rounds up. 0.04 rounds down.
       Story.query(
@@ -162,9 +166,13 @@ describe("Tax on Alchemy, class A rules", () => {
     story(
       Story.given(vat, vatCreated),
       // Added out of order on purpose.
-      Story.when(vat, new ScheduleTaxCodeRate({ effectiveFrom: "2035-07-01", rate: "13" })),
+      Story.when(
+        new ScheduleTaxCodeRate({ target: vat.id, effectiveFrom: "2035-07-01", rate: "13" }),
+      ),
       Story.then(vat, new TaxCodeRateScheduled({ effectiveFrom: "2035-07-01", rate: "13.0000" })),
-      Story.when(vat, new ScheduleTaxCodeRate({ effectiveFrom: "2030-01-01", rate: "12" })),
+      Story.when(
+        new ScheduleTaxCodeRate({ target: vat.id, effectiveFrom: "2030-01-01", rate: "12" }),
+      ),
       Story.then(vat, new TaxCodeRateScheduled({ effectiveFrom: "2030-01-01", rate: "12.0000" })),
       ...rateOn(undefined, "11.0000", "11.00"),
       ...rateOn("2029-12-31", "11.0000", "11.00"),
@@ -181,21 +189,29 @@ describe("Tax on Alchemy, class A rules", () => {
     () =>
       story(
         Story.given(vat, vatCreated),
-        Story.when(vat, new ScheduleTaxCodeRate({ effectiveFrom: "2030-01-01", rate: "12" })),
+        Story.when(
+          new ScheduleTaxCodeRate({ target: vat.id, effectiveFrom: "2030-01-01", rate: "12" }),
+        ),
         Story.then(vat, new TaxCodeRateScheduled({ effectiveFrom: "2030-01-01", rate: "12.0000" })),
-        Story.when(vat, new ScheduleTaxCodeRate({ effectiveFrom: "2030-01-01", rate: "9" })),
+        Story.when(
+          new ScheduleTaxCodeRate({ target: vat.id, effectiveFrom: "2030-01-01", rate: "9" }),
+        ),
         Story.rejected(
           new TaxCodeRateAlreadyExists({ taxCodeId: vatId, effectiveFrom: "2030-01-01" }),
         ),
         // Not idempotent: the same rate on the same date is refused too, since a period never changes.
-        Story.when(vat, new ScheduleTaxCodeRate({ effectiveFrom: "2030-01-01", rate: "12" })),
+        Story.when(
+          new ScheduleTaxCodeRate({ target: vat.id, effectiveFrom: "2030-01-01", rate: "12" }),
+        ),
         Story.rejected(
           new TaxCodeRateAlreadyExists({ taxCodeId: vatId, effectiveFrom: "2030-01-01" }),
         ),
         Story.then(vat),
         ...rateOn("2030-01-01", "12.0000", "12.00"),
         // A rate change is a later period.
-        Story.when(vat, new ScheduleTaxCodeRate({ effectiveFrom: "2031-01-01", rate: "9" })),
+        Story.when(
+          new ScheduleTaxCodeRate({ target: vat.id, effectiveFrom: "2031-01-01", rate: "9" }),
+        ),
         Story.then(vat, new TaxCodeRateScheduled({ effectiveFrom: "2031-01-01", rate: "9.0000" })),
         ...rateOn("2030-12-31", "12.0000", "12.00"),
         ...rateOn("2031-01-01", "9.0000", "9.00"),
@@ -205,7 +221,9 @@ describe("Tax on Alchemy, class A rules", () => {
   // [TAX-RATE-1]
   it.effect("[TAX-RATE-1] schedules a period only on a tax code that exists", () =>
     story(
-      Story.when(vat, new ScheduleTaxCodeRate({ effectiveFrom: "2030-01-01", rate: "12" })),
+      Story.when(
+        new ScheduleTaxCodeRate({ target: vat.id, effectiveFrom: "2030-01-01", rate: "12" }),
+      ),
       Story.rejected(new TaxCodeNotFound({ taxCodeId: vatId })),
       Story.then(vat),
     ),
@@ -213,11 +231,17 @@ describe("Tax on Alchemy, class A rules", () => {
 
   it.effect("creating a tax code again records nothing and keeps its periods", () =>
     story(
-      Story.when(vat, new CreateTaxCode({ code: "VAT11", rate: "11", direction: "sales" })),
+      Story.when(
+        new CreateTaxCode({ target: vat.id, code: "VAT11", rate: "11", direction: "sales" }),
+      ),
       Story.then(vat, vatCreated),
-      Story.when(vat, new ScheduleTaxCodeRate({ effectiveFrom: "2030-01-01", rate: "12" })),
+      Story.when(
+        new ScheduleTaxCodeRate({ target: vat.id, effectiveFrom: "2030-01-01", rate: "12" }),
+      ),
       Story.then(vat, new TaxCodeRateScheduled({ effectiveFrom: "2030-01-01", rate: "12.0000" })),
-      Story.when(vat, new CreateTaxCode({ code: "VAT11", rate: "11", direction: "sales" })),
+      Story.when(
+        new CreateTaxCode({ target: vat.id, code: "VAT11", rate: "11", direction: "sales" }),
+      ),
       Story.then(vat),
       ...rateOn("2030-01-01", "12.0000", "12.00"),
     ),

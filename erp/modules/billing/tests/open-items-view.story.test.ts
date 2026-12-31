@@ -20,11 +20,17 @@ const story = Story.make(BillingOpenItems, { layer: BillingOpenItemsHandlers })
 
 const doc = (id: string) => OpenItemDocument.ref(DocumentId.make(id))
 
-const post = (invoiceDate: string, total: string) => new PostDocument({ invoiceDate, total })
+const post = (target: PostDocument["target"], invoiceDate: string, total: string) =>
+  new PostDocument({ target, invoiceDate, total })
+
 const posted = (invoiceDate: string, total: string) => new DocumentPosted({ invoiceDate, total })
 
-const settle = (sourceId: string, amount: string, settledOn: string) =>
-  new RecordSettlement({ sourceId, amount, settledOn })
+const settle = (
+  target: RecordSettlement["target"],
+  sourceId: string,
+  amount: string,
+  settledOn: string,
+) => new RecordSettlement({ target, sourceId, amount, settledOn })
 
 const settled = (sourceId: string, amount: string, settledOn: string) =>
   new SettlementRecorded({ sourceId, amount, settledOn })
@@ -41,18 +47,18 @@ const agree = (asOf: string, items: ReadonlyArray<readonly [string, string]>, co
 ]
 
 const ledger = [
-  Story.when(doc("d-1"), post("2026-01-10", "100.00")),
+  Story.when(post(doc("d-1").id, "2026-01-10", "100.00")),
   Story.then(doc("d-1"), posted("2026-01-10", "100.00")),
-  Story.when(doc("d-2"), post("2026-02-05", "50.00")),
+  Story.when(post(doc("d-2").id, "2026-02-05", "50.00")),
   Story.then(doc("d-2"), posted("2026-02-05", "50.00")),
-  Story.when(doc("d-1"), settle("s-1", "40.00", "2026-02-01")),
+  Story.when(settle(doc("d-1").id, "s-1", "40.00", "2026-02-01")),
   Story.then(doc("d-1"), settled("s-1", "40.00", "2026-02-01")),
-  Story.when(doc("d-1"), settle("s-2", "30.00", "2026-03-01")),
+  Story.when(settle(doc("d-1").id, "s-2", "30.00", "2026-03-01")),
   Story.then(doc("d-1"), settled("s-2", "30.00", "2026-03-01")),
 ] as const
 
 describe("open items against the control account, as of a date (BIL-OPEN-1)", () => {
-  it("the model is well defined", () => assert.deepStrictEqual(Domain.verify(BillingOpenItems), []))
+  it.effect("the model is well defined", () => story())
 
   // [BIL-OPEN-1]
   it.effect("nothing is open and the control account is empty before the first document", () =>
@@ -109,7 +115,7 @@ describe("open items against the control account, as of a date (BIL-OPEN-1)", ()
   it.effect("a document with nothing open leaves the report and the account still agrees", () =>
     story(
       ...ledger,
-      Story.when(doc("d-2"), settle("s-3", "50.00", "2026-02-10")),
+      Story.when(settle(doc("d-2").id, "s-3", "50.00", "2026-02-10")),
       Story.then(doc("d-2"), settled("s-3", "50.00", "2026-02-10")),
       ...agree("2026-02-15", [["d-1", "60.00"]], "60.00"),
       // Before the settlement date the document is open again.
@@ -128,7 +134,7 @@ describe("open items against the control account, as of a date (BIL-OPEN-1)", ()
   it.effect("a repeated settlement source counts once in both views", () =>
     story(
       ...ledger,
-      Story.when(doc("d-1"), settle("s-1", "40.00", "2026-02-01")),
+      Story.when(settle(doc("d-1").id, "s-1", "40.00", "2026-02-01")),
       Story.then(doc("d-1")),
       ...agree(
         "2026-02-15",

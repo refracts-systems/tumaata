@@ -51,8 +51,7 @@ export class ReceiptJournalPosted extends Domain.Event("ReceiptJournalPosted", {
 }) {}
 
 export class PostReceiptJournal extends Domain.Command("PostReceiptJournal", {
-  target: ReceiptId,
-  input: { lines: Schema.Array(JournalLine) },
+  input: { target: ReceiptId, lines: Schema.Array(JournalLine) },
   events: [ReceiptJournalPosted],
 }) {}
 
@@ -65,6 +64,7 @@ export class ReceiptJournal extends Domain.Aggregate("ReceiptJournal", {
   state: Schema.Union([Unposted, Posted]),
   initial: Unposted.make({}),
   commands: [PostReceiptJournal],
+  keyOf: (cmd) => cmd.target,
   decide: {
     PostReceiptJournal: (s, cmd) =>
       Predicate.isTagged(s, "Unposted") ? [new ReceiptJournalPosted({ lines: cmd.lines })] : [],
@@ -99,14 +99,17 @@ export class AllocationApplied extends Domain.Event("AllocationApplied", {
 }) {}
 
 export class OpenInvoice extends Domain.Command("OpenInvoice", {
-  target: InvoiceId,
-  input: { open: Schema.String },
+  input: { target: InvoiceId, open: Schema.String },
   events: [InvoiceOpened],
 }) {}
 
 export class AllocateToInvoice extends Domain.Command("AllocateToInvoice", {
-  target: InvoiceId,
-  input: { invoiceId: Schema.String, receiptId: Schema.String, amount: Schema.String },
+  input: {
+    target: InvoiceId,
+    invoiceId: Schema.String,
+    receiptId: Schema.String,
+    amount: Schema.String,
+  },
   events: [AllocationApplied],
   rejects: [AllocationExceedsOpen],
 }) {}
@@ -122,6 +125,7 @@ export class SettledInvoice extends Domain.Aggregate("SettledInvoice", {
   state: Document,
   initial: { open: "0.00", receipts: [] },
   commands: [OpenInvoice, AllocateToInvoice],
+  keyOf: (cmd) => cmd.target,
   decide: {
     OpenInvoice: (s, cmd) =>
       s.open === "0.00" && s.receipts.length === 0 ? [new InvoiceOpened({ open: cmd.open })] : [],
@@ -174,8 +178,8 @@ export class ReceiptParked extends Domain.Event("WithholdingReceiptParked", {
 }) {}
 
 export class RecordReceipt extends Domain.Command("RecordWithholdingReceipt", {
-  target: ReceiptId,
   input: {
+    target: ReceiptId,
     amount: Schema.String,
     withheld: Schema.String,
     allocations: Schema.Array(Allocation),
@@ -185,14 +189,12 @@ export class RecordReceipt extends Domain.Command("RecordWithholdingReceipt", {
 }) {}
 
 export class NoteAllocation extends Domain.Command("NoteAllocation", {
-  target: ReceiptId,
-  input: { invoiceId: Schema.String, amount: Schema.String },
+  input: { target: ReceiptId, invoiceId: Schema.String, amount: Schema.String },
   events: [AllocationNoted],
 }) {}
 
 export class ParkReceipt extends Domain.Command("ParkWithholdingReceipt", {
-  target: ReceiptId,
-  input: { reason: Schema.String },
+  input: { target: ReceiptId, reason: Schema.String },
   events: [ReceiptParked],
 }) {}
 
@@ -210,6 +212,7 @@ export class WithholdingReceipt extends Domain.Aggregate("WithholdingReceipt", {
   state: Schema.Union([Unrecorded, Recorded]),
   initial: Unrecorded.make({}),
   commands: [RecordReceipt, NoteAllocation, ParkReceipt],
+  keyOf: (cmd) => cmd.target,
   decide: {
     RecordWithholdingReceipt: (s, cmd) => {
       if (!Predicate.isTagged(s, "Unrecorded")) return []
@@ -283,7 +286,12 @@ export const ApplyReceiptLive = ApplyReceipt.toLayer(
       yield* Workflow.addFinalizer((exit) =>
         Exit.isFailure(exit)
           ? receipts
-              .send(key, new ParkReceipt({ reason: "a document could not take its allocation" }))
+              .send(
+                new ParkReceipt({
+                  target: key,
+                  reason: "a document could not take its allocation",
+                }),
+              )
               .pipe(Effect.asVoid, Effect.orDie)
           : Effect.void,
       )
@@ -291,7 +299,7 @@ export const ApplyReceiptLive = ApplyReceipt.toLayer(
       yield* Activity.make({
         name: "journal",
         execute: journals
-          .send(key, new PostReceiptJournal({ lines: receiptLines(amount, withheld) }))
+          .send(new PostReceiptJournal({ target: key, lines: receiptLines(amount, withheld) }))
           .pipe(Effect.asVoid, Effect.orDie),
       })
 
@@ -304,8 +312,12 @@ export const ApplyReceiptLive = ApplyReceipt.toLayer(
             error: AllocationExceedsOpen,
             execute: invoices
               .send(
-                InvoiceId.make(invoiceId),
-                new AllocateToInvoice({ invoiceId, receiptId: key, amount: part }),
+                new AllocateToInvoice({
+                  target: InvoiceId.make(invoiceId),
+                  invoiceId,
+                  receiptId: key,
+                  amount: part,
+                }),
               )
               .pipe(Effect.asVoid),
           }).pipe(
@@ -313,7 +325,7 @@ export const ApplyReceiptLive = ApplyReceipt.toLayer(
               Activity.make({
                 name: `note:${invoiceId}`,
                 execute: receipts
-                  .send(key, new NoteAllocation({ invoiceId, amount: part }))
+                  .send(new NoteAllocation({ target: key, invoiceId, amount: part }))
                   .pipe(Effect.asVoid, Effect.orDie),
               }),
             ),

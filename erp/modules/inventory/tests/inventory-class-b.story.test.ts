@@ -19,8 +19,9 @@ const otherItem = StockItem.ref("w-1/B")
 
 const tenOnHand = new StockReceived({ quantity: 10n })
 
-const correct = (idempotencyKey: string, adjustment: bigint) =>
+const correct = (target: CorrectStock["target"], idempotencyKey: string, adjustment: bigint) =>
   new CorrectStock({
+    target,
     idempotencyKey,
     adjustment,
     unitOfMeasure: "EA",
@@ -39,12 +40,12 @@ describe("INV-STOCK-3 on Alchemy: one idempotency key names one request", () => 
   it.effect("a retried correction applies once, even after later commands", () =>
     story(
       Story.given(item, tenOnHand),
-      Story.when(item, correct("c-1", -2n)),
+      Story.when(correct(item.id, "c-1", -2n)),
       Story.then(item, corrected("c-1", -2n)),
-      Story.when(item, correct("c-2", -1n)),
+      Story.when(correct(item.id, "c-2", -1n)),
       Story.then(item, corrected("c-2", -1n)),
       // The key is kept in the state, so the retry is still a no-op after a later command.
-      Story.when(item, correct("c-1", -2n)),
+      Story.when(correct(item.id, "c-1", -2n)),
       Story.then(item),
       Story.state(item, onHand(7n)),
     ),
@@ -54,7 +55,7 @@ describe("INV-STOCK-3 on Alchemy: one idempotency key names one request", () => 
   it.effect("a key reused with different content is refused and records nothing", () =>
     story(
       Story.given(item, tenOnHand, corrected("c-1", -2n)),
-      Story.when(item, correct("c-1", -5n)),
+      Story.when(correct(item.id, "c-1", -5n)),
       Story.rejected(new CorrectionKeyReused({ idempotencyKey: "c-1" })),
       Story.then(item),
       Story.state(item, onHand(8n)),
@@ -67,9 +68,9 @@ describe("INV-STOCK-3 on Alchemy: one idempotency key names one request", () => 
     () =>
       story(
         Story.given(item, tenOnHand),
-        Story.when(item, correct("c-1", -2n), { commandId: "req-1" }),
+        Story.when(correct(item.id, "c-1", -2n), { commandId: "req-1" }),
         Story.then(item, corrected("c-1", -2n)),
-        Story.when(item, correct("c-1", -2n), { commandId: "req-1" }),
+        Story.when(correct(item.id, "c-1", -2n), { commandId: "req-1" }),
         Story.then(item),
         Story.state(item, onHand(8n)),
       ),
@@ -83,7 +84,7 @@ describe("INV-STOCK-3 on Alchemy: one idempotency key names one request", () => 
       // Production refuses a key reused for different stock anywhere in the tenant. One stock item
       // cannot see another, so the same key is accepted here; closing it needs a claim kept
       // outside the stock item (phase 2, deliverable 4).
-      Story.when(otherItem, correct("c-1", -2n)),
+      Story.when(correct(otherItem.id, "c-1", -2n)),
       Story.then(otherItem, corrected("c-1", -2n)),
     ),
   )

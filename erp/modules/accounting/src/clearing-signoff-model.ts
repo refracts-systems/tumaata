@@ -50,14 +50,17 @@ export class ClearingMoved extends Domain.Event("ClearingMoved", {
 }) {}
 
 export class PostOpening extends Domain.Command("PostClearingOpening", {
-  target: LegalEntityId,
-  input: { postingDate: Schema.String, clearing: Schema.String },
+  input: { target: LegalEntityId, postingDate: Schema.String, clearing: Schema.String },
   events: [OpeningPosted],
 }) {}
 
 export class PostOwnerLoad extends Domain.Command("PostClearingOwnerLoad", {
-  target: LegalEntityId,
-  input: { sourceId: Schema.String, postingDate: Schema.String, amount: Schema.String },
+  input: {
+    target: LegalEntityId,
+    sourceId: Schema.String,
+    postingDate: Schema.String,
+    amount: Schema.String,
+  },
   events: [ClearingMoved],
 }) {}
 
@@ -72,6 +75,7 @@ export class EntityLedger extends Domain.Aggregate("ClearingEntityLedger", {
   state: Ledger,
   initial: { opening: false, sources: [] },
   commands: [PostOpening, PostOwnerLoad],
+  keyOf: (cmd) => cmd.target,
   decide: {
     PostClearingOpening: (s, cmd) =>
       s.opening

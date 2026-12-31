@@ -45,14 +45,12 @@ export class OpeningJournalReversedForFailedLoad extends Domain.Event(
 ) {}
 
 export class PostOpeningJournal extends Domain.Command("PostOpeningJournal", {
-  target: JournalRef,
-  input: { amountMinor: Schema.String },
+  input: { target: JournalRef, amountMinor: Schema.String },
   events: [OpeningJournalPosted],
 }) {}
 
 export class ReverseOpeningJournal extends Domain.Command("ReverseOpeningJournal", {
-  target: JournalRef,
-  input: {},
+  input: { target: JournalRef },
   events: [OpeningJournalReversedForFailedLoad],
 }) {}
 
@@ -65,6 +63,7 @@ export class OpeningJournal extends Domain.Aggregate("OpeningJournal", {
   state: Schema.Union([Unposted, Posted, Reversed]),
   initial: Unposted.make({}),
   commands: [PostOpeningJournal, ReverseOpeningJournal],
+  keyOf: (cmd) => cmd.target,
   decide: {
     PostOpeningJournal: (s, cmd) =>
       Predicate.isTagged(s, "Unposted")
@@ -102,21 +101,23 @@ export class PositionUnloaded extends Domain.Event("OpeningPositionUnloaded", {
 export class ItemDeactivated extends Domain.Event("OpeningItemDeactivated", {}) {}
 
 export class LoadPosition extends Domain.Command("LoadOpeningPosition", {
-  target: PositionId,
-  input: { openingId: Schema.String, itemId: Schema.String, quantity: Schema.String },
+  input: {
+    target: PositionId,
+    openingId: Schema.String,
+    itemId: Schema.String,
+    quantity: Schema.String,
+  },
   events: [PositionLoaded],
   rejects: [ItemInactive],
 }) {}
 
 export class UnloadPosition extends Domain.Command("UnloadOpeningPosition", {
-  target: PositionId,
-  input: { openingId: Schema.String },
+  input: { target: PositionId, openingId: Schema.String },
   events: [PositionUnloaded],
 }) {}
 
 export class DeactivateItem extends Domain.Command("DeactivateOpeningItem", {
-  target: PositionId,
-  input: {},
+  input: { target: PositionId },
   events: [ItemDeactivated],
 }) {}
 
@@ -129,6 +130,7 @@ export class OpeningPosition extends Domain.Aggregate("OpeningPosition", {
   state: Schema.Union([Empty, Loaded, Inactive]),
   initial: Empty.make({}),
   commands: [LoadPosition, UnloadPosition, DeactivateItem],
+  keyOf: (cmd) => cmd.target,
   decide: {
     LoadOpeningPosition: (s, cmd) => {
       if (Predicate.isTagged(s, "Inactive")) return new ItemInactive({ itemId: cmd.itemId })
@@ -158,14 +160,12 @@ export class OpeningPosted extends Domain.Event("OpeningPosted", {}) {}
 export class OpeningParked extends Domain.Event("OpeningParked", { reason: Schema.String }) {}
 
 export class MarkOpeningPosted extends Domain.Command("MarkOpeningPosted", {
-  target: OpeningLoadId,
-  input: {},
+  input: { target: OpeningLoadId },
   events: [OpeningPosted],
 }) {}
 
 export class ParkOpening extends Domain.Command("ParkOpening", {
-  target: OpeningLoadId,
-  input: { reason: Schema.String },
+  input: { target: OpeningLoadId, reason: Schema.String },
   events: [OpeningParked],
 }) {}
 
@@ -178,6 +178,7 @@ export class OpeningStatus extends Domain.Aggregate("OpeningStatus", {
   state: Schema.Union([Staging, Done, Parked]),
   initial: Staging.make({}),
   commands: [MarkOpeningPosted, ParkOpening],
+  keyOf: (cmd) => cmd.target,
   decide: {
     MarkOpeningPosted: (s) => (Predicate.isTagged(s, "Staging") ? [new OpeningPosted()] : []),
     ParkOpening: (s, cmd) =>
@@ -218,7 +219,7 @@ export const PostOpeningLive = PostOpening.toLayer(
       yield* Workflow.addFinalizer((exit) =>
         Exit.isFailure(exit)
           ? statuses
-              .send(key, new ParkOpening({ reason: "a later step was refused" }))
+              .send(new ParkOpening({ target: key, reason: "a later step was refused" }))
               .pipe(Effect.asVoid, Effect.orDie)
           : Effect.void,
       )
@@ -232,14 +233,14 @@ export const PostOpeningLive = PostOpening.toLayer(
         yield* Activity.make({
           name: "journal",
           execute: journals
-            .send(reference, new PostOpeningJournal({ amountMinor: String(total) }))
+            .send(new PostOpeningJournal({ target: reference, amountMinor: String(total) }))
             .pipe(Effect.asVoid, Effect.orDie),
         }).pipe(
           PostOpening.withCompensation(() =>
             Activity.make({
               name: "reverse-journal",
               execute: journals
-                .send(reference, new ReverseOpeningJournal({}))
+                .send(new ReverseOpeningJournal({ target: reference }))
                 .pipe(Effect.asVoid, Effect.orDie),
             }),
           ),
@@ -258,7 +259,7 @@ export const PostOpeningLive = PostOpening.toLayer(
             success: Schema.Boolean,
             error: ItemInactive,
             execute: positions
-              .send(target, new LoadPosition({ openingId, itemId, quantity }))
+              .send(new LoadPosition({ target, openingId, itemId, quantity }))
               .pipe(Effect.map((receipt) => receipt.events.length > 0)),
           }).pipe(
             PostOpening.withCompensation((taken) =>
@@ -266,7 +267,7 @@ export const PostOpeningLive = PostOpening.toLayer(
                 ? Activity.make({
                     name: `unload:${itemId}`,
                     execute: positions
-                      .send(target, new UnloadPosition({ openingId }))
+                      .send(new UnloadPosition({ target, openingId }))
                       .pipe(Effect.asVoid, Effect.orDie),
                   })
                 : Effect.void,
@@ -278,7 +279,9 @@ export const PostOpeningLive = PostOpening.toLayer(
 
       yield* Activity.make({
         name: "done",
-        execute: statuses.send(key, new MarkOpeningPosted({})).pipe(Effect.asVoid, Effect.orDie),
+        execute: statuses
+          .send(new MarkOpeningPosted({ target: key }))
+          .pipe(Effect.asVoid, Effect.orDie),
       })
     })
   }),
