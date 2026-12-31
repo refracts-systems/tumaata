@@ -24,6 +24,7 @@ import {
   CustomerNotFound,
   QuotationCustomerMismatch,
   QuotationNotFound,
+  SalesDocumentIdInUse,
 } from "./errors.ts"
 import {
   CancellationDecision,
@@ -58,6 +59,8 @@ export const makeSalesMemoryStore = (): SalesStore => {
   const customers = new Map<string, Customer>()
   const quotations = new Map<string, Quotation>()
   const orders = new Map<string, SalesOrder>()
+  /** What each order said when it was created, to know it again. */
+  const orderWrites = new Map<string, string>()
   const keys = new Map<string, string>()
   const id = uuidv7
 
@@ -174,15 +177,22 @@ export const makeSalesMemoryStore = (): SalesStore => {
     return quotation
   })
 
-  const createOrder = Effect.fn("SalesStore.memory.createOrder")(function* (
-    input: CreateOrderCommand,
+  /** The order this id names, when this write made it; undefined when nothing has the id. */
+  const orderWrittenAs = Effect.fnUntraced(function* (
+    { tenantId, orderId }: CreateOrderCommand,
+    hash: string,
   ) {
-    if (customers.get(input.customerId)?.tenantId !== input.tenantId) {
-      return yield* Effect.fail(
-        new CustomerNotFound({ tenantId: input.tenantId, customerId: input.customerId }),
-      )
-    }
+    const written = orderId === undefined ? undefined : orders.get(orderId)
 
+    if (written === undefined) return undefined
+
+    return written.tenantId === tenantId && orderWrites.get(written.id) === hash
+      ? written
+      : yield* Effect.fail(new SalesDocumentIdInUse({ tenantId, documentId: written.id }))
+  })
+
+  /** The quotation an order names is one of its tenant and its customer. */
+  const requireQuotationOf = Effect.fnUntraced(function* (input: CreateOrderCommand) {
     if (input.quotationId !== undefined) {
       const quotation = quotations.get(input.quotationId)
 
@@ -202,9 +212,26 @@ export const makeSalesMemoryStore = (): SalesStore => {
         )
       }
     }
+  })
+
+  const createOrder = Effect.fn("SalesStore.memory.createOrder")(function* (
+    input: CreateOrderCommand,
+    hash: string,
+  ) {
+    const written = yield* orderWrittenAs(input, hash)
+
+    if (written !== undefined) return written
+
+    if (customers.get(input.customerId)?.tenantId !== input.tenantId) {
+      return yield* Effect.fail(
+        new CustomerNotFound({ tenantId: input.tenantId, customerId: input.customerId }),
+      )
+    }
+
+    yield* requireQuotationOf(input)
 
     const draft = {
-      id: id(),
+      id: input.orderId ?? id(),
       tenantId: input.tenantId,
       customerId: input.customerId,
       quotationId: input.quotationId ?? null,
@@ -218,6 +245,7 @@ export const makeSalesMemoryStore = (): SalesStore => {
     const order = input.currency === undefined ? draft : { ...draft, currency: input.currency }
 
     orders.set(order.id, order)
+    orderWrites.set(order.id, hash)
 
     return order
   })

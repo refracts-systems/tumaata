@@ -39,6 +39,7 @@ import {
   SalesOrderInvalidState,
   SalesOrderApprovalRequired,
   SalesOrderLegalEntityMismatch,
+  SalesDocumentIdInUse,
   SalesOrderNotFound,
 } from "./errors.ts"
 
@@ -86,6 +87,8 @@ export const ConfirmedTotalLookup = Data.taggedEnum<ConfirmedTotalLookup>()
 
 export type OrderCreation = Data.TaggedEnum<{
   Created: { readonly order: SalesOrder }
+  /** The id names an order already; the caller finds out whether it is this one. */
+  IdTaken: {}
   QuotationCustomerMismatch: {}
   PricingCurrencyConflict: { readonly currency: string; readonly expectedCurrency: string }
   PricingCurrencyRequired: {}
@@ -216,14 +219,17 @@ export interface SalesStore {
   readonly createQuotation: (
     input: CreateQuotationCommand,
   ) => Effect.Effect<Quotation, CustomerNotFound | DatabaseFailure>
+  /** `hash` says what is written, so that the same order under its own id is returned. */
   readonly createOrder: (
     input: CreateOrderCommand,
+    hash: string,
   ) => Effect.Effect<
     SalesOrder,
     | CustomerNotFound
     | ProductInactive
     | QuotationCustomerMismatch
     | QuotationNotFound
+    | SalesDocumentIdInUse
     | SalesPriceCurrencyConflict
     | SalesPriceCurrencyRequired
     | DatabaseFailure

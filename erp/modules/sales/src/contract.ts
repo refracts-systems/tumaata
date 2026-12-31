@@ -27,6 +27,7 @@ import {
   SalesOrderHasDeliveries,
   SalesOrderInvalidState,
   SalesOrderLegalEntityMismatch,
+  SalesDocumentIdInUse,
   SalesOrderNotFound,
 } from "./errors.ts"
 
@@ -208,6 +209,8 @@ export const CreateQuotationInput = Schema.Struct({
 
 export const CreateOrderInput = Schema.Struct({
   ...ScopedInput,
+  /** Chosen by the caller, so that sending the same order again returns it (ADR-0293). */
+  orderId: Schema.optionalKey(Uuid),
   customerId: Uuid,
   quotationId: Schema.optionalKey(Uuid),
   currency: Schema.optionalKey(OrderCurrency),
@@ -292,6 +295,7 @@ export interface SalesService {
     | ProductInactive
     | QuotationCustomerMismatch
     | QuotationNotFound
+    | SalesDocumentIdInUse
     | SalesPriceCurrencyConflict
     | SalesPriceCurrencyRequired
     | CommonFailure

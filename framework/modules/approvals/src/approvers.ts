@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull } from "drizzle-orm"
+import { and, asc, eq, inArray, isNotNull, or } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
@@ -179,7 +179,7 @@ export const makeApprovers = (
               eq(earlier.tenantId, approvalRequests.tenantId),
               eq(earlier.subjectType, approvalRequests.subjectType),
               eq(earlier.subjectId, approvalRequests.subjectId),
-              isNotNull(earlier.withdrawnAt),
+              or(isNotNull(earlier.withdrawnAt), isNotNull(earlier.supersededAt)),
             ),
           )
           .where(

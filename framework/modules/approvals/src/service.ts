@@ -71,7 +71,12 @@ import { makePolicies } from "./policies.ts"
 import { makeQuestions, toQuestion } from "./questions.ts"
 import { makeWaiting } from "./waiting.ts"
 import { makeTakeBack, ownDecision, toTakenBack, useDecision } from "./take-back.ts"
-import { makeSubjectClosing, makeWithdrawal } from "./withdrawal.ts"
+import {
+  countsNow,
+  makeSubjectClosing,
+  makeSubjectSuperseding,
+  makeWithdrawal,
+} from "./withdrawal.ts"
 
 type DelegationRow = typeof approvalDelegations.$inferSelect
 
@@ -362,7 +367,7 @@ export const makeApprovalService = Effect.gen(function* () {
                 eq(approvalRequests.tenantId, tenantId),
                 eq(approvalRequests.subjectType, subjectType),
                 eq(approvalRequests.subjectId, subjectId),
-                isNull(approvalRequests.withdrawnAt),
+                countsNow,
               ),
             ),
         "approvals.request.by_subject",
@@ -473,6 +478,7 @@ export const makeApprovalService = Effect.gen(function* () {
   })
 
   const closeForSubject = makeSubjectClosing(database, questions)
+  const supersedeForSubject = makeSubjectSuperseding(database, questions)
   const withdrawRow = makeWithdrawal(database, authorization, questions)
 
   const withdraw = (input: Schema.Codec.Encoded<typeof WithdrawApprovalInput>) =>
@@ -1109,6 +1115,7 @@ export const makeApprovalService = Effect.gen(function* () {
     submit,
     withdraw,
     closeForSubject,
+    supersedeForSubject,
     askQuestion,
     answerQuestion: (input) => asRequest(questions.answer(input)),
     takeBackQuestion: (input) => asRequest(questions.takeBack(input)),

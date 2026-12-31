@@ -5,6 +5,7 @@ import * as Schema from "effect/Schema"
 import {
   CalendarDate,
   type DatabaseFailure,
+  DraftRevision,
   FinancialMajorAmount,
   Uuid,
   TrimmedText,
@@ -23,6 +24,7 @@ import type { ProductInactive } from "../../product/mod.ts"
 import { OrderCurrency } from "./contract.ts"
 import type { CreditStanding } from "./credit.ts"
 import type { AdvanceRequestOperations } from "./advances-contract.ts"
+import type { DraftOperations } from "./drafts-contract.ts"
 import type { OrderDateOperations } from "./order-dates-contract.ts"
 import type { CustomerObligationOperations } from "./customer-obligations-contract.ts"
 import type { InvoicingOperations } from "./invoicing-contract.ts"
@@ -51,6 +53,8 @@ import type {
   SalesPriceCurrencyConflict,
   SalesPriceCurrencyRequired,
   OrderNothingDelivered,
+  SalesDocumentIdInUse,
+  SalesDraftChanged,
   SalesOrderInvalidState,
   SalesOrderNotFound,
 } from "./errors.ts"
@@ -344,28 +348,53 @@ export const AssignCustomerPriceListInput = Schema.Struct({
   priceListId: Schema.NullOr(Uuid),
 })
 
+/** A line without a list price takes the price of the day, also when a draft is changed. */
+const QuotationDraftLines = Schema.Array(
+  Schema.Struct({
+    productId: Uuid,
+    quantity: Quantity,
+    /** Overrides the customer's price list. */
+    listPrice: Schema.optionalKey(FinancialMajorAmount),
+    discountPercent: Schema.optionalKey(DiscountPercent),
+    /** Overrides the product's default sales tax code. */
+    taxCodeId: Schema.optionalKey(Schema.NullOr(Uuid)),
+    /** What this line is for, beyond the product: a stage of the work, a place, a period. */
+    description: Schema.optionalKey(LineDescription),
+  }),
+)
+  .check(Schema.isMinLength(1))
+  .check(Schema.isMaxLength(200))
+
 export const DraftQuotationInput = Schema.Struct({
   ...ScopedInput,
+  /** Chosen by the caller, so that sending the same quotation again returns it (ADR-0293). */
+  quotationId: Schema.optionalKey(Uuid),
   customerId: Uuid,
   /** The tenant's current date, from the composition root; list prices are read on this date. */
   today: CalendarDate,
   validUntil: CalendarDate,
   currency: Schema.optionalKey(OrderCurrency),
-  lines: Schema.Array(
-    Schema.Struct({
-      productId: Uuid,
-      quantity: Quantity,
-      /** Overrides the customer's price list. */
-      listPrice: Schema.optionalKey(FinancialMajorAmount),
-      discountPercent: Schema.optionalKey(DiscountPercent),
-      /** Overrides the product's default sales tax code. */
-      taxCodeId: Schema.optionalKey(Schema.NullOr(Uuid)),
-      /** What this line is for, beyond the product: a stage of the work, a place, a period. */
-      description: Schema.optionalKey(LineDescription),
-    }),
-  )
-    .check(Schema.isMinLength(1))
-    .check(Schema.isMaxLength(200)),
+  lines: QuotationDraftLines,
+})
+
+/** A draft quotation with the revision to send back when it is changed. */
+export const QuotationDraft = Schema.Struct({
+  revision: DraftRevision,
+  quotation: SalesQuotation,
+})
+
+export type QuotationDraft = Schema.Schema.Type<typeof QuotationDraft>
+
+/** Every line as it will be. The customer and the currency stay. */
+export const ChangeQuotationDraftInput = Schema.Struct({
+  ...ScopedInput,
+  quotationId: Uuid,
+  /** The revision the caller read; refused when somebody changed the draft since. */
+  revision: DraftRevision,
+  /** The tenant's current date, from the composition root. */
+  today: CalendarDate,
+  validUntil: CalendarDate,
+  lines: QuotationDraftLines,
 })
 
 export const CreditStandingInput = Schema.Struct({ ...ScopedInput, customerId: Uuid })
@@ -573,6 +602,7 @@ type DeliveryFailure =
  */
 export interface SalesDocumentService
   extends
+    DraftOperations,
     ReturnOperations,
     AdvanceRequestOperations,
     OrderDateOperations,
@@ -638,6 +668,7 @@ export interface SalesDocumentService
     | CustomerLegalEntityRequired
     | ProductInactive
     | ProductPriceNotFound
+    | SalesDocumentIdInUse
     | SalesPriceCurrencyConflict
     | SalesPriceCurrencyRequired
     | CommonFailure
@@ -655,6 +686,7 @@ export interface SalesDocumentService
     SalesQuotation,
     | ApprovalLegalEntityMismatch
     | QuotationApprovalRequired
+    | SalesDraftChanged
     | QuotationNotFound
     | QuotationInvalidState
     | CommonFailure

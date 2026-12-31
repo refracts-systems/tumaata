@@ -6,6 +6,8 @@ export * from "./database/mod.ts"
 
 export * from "./document-rendering/mod.ts"
 
+export * from "./drafts/mod.ts"
+
 export * from "./ids/mod.ts"
 
 export * from "./jobs/mod.ts"

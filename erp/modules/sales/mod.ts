@@ -81,6 +81,8 @@ export {
 
 export type { CreditStanding as CreditStandingType } from "./src/credit.ts"
 
+export { ChangeOrderDraftInput, OrderDraft } from "./src/drafts-contract.ts"
+
 export { SalesModule } from "./manifest.ts"
 
 export {
@@ -96,6 +98,8 @@ export {
   DeliverySummary,
   DeliverySummaryInput,
   DraftQuotationInput,
+  ChangeQuotationDraftInput,
+  QuotationDraft,
   ExpireQuotationsInput,
   FulfillmentLine,
   CloseOrderRestInput,
@@ -172,6 +176,10 @@ export {
   ReturnApprovalRequired,
   ReturnExceedsDelivery,
   ReturnIdInUse,
+  SalesDocumentIdInUse,
+  SalesDraftChanged,
+  OrderFollowsQuotation,
+  OrderLineHasDates,
   ReturnInvalidState,
   ReturnNotFound,
   AdvanceOutstanding,

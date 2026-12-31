@@ -220,6 +220,8 @@ export const approvalRequests = approvalsSchema.table(
     decidedAt: timestamp("decided_at", { withTimezone: true }),
     // When the requester took it back; the subject may then be submitted again (ADR-0174).
     withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
+    // When its decision stopped counting because the document changed after it (ADR-0293).
+    supersededAt: timestamp("superseded_at", { withTimezone: true }),
     // When the owner of the document first acted on the decision; it stands from then on (ADR-0276).
     actedOnAt: timestamp("acted_on_at", { withTimezone: true }),
     createdAt: createdAt(),
@@ -228,7 +230,11 @@ export const approvalRequests = approvalsSchema.table(
     unique("approval_requests_tenant_id_id_key").on(table.tenantId, table.id),
     uniqueIndex("approval_requests_subject_key")
       .on(table.tenantId, table.subjectType, table.subjectId)
-      .where(sql`${table.withdrawnAt} is null`),
+      .where(sql`${table.withdrawnAt} is null and ${table.supersededAt} is null`),
+    check(
+      "approval_requests_superseded_check",
+      sql`${table.supersededAt} is null or ${table.actedOnAt} is not null`,
+    ),
     check(
       "approval_requests_withdrawn_check",
       sql`(${table.status}::text = 'withdrawn') = (${table.withdrawnAt} is not null)`,

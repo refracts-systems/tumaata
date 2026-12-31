@@ -96,6 +96,12 @@ export {
 export { ProcurementModule } from "./manifest.ts"
 
 export {
+  ChangedPurchaseDraft,
+  ChangePurchaseDraftInput,
+  PurchaseDraft,
+} from "./src/drafts-contract.ts"
+
+export {
   DraftPurchaseOrderInput,
   MatchingLine,
   DocumentFacts,
@@ -137,6 +143,8 @@ export {
   PurchaseOrderApprovalRequired,
   PurchaseReturnExceedsReceipt,
   PurchaseDocumentIdInUse,
+  PurchaseDraftChanged,
+  PurchaseLineHasDates,
   ReceiptOrdersOfOneSupplier,
   SupplierPriceNotFound,
   PurchaseDateReasonRequired,

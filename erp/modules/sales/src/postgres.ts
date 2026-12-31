@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, lte, sql } from "drizzle-orm"
+import { and, asc, eq, inArray, sql } from "drizzle-orm"
 import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
@@ -8,8 +8,6 @@ import {
   orderLines,
   deliveryLines,
   orders,
-  priceListItems,
-  priceLists,
   quotations,
   customerSearchText,
 } from "../../../../db/schema/sales.ts"
@@ -17,14 +15,16 @@ import {
   Database,
   type DrizzleTransaction,
   DatabaseFailure,
+  decideDraftWrite,
   isDatabaseConstraint,
   omitUndefined,
+  uuidv7,
   wordsMatch,
 } from "../../../../framework/foundation/mod.ts"
 import { requireActiveProducts } from "../../product/mod.ts"
 import { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
 import { orderPricing } from "./order-approval.ts"
-import { pricesInEffect } from "./price-plan.ts"
+import { listedPrices } from "./listed-prices.ts"
 import type {
   CancelConfirmedOrderCommand,
   ConfirmOrderCommand,
@@ -47,6 +47,7 @@ import {
   QuotationNotFound,
   SalesPriceCurrencyConflict,
   SalesPriceCurrencyRequired,
+  SalesDocumentIdInUse,
   SalesOrderConfirmationIdempotencyConflict,
 } from "./errors.ts"
 import {
@@ -401,49 +402,41 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
     return currency === undefined ? resolveUndeclaredCurrency(tx, decoded) : { currency }
   }
 
-  /** What the customer's price list asks today, when it is in the currency of the order. */
-  const listedPrices = async (
-    tx: DrizzleTransaction,
-    { tenantId, customerId, lines }: CreateOrderCommand,
-    currency: string | undefined,
-  ) => {
-    if (currency === undefined) return new Map<string, string>()
-    const today = now().toISOString().slice(0, 10)
+  /** The order this id names, when this write made it; undefined when nothing has the id. */
+  const orderWrittenAs = Effect.fnUntraced(function* (
+    { principal, tenantId }: Pick<CreateOrderCommand, "principal" | "tenantId">,
+    orderId: string,
+    hash: string,
+  ) {
+    const [stored] = yield* database.query(
+      (db) =>
+        db
+          .select({ revision: orders.draftRevision, hash: orders.draftHash })
+          .from(orders)
+          .where(and(eq(orders.tenantId, tenantId), eq(orders.id, orderId))),
+      "sales.order.written",
+    )
 
-    const rows = await tx
-      .select({
-        productId: priceListItems.productId,
-        effectiveFrom: priceListItems.effectiveFrom,
-        effectiveTo: priceListItems.effectiveTo,
-        unitPrice: priceListItems.unitPrice,
-      })
-      .from(customers)
-      .innerJoin(
-        priceLists,
-        and(
-          eq(priceLists.tenantId, customers.tenantId),
-          eq(priceLists.id, customers.priceListId),
-          eq(priceLists.currency, currency),
-        ),
-      )
-      .innerJoin(
-        priceListItems,
-        and(
-          eq(priceListItems.tenantId, priceLists.tenantId),
-          eq(priceListItems.priceListId, priceLists.id),
-          inArray(
-            priceListItems.productId,
-            lines.map(({ itemId }) => itemId),
-          ),
-          lte(priceListItems.effectiveFrom, today),
-        ),
-      )
-      .where(and(eq(customers.tenantId, tenantId), eq(customers.id, customerId)))
+    if (stored === undefined) return undefined
 
-    return pricesInEffect(rows, today)
-  }
+    if (decideDraftWrite(stored, { revision: 0, hash }) !== "repeated") {
+      return yield* Effect.fail(new SalesDocumentIdInUse({ tenantId, documentId: orderId }))
+    }
 
-  const createOrder = Effect.fn("SalesStore.createOrder")(function* (decoded: CreateOrderCommand) {
+    return (yield* getOrder({ principal, tenantId, orderId }))?.record
+  })
+
+  const createOrder = Effect.fn("SalesStore.createOrder")(function* (
+    decoded: CreateOrderCommand,
+    hash: string,
+  ) {
+    const { tenantId, orderId = uuidv7() } = decoded
+
+    const written =
+      decoded.orderId === undefined ? undefined : yield* orderWrittenAs(decoded, orderId, hash)
+
+    if (written !== undefined) return written
+
     // An order from a quotation keeps a promise that was made while the product was used.
     if (decoded.quotationId === undefined) {
       yield* requireActiveProducts(
@@ -462,7 +455,16 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
         const [order] = await tx
           .insert(orders)
           .values({
-            ...orderPricing(decoded.lines, await listedPrices(tx, decoded, pricing.currency)),
+            id: orderId,
+            draftHash: hash,
+            ...orderPricing(
+              decoded.lines,
+              await listedPrices(
+                tx,
+                { ...decoded, currency: pricing.currency },
+                now().toISOString().slice(0, 10),
+              ),
+            ),
             createdBy: decoded.principal.userAccountId,
             tenantId: decoded.tenantId,
             customerId: decoded.customerId,
@@ -471,14 +473,18 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
             currency: pricing.currency,
             total: deriveTotal(decoded.lines),
           })
+          .onConflictDoNothing({ target: orders.id })
           .returning(orderSelection)
+
+        // Somebody wrote the same id meanwhile, most likely the same request sent twice.
+        if (order === undefined) return OrderCreation.IdTaken()
 
         const lines = await tx
           .insert(orderLines)
           .values(
             decoded.lines.map((line) => ({
               tenantId: decoded.tenantId,
-              orderId: order!.id,
+              orderId: order.id,
               itemId: line.itemId,
               quantity: line.quantity,
               unitPrice: line.unitPrice,
@@ -487,7 +493,7 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
           )
           .returning(orderLineSelection)
 
-        return OrderCreation.Created({ order: toSalesOrder(order!, lines) })
+        return OrderCreation.Created({ order: toSalesOrder(order, lines) })
       }, "sales.order.create")
       .pipe(
         Effect.mapError((error) => {
@@ -535,6 +541,14 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
       PricingCurrencyConflict: ({ currency, expectedCurrency }) =>
         Effect.fail(new SalesPriceCurrencyConflict({ currency, expectedCurrency })),
       PricingCurrencyRequired: () => Effect.fail(new SalesPriceCurrencyRequired({})),
+      IdTaken: () =>
+        orderWrittenAs(decoded, orderId, hash).pipe(
+          Effect.flatMap((order) =>
+            order === undefined
+              ? Effect.fail(new SalesDocumentIdInUse({ tenantId, documentId: orderId }))
+              : Effect.succeed(order),
+          ),
+        ),
       Created: ({ order }) => Effect.succeed(order),
     })
   })

@@ -50,14 +50,18 @@ export const loadOrderProducts = Effect.fnUntraced(function* (
   return new Map(found.map((product) => [product.id, product]))
 })
 
-/** The products of a new order; one that is no longer used refuses it (PRD-ACT-1). */
+/**
+ * The products of an order that is written; one that is no longer used refuses it (PRD-ACT-1), except where the
+ * draft had it before.
+ */
 export const loadOrderableProducts = Effect.fnUntraced(function* (
   products: ProductService,
   scope: Scope,
   productIds: ReadonlyArray<string>,
+  orderedBefore: ReadonlySet<string> = new Set(),
 ) {
   const found = yield* loadOrderProducts(products, scope, productIds)
-  const inactive = [...found.values()].find((product) => !product.active)
+  const inactive = [...found.values()].find(({ id, active }) => !active && !orderedBefore.has(id))
 
   if (inactive !== undefined) {
     return yield* Effect.fail(

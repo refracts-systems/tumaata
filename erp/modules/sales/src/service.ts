@@ -1,7 +1,11 @@
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
-import { FinancialMajorAmount, uuidv7 } from "../../../../framework/foundation/mod.ts"
+import {
+  FinancialMajorAmount,
+  hashDraftWrite,
+  uuidv7,
+} from "../../../../framework/foundation/mod.ts"
 import {
   AuthorizationService,
   type AuthorizationDenied,
@@ -202,7 +206,9 @@ export const makeSalesServiceFromStore = <R>(storeEffect: Effect.Effect<SalesSto
       )(input)
 
       yield* requireCustomer(reach, decoded)
-      const order = yield* store.createOrder(decoded)
+      const { principal, ...content } = decoded
+      const hash = yield* hashDraftWrite(principal.userAccountId, content)
+      const order = yield* store.createOrder(decoded, hash)
       yield* Schema.decodeUnknownEffect(FinancialMajorAmount)(order.total)
 
       return order

@@ -42,6 +42,7 @@ import {
   ApprovalSimulationRequired,
 } from "./errors.ts"
 import { type ApprovalMeasure, covers, type Facts, testProblem } from "./measures.ts"
+import { countsNow } from "./withdrawal.ts"
 
 const simulatedDays = 90
 const dayMillis = 86_400_000
@@ -618,7 +619,7 @@ export const makePolicies = (
               eq(approvalRequests.subjectType, draft.subjectType),
               gte(approvalRequests.createdAt, since),
               // A request submitted again would count twice.
-              isNull(approvalRequests.withdrawnAt),
+              countsNow,
             ),
           ),
       "approvals.policy.simulation.requests",

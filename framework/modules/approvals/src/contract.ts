@@ -691,6 +691,13 @@ export interface ApprovalService {
     input: Schema.Codec.Encoded<typeof SubjectInput>,
   ) => Effect.Effect<void, CommonFailure>
   /**
+   * Makes what was asked and decided about a document stop counting because the document changed. Only the
+   * module that owns the document may ask, in the transaction that changes it.
+   */
+  readonly supersedeForSubject: (
+    input: Schema.Codec.Encoded<typeof SubjectInput>,
+  ) => Effect.Effect<void, CommonFailure>
+  /**
    * Pending requests submitted before an instant, and those nobody can decide whatever their age,
    * oldest first; needs the request-read capability.
    */

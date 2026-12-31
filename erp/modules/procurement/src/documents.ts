@@ -1,5 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, sql, sum } from "drizzle-orm"
-import * as Clock from "effect/Clock"
+import { and, asc, eq, sql, sum } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
@@ -36,13 +35,11 @@ import { ExchangeRateService, GeneralLedgerService } from "../../accounting/mod.
 import { StockKeepingService, type ValuedStockMovement } from "../../inventory/mod.ts"
 import { PartyService } from "../../party/mod.ts"
 import { ProductNotFound, ProductService } from "../../product/mod.ts"
-import { TaxService } from "../../tax/mod.ts"
 import { makePipeline } from "./pipeline.ts"
 import { makePrintPurchaseOrder } from "./print.ts"
 import { ProcurementCapabilities } from "./capabilities.ts"
 import { ProcurementService } from "./contract.ts"
 import {
-  DraftPurchaseOrderInput,
   PurchaseApprovalSubject,
   PurchaseDocumentService,
   type NumberCandidate,
@@ -68,17 +65,16 @@ import {
   PurchaseDocumentIdInUse,
   ReceiptOrdersOfOneSupplier,
   SupplierAccountNotFound,
-  SupplierPriceCurrencyMismatch,
-  SupplierPriceNotFound,
 } from "./errors.ts"
 import { ApprovalCover, decideApprovalCover } from "./order-lifecycle.ts"
 import { ReceiptFollowUp } from "./receipt-follow-up.ts"
 import { anOrderOfReceipt } from "./receipt-orders.ts"
 import { makeFindReferences } from "./references.ts"
+import { makePurchaseDrafts } from "./drafts.ts"
 import { makePurchaseDates } from "./order-dates.ts"
 import { makeArrivalPunctuality } from "./punctuality.ts"
 import { closedUnits, closeRestOf, restOf } from "./order-rest.ts"
-import { estimateOrderTax, loadOrderableProducts, loadOrderProducts } from "./order-facts.ts"
+import { loadOrderProducts } from "./order-facts.ts"
 import {
   checkBaseCurrency,
   lineOrder,
@@ -100,63 +96,6 @@ const orderTotal = (matching: PurchaseMatching) =>
       0n,
     ),
   )
-
-type QuotedPrice = { readonly unitPrice: string; readonly currency: string | null }
-
-/** A draft line's own unit price, else the supplier price stated in the order's currency. */
-const draftUnitPrice = Effect.fn("PurchaseDocumentService.draftUnitPrice")(function* (
-  order: typeof DraftPurchaseOrderInput.Type,
-  line: (typeof DraftPurchaseOrderInput.Type)["lines"][number],
-  price: QuotedPrice | undefined,
-) {
-  if (line.unitPrice !== undefined) return line.unitPrice
-
-  const subject = {
-    tenantId: order.tenantId,
-    supplierAccountId: order.supplierAccountId,
-    productId: line.productId,
-  }
-
-  if (price === undefined) return yield* Effect.fail(new SupplierPriceNotFound(subject))
-
-  if (price.currency !== order.currency) {
-    return yield* Effect.fail(
-      new SupplierPriceCurrencyMismatch({
-        ...subject,
-        priceCurrency: price.currency,
-        currency: order.currency,
-      }),
-    )
-  }
-
-  return price.unitPrice
-})
-
-/** The unit price and tax code of each draft line. */
-const priceDraftLines = Effect.fn("PurchaseDocumentService.priceDraftLines")(function* (
-  order: typeof DraftPurchaseOrderInput.Type,
-  quoted: ReadonlyArray<QuotedPrice & { readonly productId: string }>,
-  defaults: ReadonlyMap<string, string | null>,
-) {
-  const prices = new Map(quoted.map((row) => [row.productId, row]))
-  const lines = []
-
-  for (const line of order.lines) {
-    const unitPrice = yield* draftUnitPrice(order, line, prices.get(line.productId))
-
-    lines.push({
-      id: uuidv7(),
-      productId: line.productId,
-      quantity: line.quantity,
-      unitPrice: normalize(unitPrice),
-      taxCodeId:
-        line.taxCodeId === undefined ? (defaults.get(line.productId) ?? null) : line.taxCodeId,
-      description: line.description ?? null,
-    })
-  }
-
-  return lines
-})
 
 type AskedReceipt = Schema.Schema.Type<typeof ReceiveOrdersInput>
 
@@ -187,7 +126,6 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
   const numbering = yield* NumberingService
   const party = yield* PartyService
   const products = yield* ProductService
-  const tax = yield* TaxService
   const stock = yield* StockKeepingService
   const procurement = yield* ProcurementService
   const ledger = yield* GeneralLedgerService
@@ -497,142 +435,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
     }
   })
 
-  /** Submits the approval request the policy asks for at this total; `approval` is null for none. */
-  const submitWhenRequired = Effect.fnUntraced(function* (
-    scope: { readonly principal: Principal; readonly tenantId: string },
-    purchaseOrderId: string,
-    legalEntityId: string | null,
-    total: string,
-  ) {
-    const subject = { ...scope, subjectType: PurchaseApprovalSubject, amount: total }
-
-    const drafterOf = database.query(
-      (db) =>
-        db
-          .select({ createdBy: purchaseOrders.createdBy })
-          .from(purchaseOrders)
-          .where(
-            and(
-              eq(purchaseOrders.tenantId, scope.tenantId),
-              eq(purchaseOrders.id, purchaseOrderId),
-              isNotNull(purchaseOrders.createdBy),
-            ),
-          ),
-      "procurement.purchase_order.drafter",
-    )
-
-    const approval = (yield* approvals.isRequired(subject))
-      ? yield* approvals.submit({
-          ...subject,
-          contributors: (yield* drafterOf).map(({ createdBy }) => createdBy!),
-          subjectId: purchaseOrderId,
-          legalEntityId,
-          reason: "Purchase order total exceeds the approval threshold",
-        })
-      : null
-
-    return { purchaseOrderId, total, approval }
-  })
-
-  const draftPurchaseOrder = Effect.fn("PurchaseDocumentService.draftPurchaseOrder")(function* (
-    input: Schema.Codec.Encoded<typeof DraftPurchaseOrderInput>,
-  ) {
-    const { decoded, require } = yield* reaching(
-      DraftPurchaseOrderInput,
-      ProcurementCapabilities.purchaseOrderCreate,
-    )(input)
-
-    const scope = { principal: decoded.principal, tenantId: decoded.tenantId }
-
-    const { legalEntityId } = yield* loadSupplier(
-      decoded.principal,
-      decoded.tenantId,
-      decoded.supplierAccountId,
-    )
-
-    yield* require(legalEntityId)
-    yield* checkBaseCurrency(rates, { ...scope, legalEntityId, currency: decoded.currency })
-
-    const productIds = [...new Set(decoded.lines.map((line) => line.productId))]
-
-    const ordered = yield* loadOrderableProducts(products, scope, productIds)
-
-    const quoted = yield* database.query(
-      (db) =>
-        db
-          .select({
-            productId: supplierPrices.productId,
-            unitPrice: supplierPrices.unitPrice,
-            currency: supplierPrices.currency,
-          })
-          .from(supplierPrices)
-          .where(
-            and(
-              eq(supplierPrices.tenantId, decoded.tenantId),
-              eq(supplierPrices.supplierAccountId, decoded.supplierAccountId),
-              inArray(supplierPrices.productId, productIds),
-            ),
-          ),
-      "procurement.supplier_price.list",
-    )
-
-    const defaults = decoded.lines.some((line) => line.taxCodeId === undefined)
-      ? yield* tax.determineTaxCodes({ ...scope, direction: "purchase", productIds })
-      : new Map<string, string | null>()
-
-    const lines = yield* priceDraftLines(decoded, quoted, defaults)
-
-    const today = new Date(yield* Clock.currentTimeMillis).toISOString().slice(0, 10)
-    const { taxTotal, grandTotal } = yield* estimateOrderTax(tax, scope, today, lines)
-
-    const total = major(
-      lines.reduce((amount, line) => amount + minor(line.unitPrice) * BigInt(line.quantity), 0n),
-    )
-
-    const purchaseOrderId = uuidv7()
-
-    return yield* database.withTransaction(
-      Effect.gen(function* () {
-        yield* database.transaction(async (tx) => {
-          await tx.insert(purchaseOrders).values({
-            id: purchaseOrderId,
-            tenantId: decoded.tenantId,
-            supplierAccountId: decoded.supplierAccountId,
-            legalEntityId,
-            currency: decoded.currency,
-            total,
-            createdBy: decoded.principal.userAccountId,
-          })
-          await tx.insert(purchaseOrderLines).values(
-            lines.map((line, index) => ({
-              id: line.id,
-              tenantId: decoded.tenantId,
-              purchaseOrderId,
-              position: index + 1,
-              unitOfMeasure: ordered.get(line.productId)!.unitOfMeasure,
-              itemId: line.productId,
-              quantity: line.quantity,
-              unitPrice: line.unitPrice,
-              description: line.description,
-            })),
-          )
-          await tx.insert(purchaseOrderLineTerms).values(
-            lines.map((line) => ({
-              tenantId: decoded.tenantId,
-              purchaseOrderId,
-              purchaseOrderLineId: line.id,
-              taxCodeId: line.taxCodeId,
-            })),
-          )
-        }, "procurement.purchase_order.draft")
-
-        const priced = yield* submitWhenRequired(scope, purchaseOrderId, legalEntityId, total)
-
-        return { ...priced, taxTotal, grandTotal }
-      }),
-      "procurement.purchase_order.draft.atomic",
-    )
-  })
+  const { submitWhenRequired, ...drafts } = yield* makePurchaseDrafts(loadSupplier)
 
   const requestPurchaseApproval = Effect.fn("PurchaseDocumentService.requestPurchaseApproval")(
     function* (input: Schema.Codec.Encoded<typeof PurchaseOrderQueryInput>) {
@@ -761,7 +564,14 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
             (db) =>
               db
                 .update(purchaseOrders)
-                .set({ currency, legalEntityId, updatedAt: new Date() })
+                .set({
+                  currency,
+                  legalEntityId,
+                  // Whoever has the draft open reads it again before changing it (ADR-0293).
+                  draftRevision: sql`${purchaseOrders.draftRevision} + 1`,
+                  draftHash: null,
+                  updatedAt: new Date(),
+                })
                 .where(
                   and(
                     eq(purchaseOrders.tenantId, tenantId),
@@ -1384,7 +1194,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
     setSupplierPrice,
     listSupplierPrices,
     listPurchaseReturns,
-    draftPurchaseOrder,
+    ...drafts,
     requestPurchaseApproval,
     setPurchaseOrderCurrency,
     releasePurchaseOrder,

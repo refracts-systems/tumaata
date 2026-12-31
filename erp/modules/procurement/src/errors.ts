@@ -170,7 +170,10 @@ export class PurchaseReturnExceedsReceipt extends Schema.TaggedError<PurchaseRet
   { tenantId: Uuid, purchaseOrderLineId: Uuid, available: Schema.String },
 ) {}
 
-/** The chosen id already names a receipt or return of another order, warehouse, or date. */
+/**
+ * The chosen id already names a receipt or return of another order, warehouse, or date, or an order that says
+ * something else.
+ */
 export class PurchaseDocumentIdInUse extends Schema.TaggedError<PurchaseDocumentIdInUse>()(
   "PurchaseDocumentIdInUse",
   {
@@ -193,6 +196,18 @@ export class ReceiptOrdersOfOneSupplier extends Schema.TaggedError<ReceiptOrders
 export class PurchaseDateReasonRequired extends Schema.TaggedError<PurchaseDateReasonRequired>()(
   "PurchaseDateReasonRequired",
   { tenantId: Uuid, purchaseOrderId: Uuid, purchaseOrderLineId: Uuid },
+) {}
+
+/** Somebody else changed the draft after it was read; `revision` is the one that stands. */
+export class PurchaseDraftChanged extends Schema.TaggedError<PurchaseDraftChanged>()(
+  "PurchaseDraftChanged",
+  { tenantId: Uuid, purchaseOrderId: Uuid, revision: Schema.Int },
+) {}
+
+/** A day was recorded for a line that the change leaves out. */
+export class PurchaseLineHasDates extends Schema.TaggedError<PurchaseLineHasDates>()(
+  "PurchaseLineHasDates",
+  { tenantId: Uuid, purchaseOrderId: Uuid },
 ) {}
 
 /** The purchase order has no line with this id. */

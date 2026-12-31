@@ -78,18 +78,18 @@ it.live.skipIf(databaseUrl === undefined)(
           ],
         }
 
-        assert.deepStrictEqual(yield* send("/sales/orders", order), {
-          status: 400,
-          body: {
-            _tag: "ApiInvalidRequest",
-            code: "invalid_request",
-            fields: [
-              { path: ["customerId"], problem: "invalid" },
-              { path: ["lines", 1, "quantity"], problem: "invalid" },
-              { path: ["lines", 2, "itemId"], problem: "missing" },
-              { path: ["lines", 2, "unitPrice"], problem: "invalid" },
-            ],
-          },
+        const refused = yield* send("/sales/orders", order)
+        const { _tag, ...said } = refused.body
+        assert.deepStrictEqual([refused.status, _tag], [400, "ApiInvalidRequest"])
+
+        assert.deepStrictEqual(said, {
+          code: "invalid_request",
+          fields: [
+            { path: ["customerId"], problem: "invalid" },
+            { path: ["lines", 1, "quantity"], problem: "invalid" },
+            { path: ["lines", 2, "itemId"], problem: "missing" },
+            { path: ["lines", 2, "unitPrice"], problem: "invalid" },
+          ],
         })
 
         // ---- The query and the address of a request are read the same way.

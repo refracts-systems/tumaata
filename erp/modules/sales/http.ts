@@ -9,7 +9,6 @@ import * as Schema from "effect/Schema"
 import {
   CalendarDate,
   FinancialMajorAmount,
-  PositiveQuantity,
   PunctualityPeriod,
 } from "../../../framework/foundation/mod.ts"
 import { AuthService } from "../../../framework/modules/auth/mod.ts"
@@ -47,7 +46,11 @@ import {
   RequestAdvanceInput,
   CreatePriceListInput,
   CreditStanding,
+  ChangeOrderDraftInput,
+  ChangeQuotationDraftInput,
   CreateOrderInput,
+  OrderDraft,
+  QuotationDraft,
   Customer,
   CustomerGroup,
   CustomerGroupMembership,
@@ -56,7 +59,6 @@ import {
   CustomerGroupSummary,
   CustomerReturn,
   DeliveryProof,
-  DiscountPercent,
   InvoicingTerms,
   OpenReturnWork,
   ReturnableDeliveriesInput,
@@ -189,12 +191,29 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
   HttpApiEndpoint.post("createOrder", "/sales/orders", {
     headers: tenantHeaders,
     payload: Schema.Struct({
+      orderId: CreateOrderInput.fields.orderId,
       customerId: Uuid,
       quotationId: Schema.optionalKey(Uuid),
       currency: CreateOrderInput.fields.currency,
       lines: BoundedArray(SalesOrderLine).check(Schema.isMinLength(1)),
     }),
     success: CreatedOrder,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getOrderDraft", "/sales/orders/:id/draft", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: OrderDraft,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put("changeOrderDraft", "/sales/orders/:id/draft", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({
+      revision: ChangeOrderDraftInput.fields.revision,
+      lines: ChangeOrderDraftInput.fields.lines,
+    }),
+    success: OrderDraft,
     error: errors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.post("confirmOrder", "/sales/orders/:id/confirm", {
@@ -218,20 +237,30 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
   HttpApiEndpoint.post("draftQuotation", "/sales/quotation-documents", {
     headers: tenantHeaders,
     payload: Schema.Struct({
+      quotationId: DraftQuotationInput.fields.quotationId,
       customerId: Uuid,
       validUntil: CalendarDate,
       currency: DraftQuotationInput.fields.currency,
-      lines: BoundedArray(
-        Schema.Struct({
-          productId: Uuid,
-          quantity: PositiveQuantity,
-          listPrice: Schema.optionalKey(FinancialMajorAmount),
-          discountPercent: Schema.optionalKey(DiscountPercent),
-          taxCodeId: Schema.optionalKey(Schema.NullOr(Uuid)),
-        }),
-      ).check(Schema.isMinLength(1)),
+      lines: DraftQuotationInput.fields.lines,
     }),
     success: CreatedSalesQuotation,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getQuotationDraft", "/sales/quotation-documents/:id/draft", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: QuotationDraft,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put("changeQuotationDraft", "/sales/quotation-documents/:id/draft", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({
+      revision: ChangeQuotationDraftInput.fields.revision,
+      validUntil: CalendarDate,
+      lines: ChangeQuotationDraftInput.fields.lines,
+    }),
+    success: QuotationDraft,
     error: errors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.get("getQuotationDocument", "/sales/quotation-documents/:id", {
@@ -589,6 +618,10 @@ export const SalesHttpErrors = apiErrorMapping({
   ReturnExceedsDelivery: "conflict",
   ReturnOfOneOrder: "conflict",
   ReturnIdInUse: "conflict",
+  SalesDocumentIdInUse: "conflict",
+  SalesDraftChanged: "conflict",
+  OrderFollowsQuotation: "conflict",
+  OrderLineHasDates: "conflict",
   ReturnInvalidState: "conflict",
   ReturnNotFound: "not_found",
   AdvanceOutstanding: "conflict",
@@ -766,6 +799,57 @@ export const SalesHttpHandlers = HttpApiBuilder.group(SalesHttpApi, "Sales", (ha
 
           return yield* coreApiEffect(
             sales.createOrder({ principal, tenantId: headers["x-tenant-id"], ...payload }),
+          )
+        }),
+      )
+      .handle(
+        "getOrderDraft",
+        Effect.fn("Http.Sales.getOrderDraft")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+          const tenantId = headers["x-tenant-id"]
+
+          return yield* coreApiEffect(
+            documents.getOrderDraft({ principal, tenantId, orderId: params.id }),
+          )
+        }),
+      )
+      .handle(
+        "changeOrderDraft",
+        Effect.fn("Http.Sales.changeOrderDraft")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+          const tenantId = headers["x-tenant-id"]
+
+          return yield* coreApiEffect(
+            documents.changeOrderDraft({ principal, tenantId, orderId: params.id, ...payload }),
+          )
+        }),
+      )
+      .handle(
+        "getQuotationDraft",
+        Effect.fn("Http.Sales.getQuotationDraft")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+          const tenantId = headers["x-tenant-id"]
+
+          return yield* coreApiEffect(
+            documents.getQuotationDraft({ principal, tenantId, quotationId: params.id }),
+          )
+        }),
+      )
+      .handle(
+        "changeQuotationDraft",
+        Effect.fn("Http.Sales.changeQuotationDraft")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+          const tenantId = headers["x-tenant-id"]
+          const today = yield* coreApiEffect(currentDate(tenantId))
+
+          return yield* coreApiEffect(
+            documents.changeQuotationDraft({
+              principal,
+              tenantId,
+              quotationId: params.id,
+              today,
+              ...payload,
+            }),
           )
         }),
       )

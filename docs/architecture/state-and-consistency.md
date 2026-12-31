@@ -212,6 +212,10 @@ may accelerate duplicate responses but must not be the only protection for a cri
 A repeated command returns the prior compatible result or a stable conflict. It must not execute the
 canonical mutation twice.
 
+A draft that a person writes uses its own id and revision for this: the caller chooses the id, names the
+revision that it read, and the document keeps a hash of its last write (ADR-0293). The functions are in
+`framework/foundation/drafts`.
+
 ## Aggregate Version
 
 Invariant-sensitive canonical aggregates use a monotonic version, domain sequence, or equivalent

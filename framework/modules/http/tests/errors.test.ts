@@ -69,11 +69,13 @@ describe("API error mapping", () => {
       const { fields } = invalidRequest(
         yield* Effect.flip(Schema.decodeUnknownEffect(Order)(input, { errors: "first" })),
       )
+
       assert.lengthOf(fields, 1)
 
       const all = invalidRequest(
         yield* Effect.flip(Schema.decodeUnknownEffect(Order)(input, { errors: "all" })),
       )
+
       assert.deepStrictEqual(all.fields, [
         { path: ["customer"], problem: "missing" },
         { path: ["due"], problem: "invalid" },

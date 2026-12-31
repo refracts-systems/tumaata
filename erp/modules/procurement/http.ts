@@ -36,7 +36,11 @@ import {
 } from "../../../framework/modules/print-layouts/mod.ts"
 import {
   GoodsReceipt,
+  ChangedPurchaseDraft,
+  ChangePurchaseDraftInput,
   DraftedPurchaseOrder,
+  DraftPurchaseOrderInput,
+  PurchaseDraft,
   PrintedPurchaseOrder,
   PricedPurchaseOrder,
   ProcurementService,
@@ -175,18 +179,29 @@ export const ProcurementHttpGroup = HttpApiGroup.make("Procurement").add(
   HttpApiEndpoint.post("draftPurchaseOrder", "/procurement/purchase-order-drafts", {
     headers: tenantHeaders,
     payload: Schema.Struct({
+      purchaseOrderId: DraftPurchaseOrderInput.fields.purchaseOrderId,
       supplierAccountId: Uuid,
       currency: PurchaseCurrency,
-      lines: BoundedArray(
-        Schema.Struct({
-          productId: Uuid,
-          quantity: PositiveQuantity,
-          unitPrice: Schema.optionalKey(FinancialMajorAmount),
-          taxCodeId: Schema.optionalKey(Schema.NullOr(Uuid)),
-        }),
-      ).check(Schema.isMinLength(1)),
+      lines: DraftPurchaseOrderInput.fields.lines,
     }),
     success: CreatedPricedPurchaseOrder,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getPurchaseDraft", "/procurement/purchase-orders/:id/draft", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: PurchaseDraft,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put("changePurchaseDraft", "/procurement/purchase-orders/:id/draft", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({
+      revision: ChangePurchaseDraftInput.fields.revision,
+      currency: PurchaseCurrency,
+      lines: ChangePurchaseDraftInput.fields.lines,
+    }),
+    success: ChangedPurchaseDraft,
     error: errors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.post("closePurchaseRest", "/procurement/purchase-orders/:id/close-rest", {
@@ -319,6 +334,8 @@ export const ProcurementHttpErrors = apiErrorMapping({
   PurchaseOrderApprovalRequired: "conflict",
   PurchaseReturnExceedsReceipt: "conflict",
   PurchaseDocumentIdInUse: "conflict",
+  PurchaseDraftChanged: "conflict",
+  PurchaseLineHasDates: "conflict",
   ReceiptOrdersOfOneSupplier: "conflict",
   StockUnavailable: "conflict",
   TrackedIdentityInvalid: "conflict",
@@ -548,6 +565,37 @@ export const ProcurementHttpHandlers = HttpApiBuilder.group(
               documents.draftPurchaseOrder({
                 principal,
                 tenantId: headers["x-tenant-id"],
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "getPurchaseDraft",
+          Effect.fn("Http.Procurement.getPurchaseDraft")(function* ({ headers, params }) {
+            const principal = yield* CurrentPrincipal
+            const tenantId = headers["x-tenant-id"]
+
+            return yield* coreApiEffect(
+              documents.getPurchaseDraft({ principal, tenantId, purchaseOrderId: params.id }),
+            )
+          }),
+        )
+        .handle(
+          "changePurchaseDraft",
+          Effect.fn("Http.Procurement.changePurchaseDraft")(function* ({
+            headers,
+            params,
+            payload,
+          }) {
+            const principal = yield* CurrentPrincipal
+            const tenantId = headers["x-tenant-id"]
+
+            return yield* coreApiEffect(
+              documents.changePurchaseDraft({
+                principal,
+                tenantId,
+                purchaseOrderId: params.id,
                 ...payload,
               }),
             )

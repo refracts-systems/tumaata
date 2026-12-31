@@ -52,11 +52,12 @@ An order drafted without a converted quotation states three things to its approv
 total, `discount_percent`, and `price_basis`. The discount is the highest one of its lines against the customer's
 price list on the day of the draft, as a quotation would have named it. `price_basis` is `unlisted` when a line
 has no list price in the currency of the order, since its discount is then unknown and not zero. Both are
-stored with the draft, whose lines never change, so a new price list does not change what was approved.
+stored when the lines are written, so a new price list does not change what was approved, and a change of the
+draft reads them again and ends the approval (`SAL-DRAFT-2`).
 
 When a step covers them, `confirmOrder` fails with `SalesOrderApprovalRequired` until an approved request stands
 for exactly these facts. Confirming only reads the request; `requestOrderApproval` (`sales.order.create`) makes it.
-Neither who drafted the order nor who asked approves it. An order from a converted quotation has
+Nobody who drafted, changed, or asked for the order approves it. An order from a converted quotation has
 `price_basis` `quotation` and asks for nothing more (`SAL-QUOT-4`). Naming a quotation in an order with its own
 lines is not a conversion. Without a policy nothing is asked. The credit limit is a separate check
 (`SAL-CREDIT-1`). The confirmation uses the approval, which its approver could take back until then
@@ -189,7 +190,8 @@ its last day.
 price in effect on the customer's price list on the tenant's current date (`ProductPriceNotFound`
 when neither exists), applies the discount percent (at most two decimals) rounded half up to the
 cent, defaults the tax code through Tax for the sales direction, and derives the total from the
-lines. The caller cannot choose the date, and later price changes do not change the quotation.
+lines. The caller cannot choose the date, and later price changes do not change the quotation until its draft
+is changed (`SAL-DRAFT-2`).
 
 Pricing records the price-list currency or the currency declared for manual pricing. It rejects a
 conflicting declaration. A converted order preserves the quotation currency. Direct orders for
@@ -227,10 +229,37 @@ A quotation states two things to its approval policy (`sales.quotation`): its to
 `QuotationApprovalRequired` until an approved request stands for exactly that total and that discount. The
 first refusal submits the request, and the refusal carries its status. The check comes before sending,
 because that is when the price is promised; an accepted quotation gives its order the same lines
-(`SAL-QUOT-3`). A quotation cannot be changed after it is drafted, so a rejected one stays unsent and a new
-one is drafted. Who drafted it approves it no more than who sends it. Without a policy nothing is asked.
+(`SAL-QUOT-3`). A rejected one stays unsent until its draft is changed, which ends the decision
+(`SAL-DRAFT-2`). Who drafted or changed it approves it no more than who sends it. Without a policy nothing is asked.
 Why: [ADR-0195](../../../docs/decisions/0195-match-approval-steps-on-released-measures.md),
 [ADR-0200](../../../docs/decisions/0200-keep-each-sales-obligation-as-its-own-fact.md) (decision 5).
+
+### `SAL-DRAFT-1` An order or a quotation can be sent twice and is made once
+
+`createOrder` and `draftQuotation` take an id that the caller chose. The same person sending the same content under
+that id gets the document that exists, also when both arrive at the same time and when it was confirmed or sent since.
+Other content, another person, or a document that was changed since fails with `SalesDocumentIdInUse`. Without an id
+every call makes a new document.
+Why: [ADR-0293](../../../docs/decisions/0293-change-a-draft-by-the-revision-that-was-read.md).
+
+### `SAL-DRAFT-2` A draft changes only from the revision that was read
+
+`changeOrderDraft` (`sales.order.create`) and `changeQuotationDraft` (`sales.quotation.create`) replace the lines of a
+draft, and the last valid day of a quotation. `getOrderDraft` and `getQuotationDraft` give the revision to name. When
+somebody changed the draft since, the change fails with `SalesDraftChanged` and nothing is written. The same change
+sent again returns the draft.
+
+The customer and the currency stay. Prices, tax codes, discounts, and the total are worked out again as on a new
+document. A product that is no longer used may stay on the draft, and a new line cannot take one (`ProductInactive`).
+An order line that is named by its id keeps the days recorded for it; leaving such a line out fails with
+`OrderLineHasDates`. An order from a converted quotation keeps the lines the customer accepted
+(`OrderFollowsQuotation`).
+
+A change withdraws a pending approval request, and a decision about the draft stops counting, also when the total is
+the same. Whoever changed the draft does not approve it. Confirming and changing an order lock its customer first, so
+one waits for the other. Sending a quotation that changed while it was checked fails with `SalesDraftChanged`.
+Why: [ADR-0293](../../../docs/decisions/0293-change-a-draft-by-the-revision-that-was-read.md).
+Enforced by: `src/drafts.ts`; `tests/chains/draft-changes.postgres.test.ts`.
 
 ### `SAL-DLV-1` Deliveries never exceed the confirmed order
 

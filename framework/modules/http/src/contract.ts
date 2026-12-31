@@ -4,6 +4,8 @@ import * as HttpApi from "effect/http-api/HttpApi"
 import type * as HttpApiGroup from "effect/http-api/HttpApiGroup"
 import * as HttpApiMiddleware from "effect/http-api/HttpApiMiddleware"
 import * as HttpApiSecurity from "effect/http-api/HttpApiSecurity"
+import * as Match from "effect/Match"
+import * as Predicate from "effect/Predicate"
 import * as Schema from "effect/Schema"
 import type * as SchemaIssue from "effect/SchemaIssue"
 
@@ -190,41 +192,47 @@ export type ApiErrorKind =
   | "invalid_request"
   | "service_unavailable"
 
-const problemOf = (issue: SchemaIssue.Issue): InvalidField["problem"] =>
-  issue._tag === "MissingKey"
-    ? "missing"
-    : issue._tag === "UnexpectedKey"
-      ? "unexpected"
-      : "invalid"
+const problemOf = Match.type<SchemaIssue.Issue>().pipe(
+  Match.tag("MissingKey", () => "missing" as const),
+  Match.tag("UnexpectedKey", () => "unexpected" as const),
+  Match.orElse(() => "invalid" as const),
+)
+
+const pathPart = (key: PropertyKey) => (Predicate.isNumber(key) ? key : String(key))
 
 /** At most this many are named, so a long list of wrong lines stays a small answer. */
 export const maxInvalidFields = 50
 
-/** Names each refused part and never its value, which may be a secret. */
+/** The refused parts below an issue, from the outside in. A union with several candidates is one part. */
+const refusedParts = (
+  issue: SchemaIssue.Issue,
+  path: InvalidField["path"],
+): ReadonlyArray<InvalidField> => {
+  const within = (issues: ReadonlyArray<SchemaIssue.Issue>) =>
+    issues.flatMap((inner) => refusedParts(inner, path))
+
+  const refused = [{ path, problem: problemOf(issue) }]
+
+  return Match.value(issue).pipe(
+    Match.tag("Pointer", (at) => refusedParts(at.issue, [...path, ...at.path.map(pathPart)])),
+    Match.tag("Filter", "Encoding", (at) => within([at.issue])),
+    Match.tag("Composite", (at) => within(at.issues)),
+    Match.tag("AnyOf", (at) => (at.issues.length === 1 ? within(at.issues) : refused)),
+    Match.orElse(() => refused),
+  )
+}
+
+/** Names each refused part once and never its value, which may be a secret. */
 export const invalidFields = (issue: SchemaIssue.Issue): ReadonlyArray<InvalidField> => {
   const found = new Map<string, InvalidField>()
 
-  const visit = (at: SchemaIssue.Issue, path: InvalidField["path"]): void => {
-    if (at._tag === "Pointer") {
-      visit(at.issue, [
-        ...path,
-        ...at.path.map((key) => (typeof key === "number" ? key : String(key))),
-      ])
-    } else if (at._tag === "Filter" || at._tag === "Encoding") {
-      visit(at.issue, path)
-    } else if (at._tag === "Composite" || (at._tag === "AnyOf" && at.issues.length === 1)) {
-      for (const inner of at.issues) visit(inner, path)
-    } else if (found.size < maxInvalidFields) {
-      // A union with several candidates is one refused part, not one per member.
-      const key = JSON.stringify(path)
+  for (const field of refusedParts(issue, [])) {
+    const key = JSON.stringify(field.path)
 
-      if (!found.has(key)) found.set(key, { path, problem: problemOf(at) })
-    }
+    if (!found.has(key)) found.set(key, field)
   }
 
-  visit(issue, [])
-
-  return [...found.values()]
+  return [...found.values()].slice(0, maxInvalidFields)
 }
 
 /** Transport policy for framework-level failures that any module operation can raise. */

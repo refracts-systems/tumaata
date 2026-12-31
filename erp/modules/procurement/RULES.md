@@ -276,6 +276,26 @@ that total (strictly above the threshold) and returns it with the order.
 Why: [ADR-0103](../../../docs/decisions/0103-adopt-threshold-approvals-with-separation-of-duties.md),
 [ADR-0104](../../../docs/decisions/0104-adopt-valued-procure-to-pay-documents.md).
 
+### `PRC-DRAFT-2` A purchase order can be sent twice and is made once
+
+`draftPurchaseOrder` takes an id that the caller chose. The same person sending the same content under that id gets
+the order that exists, with the tax of today and the approval request that counts now. Other content, another person,
+or an order that was changed since fails with `PurchaseDocumentIdInUse`.
+Why: [ADR-0293](../../../docs/decisions/0293-change-a-draft-by-the-revision-that-was-read.md).
+
+### `PRC-DRAFT-3` A draft changes only from the revision that was read
+
+`changePurchaseDraft` (`procurement.purchase_order.create`) replaces the lines of a draft, their order, and its
+currency; the supplier stays. `getPurchaseDraft` gives the revision to name. When somebody changed the draft since,
+the change fails with `PurchaseDraftChanged`; the same change sent again returns the draft. Recording the currency of
+an older draft is a change too. Prices and tax codes are worked out as in `PRC-DRAFT-1`. A line that is named by its
+id keeps the days recorded for it, and leaving such a line out fails with `PurchaseLineHasDates`.
+
+A change withdraws a pending approval request, ends a decision, also when the total is the same, and asks again in
+the same transaction when the policy requires it. Whoever changed the draft does not approve it.
+Why: [ADR-0293](../../../docs/decisions/0293-change-a-draft-by-the-revision-that-was-read.md).
+Enforced by: `src/drafts.ts`; `tests/chains/draft-changes.postgres.test.ts`.
+
 ### `PRC-APR-1` A draft order can be submitted for approval again after its request was withdrawn
 
 `requestPurchaseApproval` (`procurement.purchase_order.create`) submits an approval request for the
@@ -294,7 +314,7 @@ Release first checks that the amount is at least the total, then confirms throug
 `confirmPurchaseOrder`, which requires equality, so an approval granted for more than the total is
 also refused (with the request status `approved`). The refusal carries the request status, or
 `missing` when no request exists; the older command also leaves a pending request for an approver.
-The requester and who drafted the order cannot decide the request (`SelfApprovalForbidden`, also enforced by the
+The requester and who drafted or changed the order cannot decide the request (`SelfApprovalForbidden`, also enforced by the
 database), and decisions are final. The request takes the order's legal entity, and its approvers must
 hold the capability there or in the whole tenant
 ([ADR-0187](../../../docs/decisions/0187-limit-role-grants-to-a-legal-entity.md) decision 11).

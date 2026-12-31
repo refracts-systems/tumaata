@@ -101,6 +101,11 @@ export const purchaseOrders = procurementSchema.table(
     legalEntityId: uuid("legal_entity_id"),
     // Who drafted it, and so does not approve it (ADR-0195). Null on orders from before it was kept.
     createdBy: text("created_by"),
+    // How often the draft was written, what the last write said, and who changed it (ADR-0293). Whoever
+    // changed it does not approve it either.
+    draftRevision: integer("draft_revision").notNull().default(1),
+    draftHash: text("draft_hash"),
+    draftChangedBy: text("draft_changed_by").array().notNull().default([]),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -139,6 +144,7 @@ export const purchaseOrders = procurementSchema.table(
       table.tenantId,
       table.confirmationIdempotencyKey,
     ),
+    check("purchase_orders_draft_revision_check", sql`${table.draftRevision} >= 1`),
     check("purchase_orders_total_check", sql`${table.total} >= 0`),
     check(
       "purchase_orders_issued_snapshot_check",
