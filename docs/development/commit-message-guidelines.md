@@ -72,18 +72,6 @@ Use one of these types:
   a `BREAKING CHANGE:` footer.
 - Do not rewrite shared or already-published history without explicit approval.
 
-## Other projects
-
-Do not name a pull request, issue, or commit of another project in a commit message, a pull request, or a comment,
-neither by its link nor as `owner/repository#number`. GitHub writes a mention on that project's page, and nobody here
-can remove it. Say what it is in words, or point to the file that keeps the source, such as `UPSTREAM.md`. If a link is
-needed, write its host as `redirect.github.com`
-([GitHub's own way](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/autolinked-references-and-urls)).
-Links inside the files of the repository are allowed.
-
-The commit hook and CI reject such a commit. Nothing stops a pull request before it is opened, so check its title and
-body first: write them to a file and run `pnpm exec tsx tooling/check-commit-message.ts <file>`.
-
 ## Whitespace-only commits
 
 A commit that only changes layout, such as an autofix that inserts blank lines across the repository,

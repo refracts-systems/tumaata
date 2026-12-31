@@ -52,8 +52,8 @@ Superseded ADRs are in `docs/decisions/archive/`; search current ADRs with
   domain model.
 - Commits follow the commit-message standard; do not rewrite shared history without approval.
 - Never name another project's pull request, issue, or commit in a commit message, pull request, or
-  comment: GitHub leaves a mention there that nobody can remove. Before you open or edit a pull
-  request, write its title and body to a file and run `pnpm exec tsx tooling/check-commit-message.ts <file>`.
+  comment, neither by link nor as `owner/repo#number`: GitHub leaves a mention there that nobody can
+  remove. If a link is needed, write its host as `redirect.github.com`.
 - Before handing off, review the diff for speculative abstractions and scope creep.
 
 ## Skills

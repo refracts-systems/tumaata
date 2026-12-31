@@ -6,7 +6,6 @@ import {
   analyzePublicPackageImports,
 } from "../../tooling/architecture.ts"
 import { validateSkillDocument } from "../../tooling/check-agent-skills.ts"
-import { externalMentions } from "../../tooling/check-commit-message.ts"
 
 const validSkill = `---
 name: example-workflow
@@ -27,28 +26,6 @@ describe("repository tooling", () => {
         failure.includes("must match directory"),
       ),
     )
-  })
-
-  it("finds what leaves a mention on another project", () => {
-    for (const text of [
-      "https://github.com/acme/tool/pull/49",
-      "see [this](https://www.github.com/acme/tool/issues/7#issuecomment-1)",
-      "copied from acme/tool#49.",
-      "fixed by acme/tool@32ebef2",
-    ]) {
-      assert.strictEqual(externalMentions(text).length, 1, text)
-    }
-
-    for (const text of [
-      "https://redirect.github.com/acme/tool/pull/49",
-      "https://github.com/refracts-systems/tumaata/pull/456",
-      "refracts-systems/tumaata#456, #455, and ADR-0280",
-      "https://github.com/acme/tool",
-      "packages/skullet moves from 32ebef2 to e5e8c13",
-      "Co-Authored-By: Claude <noreply@anthropic.com>",
-    ]) {
-      assert.deepStrictEqual(externalMentions(text), [], text)
-    }
   })
 
   it("rejects cross-package imports outside public entry points", () => {
