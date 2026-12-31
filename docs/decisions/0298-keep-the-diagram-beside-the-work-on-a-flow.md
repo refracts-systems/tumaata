@@ -32,8 +32,8 @@ This measures the layout. No person has tried the shapes yet. The owner chose sh
 
 ## Decision
 
-1. **The diagram stays on the left, and one panel on the right holds everything else** in five tabs: Langkah, Pemeriksaan, Uji, Versi,
-   and Tampilan. Checks and trials speak about steps, so both must be visible together.
+1. **The diagram stays on the left, and one panel on the right holds everything else** in four tabs: Langkah, Pemeriksaan, Uji, and
+   Tampilan. Checks and trials speak about steps, so both must be visible together.
 2. **Choosing a step in the diagram opens Langkah.** A button that repairs a problem opens the tab where the repair is made and puts the
    focus there.
 3. **The tab Pemeriksaan shows how many problems are left,** red when they block publishing. Uji exists only on a version that is
@@ -42,6 +42,8 @@ This measures the layout. No person has tried the shapes yet. The owner chose sh
    opens its source. A trial that was not run is a warning and does not block.
 5. **A list that needs width opens over the page.** The roles that see a flow are chosen there, because the panel is 420 px wide.
 6. **Below 1100 px the panel stands under the diagram.**
+7. **The version is chosen beside the name of the flow,** in the label that says which version is shown ("v3 berlaku"). A version
+   contains the diagram and all four tabs, so it cannot be one of the tabs. The same list holds the discarded draft.
 
 ## Alternatives Considered
 
@@ -53,7 +55,7 @@ This measures the layout. No person has tried the shapes yet. The owner chose sh
 
 - Closing a gap and running a trial take one more click than before, because their tab is opened first.
 - The table of a trial is stacked in the narrow panel.
-- A new idea for this page must fit one of the five tabs, or replace something.
+- A new idea for this page must fit one of the four tabs, or replace something.
 
 ## Implementation status
 
