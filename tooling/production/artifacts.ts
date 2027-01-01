@@ -116,7 +116,7 @@ await writeFile(
   settings.replace("TUMAATA_UPGRADE_POLICY=direct", "TUMAATA_UPGRADE_POLICY=rehearsed"),
 )
 
-await copyFile("LICENSE", `${outputPath}/LICENSE`)
+for (const name of ["LICENSE", "NOTICE"]) await copyFile(name, `${outputPath}/${name}`)
 
 const webPackages: Record<
   string,
