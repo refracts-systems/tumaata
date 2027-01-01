@@ -886,6 +886,11 @@ export const serialUnits = inventorySchema.table(
   },
   (table) => [
     unique("serial_units_tenant_item_serial_key").on(table.tenantId, table.itemId, table.serial),
+    // A part of a number finds the unit (ADR-0300).
+    index("serial_units_search_idx").using(
+      "gin",
+      sql`system.search_number(${table.serial}) gin_trgm_ops`,
+    ),
     check(
       "serial_units_serial_check",
       sql`${table.serial} = btrim(${table.serial}) and length(${table.serial}) between 1 and 64`,

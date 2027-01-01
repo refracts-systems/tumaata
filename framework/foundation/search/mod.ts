@@ -42,3 +42,24 @@ export const wordsMatch = (document: SQLWrapper, search: string): SQL | undefine
   search.trim() === ""
     ? undefined
     : sql`system.search_vector(${document}) @@ system.search_query(${search})`
+
+/** The conditions of a search for a number: the same one, or one with it in it. */
+export interface NumberMatch {
+  readonly whole: SQL
+  readonly part: SQL
+}
+
+/**
+ * Whether a number is, or has in it, the one that is looked for, without case and punctuation: "40-01"
+ * finds "KA40-0107". A part is never corrected, and one shorter than three letters finds only a number
+ * that is the same. Both use the trigram index of the column over `system.search_number`.
+ */
+export const numberMatches = (column: SQLWrapper, search: string): NumberMatch => {
+  const number = sql`system.search_number(${column})`
+  const wanted = sql`system.search_number(${search})`
+
+  return {
+    whole: sql`${number} = nullif(${wanted}, '')`,
+    part: sql`length(${wanted}) >= ${sql.raw(String(minimumLetters))} and ${number} like '%' || ${wanted} || '%'`,
+  }
+}

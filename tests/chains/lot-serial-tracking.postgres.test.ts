@@ -5,7 +5,7 @@ import * as TestClock from "effect/testing/TestClock"
 import { uuidv7 } from "../../framework/foundation/mod.ts"
 import { runMigrations } from "../../framework/platform/mod.ts"
 import { AccountingCapabilities, GeneralLedgerService } from "../../erp/modules/accounting/mod.ts"
-import { DocumentsService } from "../../erp/modules/documents/mod.ts"
+import { DocumentSearch, DocumentsService } from "../../erp/modules/documents/mod.ts"
 import {
   InventoryCapabilities,
   InventoryService,
@@ -256,6 +256,9 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.strictEqual(held!.status, "in_stock")
           assert.strictEqual(held!.warehouseId, warehouse!.id)
           assert.isNotNull(held!.warehouseName)
+          // It came with a receipt of this supplier.
+          assert.strictEqual(held!.received.type, "procurement.receipt")
+          assert.strictEqual(held!.received.document?.partyName, vendor.name)
 
           // ---- A delivery names the serials and lots it ships; nothing ships twice.
           const buyer = yield* party.create({ ...scope, kind: "organization", name: "PT Pembeli" })
@@ -379,6 +382,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           })
 
           assert.strictEqual(limited[0]!.delivery, "denied")
+          assert.deepInclude(limited[0]!.received, { access: "denied", document: null })
           assert.isNull(limited[0]!.customerName)
 
           // ---- Trace a lot from its supplier to its customer, through a return and a transfer.
@@ -504,6 +508,65 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           // A near miss finds nothing.
           assert.deepStrictEqual(yield* documents.serialLookup({ ...scope, serial: "sn-1" }), [])
+
+          // ---- [INV-TRK-13] A part of a serial finds its units, without case and punctuation.
+          const everywhere = yield* DocumentSearch
+
+          const findingAs = (principal: typeof admin, text: string) =>
+            Effect.map(
+              everywhere.search({ principal, tenantId, legalEntityId, text }),
+              ({ found }) => found.find(({ list }) => list === "inventory.serial"),
+            )
+
+          const serialsOf = (text: string) =>
+            Effect.map(findingAs(admin, text), (group) =>
+              group?.results.map(({ number }) => number),
+            )
+
+          assert.deepStrictEqual(yield* serialsOf("sn"), undefined)
+          assert.deepStrictEqual(yield* serialsOf("sn1"), ["SN-1"])
+          assert.deepStrictEqual(yield* serialsOf("SN2"), ["SN-2"])
+          // A near number is another unit, and punctuation alone is no number.
+          assert.deepStrictEqual(yield* serialsOf("SN-9"), undefined)
+          assert.deepStrictEqual(yield* serialsOf("%%%"), undefined)
+
+          assert.deepStrictEqual((yield* findingAs(admin, "sn-1"))?.results, [
+            {
+              id: trace[0]!.id,
+              number: "SN-1",
+              name: laptop.name,
+              partyName: customer.name,
+              state: "issued",
+              amount: null,
+              currency: null,
+              date: "2026-10-05",
+            },
+          ])
+          // Who may not read the delivery sees the unit and not its customer.
+          assert.deepInclude((yield* findingAs(stockOnly, "sn-1"))?.results[0], {
+            number: "SN-1",
+            partyName: null,
+            date: null,
+          })
+
+          // The same number first, then the start, then the middle; the rest is said to exist.
+          yield* Effect.promise(
+            () => client`
+              insert into inventory.serial_units
+                (tenant_id, item_id, serial, status, received_source_type, received_source_id,
+                 issued_source_type, issued_source_id)
+              select ${tenantId}, ${laptop.id}, serial, 'missing', 'test', gen_random_uuid(),
+                'test', gen_random_uuid()
+              from unnest(array['B-7700', '77-00', '7700-B', '7700-A', 'A7700', 'C7700']) as serial
+            `,
+          )
+
+          const common = yield* findingAs(admin, "7700")
+          assert.deepStrictEqual(
+            common?.results.map(({ number }) => number),
+            ["77-00", "7700-A", "7700-B", "A7700", "B-7700"],
+          )
+          assert.isTrue(common?.more)
 
           // ---- The tracking mode is locked by stock and history, and free for a new item.
           assert.strictEqual(

@@ -356,6 +356,8 @@ export const makeDocumentsService = Effect.gen(function* () {
     } satisfies Lookup
   })
 
+  const references = yield* makeReferences
+
   const serialLookupOf = Effect.fn("DocumentsService.serialLookup")(function* (
     input: Schema.Codec.Encoded<typeof SerialLookupInput>,
   ) {
@@ -365,7 +367,10 @@ export const makeDocumentsService = Effect.gen(function* () {
 
     return yield* Effect.forEach(units, (unit) =>
       Effect.gen(function* () {
+        const [received] = yield* references({ ...scope, references: [unit.receivedBy] })
+
         const base = {
+          id: unit.id,
           itemId: unit.itemId,
           sku: unit.sku,
           itemName: unit.itemName,
@@ -373,6 +378,7 @@ export const makeDocumentsService = Effect.gen(function* () {
           status: unit.status,
           warehouseId: unit.warehouseId,
           warehouseName: unit.warehouseName,
+          received: received!,
           issuedBy: unit.issuedBy,
           deliveryNumber: null,
           deliveryDate: null,
@@ -407,8 +413,6 @@ export const makeDocumentsService = Effect.gen(function* () {
       }),
     )
   })
-
-  const references = yield* makeReferences
 
   return {
     chain: chainOf,

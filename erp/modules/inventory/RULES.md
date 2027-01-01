@@ -350,6 +350,21 @@ past its day, and it ends when no such units are left. Why:
 [ADR-0227](../../../docs/decisions/0227-tell-of-stock-near-its-last-day.md). Enforced by: `src/lots-near-date.ts`;
 `tests/chains/lots-near-date.postgres.test.ts`.
 
+### `INV-TRK-13` A serial is found by any part of it, and never guessed
+
+`findSerials` (`inventory.stock.read`) gives the units whose serial has the text in it, without case and
+punctuation: "40-01" finds "KA40-0107", as it can still be read on a torn label. The same number comes first, then
+those that start with the text, then the others; of a part that more than 200 units share, 200 are compared. A part
+shorter than three letters finds only the same number. Nothing is corrected: a near number is another unit.
+`lookupSerial` still needs the exact serial. Both follow `INV-ENT-1`, so a unit that left is found only by a
+tenant-wide reader.
+
+Ctrl K asks it with every other list, and adds who a unit was delivered to for a caller who may read that delivery.
+Why: [ADR-0300](../../../docs/decisions/0300-search-numbers-and-names-by-asking-every-list.md),
+[ADR-0306](../../../docs/decisions/0306-rank-a-search-by-where-it-is-asked.md).
+Enforced by: `src/find-serials.ts`; `../documents/src/search.ts`; `tests/chains/lot-serial-tracking.postgres.test.ts`;
+`tests/chains/limited-warehouse.postgres.test.ts`.
+
 ### `INV-RET-1` Goods of a customer come back at the cost they left with
 
 `receiveReturned` (`inventory.stock.receive`) takes goods back from the document that issued them, in the

@@ -39,6 +39,7 @@ import { GeneralLedgerService, type PostingRoleType } from "../../accounting/mod
 import { ProductService } from "../../product/mod.ts"
 import { InventoryCapabilities } from "./capabilities.ts"
 import { joinLines } from "./joined-lines.ts"
+import { issuerOf, makeFindSerials } from "./find-serials.ts"
 import { makeLotsNearDate } from "./lots-near-date.ts"
 import { makeLotProposal } from "./lot-proposal.ts"
 import { factsOfLot, makeCorrectLot } from "./lot-facts.ts"
@@ -1158,15 +1159,14 @@ export const makeStockKeepingService = Effect.gen(function* () {
 
     return rows.map(({ unit: row, assignment, ...names }): SerialRecord => ({
       ...names,
+      id: row.id,
       itemId: row.itemId,
       serial: row.serial,
       status: row.status,
       condition: row.condition,
       warehouseId: row.warehouseId,
-      issuedBy:
-        row.issuedSourceType === null || row.issuedSourceId === null
-          ? null
-          : { type: row.issuedSourceType, id: row.issuedSourceId },
+      receivedBy: { type: row.receivedSourceType, id: row.receivedSourceId },
+      issuedBy: issuerOf(row),
       issuedAt: row.issuedAt?.toISOString() ?? null,
       knownFrom:
         assignment === null
@@ -1793,6 +1793,7 @@ export const makeStockKeepingService = Effect.gen(function* () {
     registerProductItem,
     setItemTracking,
     lookupSerial,
+    findSerials: makeFindSerials(database, authorization),
     listLots,
     proposeLots: makeLotProposal(database, authorization),
     traceLot: makeLotTrace(database, authorization),

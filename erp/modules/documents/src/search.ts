@@ -9,6 +9,7 @@ import type { AuthorizationDenied } from "../../../../framework/modules/authoriz
 import type { DocumentList } from "../../../../framework/modules/list-filters/mod.ts"
 import { JournalList } from "../../accounting/mod.ts"
 import { BillListService, CreditNoteLists, InvoiceListService } from "../../billing/mod.ts"
+import { type FoundSerials, StockKeepingService } from "../../inventory/mod.ts"
 import { SupplierList } from "../../party/mod.ts"
 import { PurchaseLists } from "../../procurement/mod.ts"
 import { ProductList } from "../../product/mod.ts"
@@ -29,11 +30,11 @@ export const SearchInput = Schema.Struct({
 /** What a line of the search shows. A null field is unknown here or does not exist, never zero. */
 export const SearchResult = Schema.Struct({
   id: Uuid,
-  /** The number of a document or the code of a product. Null on a draft and on a party. */
+  /** The number of a document, the code of a product, or a serial. Null on a draft and on a party. */
   number: Schema.NullOr(Schema.String),
-  /** The name of a party or product, or what a journal says. */
+  /** The name of a party or product, the item of a serial, or what a journal says. */
   name: Schema.NullOr(Schema.String),
-  /** The other side of a document, for a caller who may read parties. */
+  /** The other side of a document, or who a serial was delivered to, for a caller who may read it. */
   partyName: Schema.NullOr(Schema.String),
   state: Schema.NullOr(Schema.String),
   amount: Schema.NullOr(Schema.String),
@@ -47,7 +48,10 @@ export const Search = Schema.Struct({
   /** Only the lists that found something, in the order of the work. */
   found: Schema.Array(
     Schema.Struct({
-      /** The list to open for the rest, for example `sales.order`. */
+      /**
+       * The list to open for the rest, for example `sales.order`. `inventory.serial` has none: the units
+       * are found by a part of their serial, and a longer part finds fewer.
+       */
       list: Schema.String,
       results: Schema.Array(SearchResult),
       /** The list has more than these. */
@@ -110,6 +114,11 @@ const asking =
     )
   }
 
+/** Not a list to open: units are found by their number only. */
+const serialList = "inventory.serial"
+
+const noSerials: FoundSerials = { units: [], more: false }
+
 const numbered = ({ number }: { readonly number: string | null }) => ({ number })
 const named = ({ name }: { readonly name: string }) => ({ name })
 
@@ -126,18 +135,50 @@ export const DocumentSearchLive = Layer.effect(
     const creditNotes = yield* CreditNoteLists
     const payments = yield* PaymentList
     const journals = yield* JournalList
+    const stock = yield* StockKeepingService
 
-    /** The party, amount, currency, and state of documents, as a list of references gets them. */
+    /** Serials by a part of them: a number, so nothing is corrected (ADR-0306). */
+    const serials = ({ principal, tenantId, text }: Schema.Schema.Type<typeof SearchInput>) =>
+      stock.findSerials({ principal, tenantId, text, limit: maxFoundPerList }).pipe(
+        Effect.map((found) => ({ ...found, denial: undefined })),
+        Effect.catchTag("AuthorizationDenied", (denial) =>
+          Effect.succeed({ ...noSerials, denial }),
+        ),
+        Effect.map(({ units, more, denial }) => ({
+          units,
+          asked: {
+            list: serialList,
+            denial,
+            more,
+            results: units.map(({ id, serial, itemName, status }): SearchResult => ({
+              ...unknown,
+              id,
+              number: serial,
+              name: itemName,
+              state: status,
+            })),
+          },
+        })),
+      )
+
+    /**
+     * The party, amount, currency, and state of documents, as a list of references gets them. A serial
+     * that was delivered asks for its delivery.
+     */
     const describe = Effect.fnUntraced(function* (
       { principal, tenantId }: Schema.Schema.Type<typeof SearchInput>,
       found: ReadonlyArray<{
         readonly list: string
         readonly results: ReadonlyArray<SearchResult>
       }>,
+      units: FoundSerials["units"],
     ) {
-      const references = found.flatMap(({ list, results }) =>
-        results.map(({ id }) => ({ type: list, id })),
-      )
+      const references = [
+        ...found.flatMap(({ list, results }) =>
+          list === serialList ? [] : results.map(({ id }) => ({ type: list, id })),
+        ),
+        ...units.flatMap(({ issuedBy }) => (issuedBy?.type === "sales.delivery" ? [issuedBy] : [])),
+      ]
 
       const answers =
         references.length === 0
@@ -155,12 +196,13 @@ export const DocumentSearchLive = Layer.effect(
         const ask = asking(input)
         const { principal, tenantId, text } = input
 
-        const [exact, asked] = yield* Effect.all(
+        const [exact, units, lists] = yield* Effect.all(
           [
             documents.lookup({ principal, tenantId, number: text }).pipe(
               Effect.map(({ candidates }) => candidates),
               Effect.catchTag("AuthorizationDenied", () => Effect.succeed([])),
             ),
+            serials(input),
             Effect.all(
               [
                 ask({ name: "sales.customer", list: sales.customers, show: named }),
@@ -216,15 +258,19 @@ export const DocumentSearchLive = Layer.effect(
           { concurrency: 2 },
         )
 
-        const [first, ...others] = asked
+        const [first, ...others] = lists
 
         // Only a caller who may read none of them is told so.
-        if (first.denial !== undefined && others.every(({ denial }) => denial !== undefined)) {
+        if (
+          first.denial !== undefined &&
+          [...others, units.asked].every(({ denial }) => denial !== undefined)
+        ) {
           return yield* Effect.fail(first.denial)
         }
 
-        const found = asked.filter(({ results }) => results.length > 0)
-        const details = yield* describe(input, found)
+        const found = [...lists, units.asked].filter(({ results }) => results.length > 0)
+        const details = yield* describe(input, found, units.units)
+        const deliveries = new Map(units.units.map(({ id, issuedBy }) => [id, issuedBy?.id]))
         const shown = new Set(found.flatMap(({ results }) => results.map(({ id }) => id)))
 
         return {
@@ -232,9 +278,14 @@ export const DocumentSearchLive = Layer.effect(
             list,
             more,
             results: results.map((result): SearchResult => {
-              const document = details.get(result.id)
+              const delivery = deliveries.get(result.id)
+              const document = details.get(delivery ?? result.id)
 
               if (document === undefined) return result
+
+              if (list === serialList) {
+                return { ...result, partyName: document.partyName, date: document.date }
+              }
 
               const { partyName, state, amount, currency, date } = document
 
