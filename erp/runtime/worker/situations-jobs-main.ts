@@ -25,7 +25,7 @@ if (isMain(import.meta.url)) {
     .map((id) => id.trim())
     .filter((id) => id.length > 0)
 
-  const windowMs = Number(process.env["SITUATIONS_SWEEP_INTERVAL_MS"] ?? 300_000)
+  const windowMs = Number(process.env["SITUATIONS_SWEEP_INTERVAL_MS"] || 300_000)
 
   if (url === undefined || tenantId === undefined || !workerId || !userAccountId) {
     console.error(

@@ -13,6 +13,9 @@ relay of the deployment. Without it, none of them is sent.
 
 ## Prepare
 
+The [entry profile](../../deploy/entry/README.md#workers) makes the account of step 2, and sets the tenant, the account,
+and the name of the process.
+
 1. Choose a relay that accepts signed-in connections over TLS, and a sender address on a domain you own.
    Set up SPF, DKIM, and DMARC for that domain with the relay's provider.
 2. Create a service account in each tenant with these capabilities for the whole tenant. A right that is

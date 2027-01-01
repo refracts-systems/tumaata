@@ -167,5 +167,6 @@ What the trial and a reading of the code found:
 - The locks are transaction-level, and settings are local to a transaction, as connection pooling requires.
 - The job, situation, and e-mail passes serve one tenant from `WORKER_TENANT_ID`. A schedule that serves every tenant has
   to go through them.
-- The Compose profile starts the financial worker and no event, situations, or e-mail worker, and no web application.
-  Without the event worker, committed events wait (ADR-0182).
+- The Compose profile started the financial worker only, for a tenant that did not exist. Since the same day it starts
+  the event, situations, and e-mail workers too, and `bootstrap` tells them the tenant. It does not serve the web
+  application yet.

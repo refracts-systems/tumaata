@@ -112,7 +112,7 @@ the later locks. Give the key to this process only: it can read password hashes 
 
 `GET /sign-ins` lists the newest first, 100 at a time. `userAccountId` and `kind` limit it, and `after` takes the last ID
 of the page before. It needs `authorization.sign_in_history.read`. Give that to the service account of the situations
-worker too, or nobody is told when twenty sign-ins fail within ten minutes. That situation says that somebody may be
+worker too (the entry profile does), or nobody is told when twenty sign-ins fail within ten minutes. That situation says that somebody may be
 guessing passwords: look at which accounts it was, and call their owners.
 
 Everything older than 90 days is removed. After a failed pass the log says `sign-in history pass failed`, and the next one

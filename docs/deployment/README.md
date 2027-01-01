@@ -207,7 +207,7 @@ Deployment topology and financial authority are separate selectors. The runtime 
 | `TUMAATA_FINANCIAL_AUTHORITY` | `postgresql`, `tigerbeetle` | authority used by the `FinancialLedgerPort` composition |
 
 The executable reference profile is [`deploy/entry/compose.yaml`](../../deploy/entry/compose.yaml):
-`entry + postgresql`, with PostgreSQL 19, migrations, API, and worker. It intentionally supplies no
+`entry + postgresql`, with PostgreSQL 19, migrations, API, and workers. It intentionally supplies no
 TigerBeetle settings. Selecting `tigerbeetle` requires the conditional replica, ledger, code, and
 currency settings and remains subject to the financial readiness gate; changing an environment
 variable is not a cutover or reconciliation.
