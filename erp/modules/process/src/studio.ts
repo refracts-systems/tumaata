@@ -20,31 +20,17 @@ import {
   isDatabaseConstraint,
   uuidv7,
 } from "../../../../framework/foundation/mod.ts"
-import { AccountingTypedActionCatalog, AccountingTypedEventCatalog } from "../../accounting/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import {
   AuthorizationDenied,
   AuthorizationService,
 } from "../../../../framework/modules/authorization/mod.ts"
-import {
-  type DomainActionCatalogEntry,
-  type DomainEventCatalogEntry,
-} from "../../../../framework/modules/module/mod.ts"
-import {
-  IdentityTypedActionCatalog,
-  IdentityTypedEventCatalog,
-} from "../../../../framework/modules/identity/mod.ts"
-import { InventoryTypedActionCatalog, InventoryTypedEventCatalog } from "../../inventory/mod.ts"
-import { PartyTypedActionCatalog, PartyTypedEventCatalog } from "../../party/mod.ts"
-import {
-  ProcurementTypedActionCatalog,
-  ProcurementTypedEventCatalog,
-} from "../../procurement/mod.ts"
-import { SalesTypedActionCatalog, SalesTypedEventCatalog } from "../../sales/mod.ts"
 import { ProcessCapabilities } from "./capabilities.ts"
 import {
   makeProcessCatalogRegistry,
   ProcessCatalogCapabilityKind,
+  ProcessCatalogEntries,
+  type ProcessCatalogEntry,
   ResolveProcessCatalogInput,
 } from "./catalog-registry.ts"
 import {
@@ -52,7 +38,6 @@ import {
   ProcessReleaseValidationFailed,
   validateProcessRelease,
 } from "./catalog-release.ts"
-import { ProcessTypedEventCatalog } from "./catalog.ts"
 import { ProcessOperatorControl } from "./operations-store.ts"
 import {
   makeProcessOperatorService,
@@ -352,25 +337,7 @@ type StudioFailure =
   | ProcessReleaseValidationFailed
   | ProcessStudioRecordCorrupt
 
-const allCatalogEntries: ReadonlyArray<DomainActionCatalogEntry | DomainEventCatalogEntry> = [
-  ...IdentityTypedActionCatalog,
-  ...IdentityTypedEventCatalog,
-  ...PartyTypedActionCatalog,
-  ...PartyTypedEventCatalog,
-  ...InventoryTypedActionCatalog,
-  ...InventoryTypedEventCatalog,
-  ...ProcurementTypedActionCatalog,
-  ...ProcurementTypedEventCatalog,
-  ...SalesTypedActionCatalog,
-  ...SalesTypedEventCatalog,
-  ...AccountingTypedActionCatalog,
-  ...AccountingTypedEventCatalog,
-  ...ProcessTypedEventCatalog,
-]
-
-const toCatalogDescriptor = (
-  entry: DomainActionCatalogEntry | DomainEventCatalogEntry,
-): ProcessCatalogDescriptor =>
+const toCatalogDescriptor = (entry: ProcessCatalogEntry): ProcessCatalogDescriptor =>
   entry.kind === "DomainAction"
     ? {
         kind: entry.kind,
@@ -409,16 +376,17 @@ const toCatalogDescriptor = (
         sensitivity: entry.sensitivity,
       }
 
-const catalogDescriptors = allCatalogEntries
-  .values()
-  .filter((entry) => entry.stability === "PUBLIC")
-  .map(toCatalogDescriptor)
-  .toArray()
-  .sort((left, right) =>
-    `${left.owningDomain}:${left.kind}:${left.id}:${left.version}`.localeCompare(
-      `${right.owningDomain}:${right.kind}:${right.id}:${right.version}`,
-    ),
-  )
+const toCatalogDescriptors = (entries: ReadonlyArray<ProcessCatalogEntry>) =>
+  entries
+    .values()
+    .filter((entry) => entry.stability === "PUBLIC")
+    .map(toCatalogDescriptor)
+    .toArray()
+    .sort((left, right) =>
+      `${left.owningDomain}:${left.kind}:${left.id}:${left.version}`.localeCompare(
+        `${right.owningDomain}:${right.kind}:${right.id}:${right.version}`,
+      ),
+    )
 
 const operatorCapability = (action: Schema.Schema.Type<typeof ProcessOperatorAction>) =>
   Match.value(action).pipe(
@@ -677,7 +645,8 @@ export const makeProcessStudioService = Effect.gen(function* () {
   const authorization = yield* AuthorizationService
   const database = yield* Database
   const clock = yield* Clock.Clock
-  const registry = yield* makeProcessCatalogRegistry(allCatalogEntries)
+  const registry = yield* makeProcessCatalogRegistry(yield* ProcessCatalogEntries)
+  const catalogDescriptors = toCatalogDescriptors(registry.entries)
   const operator = makeProcessOperatorService()
   const now = () => new Date(clock.currentTimeMillisUnsafe())
 

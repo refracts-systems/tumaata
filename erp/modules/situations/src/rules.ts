@@ -1,15 +1,23 @@
 import type { CapabilityType } from "../../../../framework/modules/authorization/mod.ts"
+import {
+  ExtensionLegalEntitySituationTypes,
+  ExtensionNextStepMessageCodes,
+  ExtensionNextSteps,
+  ExtensionSituationFlows,
+  ExtensionTenantSituationTypes,
+} from "./extensions.gen.ts"
 import { type ServiceHours, workingDaysAfter } from "./service-time.ts"
 
 export type Severity = "low" | "medium" | "high"
 
-/** The situations of one legal entity: its documents, requests, and tickets (ADR-0129, ADR-0202). */
+/**
+ * The situations of one legal entity, such as its documents and requests (ADR-0129, ADR-0202). Here and
+ * below, those of installed extensions come last (ADR-0310).
+ */
 export const LegalEntitySituationTypes = [
   "receivable_overdue",
   "bill_mismatch",
   "approval_waiting",
-  "ticket_response_deadline",
-  "ticket_resolution_deadline",
   "payee_account_unconfirmed",
   "delivery_difference",
   "return_waiting",
@@ -17,8 +25,7 @@ export const LegalEntitySituationTypes = [
   "delivery_late",
   "arrival_late",
   "lot_date_near",
-  "allowance_used",
-  "recall_quiet",
+  ...ExtensionLegalEntitySituationTypes,
 ] as const
 
 /** The situations of the whole tenant, such as who has access. */
@@ -32,6 +39,7 @@ export const TenantSituationTypes = [
   "emergency_sign_in",
   "sign_in_failures",
   "upkeep_due",
+  ...ExtensionTenantSituationTypes,
 ] as const
 
 export const SituationTypes = [...LegalEntitySituationTypes, ...TenantSituationTypes] as const
@@ -62,7 +70,6 @@ export const NextStepMessageCodes = [
   "situations.next_step.open_overdue_invoice",
   "situations.next_step.open_bill_variance",
   "situations.next_step.open_waiting_request",
-  "situations.next_step.open_ticket",
   "situations.next_step.open_duty_conflicts",
   "situations.next_step.open_access_reviews",
   "situations.next_step.open_payee_accounts",
@@ -72,18 +79,11 @@ export const NextStepMessageCodes = [
   "situations.next_step.open_late_order",
   "situations.next_step.open_late_purchase",
   "situations.next_step.open_lots_near_date",
-  "situations.next_step.open_agreement_use",
-  "situations.next_step.open_recall",
   "situations.next_step.open_access_requests",
+  ...ExtensionNextStepMessageCodes,
 ] as const
 
 export type NextStepMessageCode = (typeof NextStepMessageCodes)[number]
-
-const openTicket = {
-  targetType: "helpdesk.ticket",
-  readCapability: "helpdesk.ticket.read",
-  messageCode: "situations.next_step.open_ticket",
-} as const
 
 /** Each situation type names its next step, or null for none, when the type is added. */
 export const NextSteps = {
@@ -102,8 +102,6 @@ export const NextSteps = {
     readCapability: "approvals.request.read",
     messageCode: "situations.next_step.open_waiting_request",
   },
-  ticket_response_deadline: openTicket,
-  ticket_resolution_deadline: openTicket,
   payee_account_unconfirmed: {
     targetType: "party.party",
     readCapability: "party.read",
@@ -139,16 +137,6 @@ export const NextSteps = {
     readCapability: "inventory.stock.read",
     messageCode: "situations.next_step.open_lots_near_date",
   },
-  allowance_used: {
-    targetType: "helpdesk.service_agreement",
-    readCapability: "helpdesk.ticket.read",
-    messageCode: "situations.next_step.open_agreement_use",
-  },
-  recall_quiet: {
-    targetType: "quality.recall",
-    readCapability: "quality.recall.read",
-    messageCode: "situations.next_step.open_recall",
-  },
   duty_exception_ending: {
     targetType: "authorization.duty_exception",
     readCapability: "authorization.duty_rule.read",
@@ -178,6 +166,7 @@ export const NextSteps = {
   sign_in_failures: null,
   // The operator acts outside tumaata (ADR-0243).
   upkeep_due: null,
+  ...ExtensionNextSteps,
 } as const satisfies Record<SituationType, NextStepRule | null>
 
 /**
@@ -235,20 +224,6 @@ export const lateOrderSeverity = (daysLate: number): Severity => (daysLate > 7 ?
 /** Stock that is near its date is medium, and high once it may not leave any more (ADR-0227). */
 export const lotDateSeverity = (daysLeft: number): Severity => (daysLeft < 0 ? "high" : "medium")
 
-/** Four fifths of the time an agreement includes is a warning, and all of it is high (ADR-0233). */
-export const allowanceSeverity = (usedMinutes: number, included: number): Severity | undefined => {
-  if (usedMinutes >= included) return "high"
-
-  return usedMinutes * 5 >= included * 4 ? "medium" : undefined
-}
-
-/** A recall that nobody worked on for a week is medium, and high after two (ADR-0233). */
-export const quietRecallSeverity = (days: number): Severity | undefined => {
-  if (days >= 14) return "high"
-
-  return days >= 7 ? "medium" : undefined
-}
-
 /** Working days before an untaken situation goes to the flow owner: one when high, else two. */
 export const firstEscalationDays = (severity: Severity) => (severity === "high" ? 1 : 2)
 
@@ -289,8 +264,6 @@ const flows = {
   receivable_overdue: "order_to_cash",
   bill_mismatch: "procure_to_pay",
   approval_waiting: null,
-  ticket_response_deadline: "service",
-  ticket_resolution_deadline: "service",
   payee_account_unconfirmed: "procure_to_pay",
   delivery_difference: "order_to_cash",
   return_waiting: "order_to_cash",
@@ -298,8 +271,6 @@ const flows = {
   delivery_late: "order_to_cash",
   arrival_late: "procure_to_pay",
   lot_date_near: "stock",
-  allowance_used: "service",
-  recall_quiet: "stock",
   duty_exception_ending: "access",
   access_review_due: "access",
   access_review_unanswered: "access",
@@ -309,6 +280,7 @@ const flows = {
   emergency_sign_in: "access",
   sign_in_failures: "access",
   upkeep_due: "access",
+  ...ExtensionSituationFlows,
 } as const satisfies Record<SituationType, BusinessFlow | null>
 
 /** The flow of an approval: what Sales asks for is Order-to-Cash; the rest is about goods and bills bought. */

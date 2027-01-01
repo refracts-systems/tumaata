@@ -22,8 +22,14 @@ An extension is part of a build when its folder is here
 `pnpm run tumaata gen`, then build. Tables of an extension that was removed stay in the database.
 
 `<name>/runtime.ts` exports `<Name>Runtime` with what the extension adds: its services, its answers to questions of core
-modules, and a few lists. The capabilities and the kinds of situations of a new extension still have to be added to
-the closed lists in `framework/modules/authorization` and `erp/modules/situations`.
+modules, and a few lists.
+
+Its manifest declares what it adds to the lists of the core
+([ADR-0310](../docs/decisions/0310-let-an-extension-declare-its-capabilities-roles-and-situations.md)): `capabilities`, and
+in `adds` how far each can be limited (`capabilityLimits`), roles to copy (`roles`), capabilities for a role of the core
+(`roleCapabilities`), and kinds of situations (`situations`). `gen` writes them into the core, and no file of the core
+is changed by hand. An extension that is not released with tumaata starts the names of its roles and situations with its
+own name. Its situations appear once `runtime.ts` contributes what detects them.
 
 ## Rules
 

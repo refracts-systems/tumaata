@@ -12,6 +12,19 @@ overrides:
   # One TypeScript version, the one of `@typescript/native` in package.json (ADR-0087).
   "fallow-type-aware>typescript": "7.1.2"
 
+# A version waits a week before it can be installed: most poisoned releases are found within days.
+minimumReleaseAge: 10080
+minimumReleaseAgeExclude:
+  # In use before this rule came. Both lines can go from 5 January 2027.
+  - "@solid-primitives/event-listener@3.0.3"
+  - "@solid-primitives/utils@7.1.3"
+
+# A package that was published with proof of its origin may not lose that proof in a later version.
+trustPolicy: no-downgrade
+trustPolicyExclude:
+  # Published by hand in 2023, after a version with proof. Nothing newer exists in its line.
+  - semver@6.3.1
+
 allowBuilds:
   '@ast-grep/cli': true
   esbuild: true

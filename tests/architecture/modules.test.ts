@@ -2,7 +2,12 @@ import { assert, describe, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 
 import { ErpModules } from "../../erp/runtime/modules.gen.ts"
-import { checkModules, parseRules, ruleFailures } from "../../tooling/modules.ts"
+import {
+  checkModules,
+  namedExtensionFailures,
+  parseRules,
+  ruleFailures,
+} from "../../tooling/modules.ts"
 
 it.effect("installed module manifests match the repository", () =>
   Effect.gen(function* () {
@@ -10,6 +15,16 @@ it.effect("installed module manifests match the repository", () =>
     assert.deepStrictEqual(failures, [])
   }),
 )
+
+it("only generated files of the core name what an extension adds", () => {
+  const source = 'const needed = "helpdesk.ticket.read"'
+
+  const paths = (path: string) => namedExtensionFailures([{ path, source }], ErpModules)
+
+  assert.lengthOf(paths("erp/modules/sales/src/service.ts"), 1)
+  assert.deepStrictEqual(paths("erp/modules/situations/src/extensions.gen.ts"), [])
+  assert.deepStrictEqual(paths("extensions/helpdesk/src/tickets.ts"), [])
+})
 
 describe("module rules", () => {
   const rules = parseRules(

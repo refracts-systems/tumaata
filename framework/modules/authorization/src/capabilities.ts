@@ -1,5 +1,7 @@
 import * as Schema from "effect/Schema"
 
+import { ExtensionCapabilityIds, ExtensionCapabilityLimits } from "./extensions.gen.ts"
+
 export const CapabilityIds = [
   "authorization.capability.grant",
   "authorization.tenant_membership.add",
@@ -179,32 +181,6 @@ export const CapabilityIds = [
   "situations.flow.supervise",
   "situations.calendar.configure",
   "insights.kpi_target.set",
-  "helpdesk.ticket.create",
-  "helpdesk.ticket.read",
-  "helpdesk.ticket.assign",
-  "helpdesk.ticket.resolve",
-  "helpdesk.target.configure",
-  "helpdesk.service_agreement.configure",
-  "helpdesk.incident.coordinate",
-  "quality.rule.configure",
-  "quality.inspection.read",
-  "quality.inspection.perform",
-  "quality.inspection.release",
-  "quality.recall.read",
-  "quality.recall.open",
-  "quality.recall.contact",
-  "quality.recall.close",
-  "governance.decision.request",
-  "governance.decision.decide",
-  "governance.decision.read",
-  "governance.note.add",
-  "governance.note.read",
-  "governance.audit.read",
-  "localization_id.setup.apply",
-  "localization_id.tax_invoice.read",
-  "localization_id.tax_invoice.export",
-  "localization_id.withholding.read",
-  "localization_id.withholding.record",
   "onboarding.import.stage",
   "onboarding.import.read",
   "onboarding.import.rehearse",
@@ -248,6 +224,8 @@ export const CapabilityIds = [
   "authorization.team.update",
   "authorization.team_membership.add",
   "authorization.team_membership.remove",
+  // Those of installed extensions come last (ADR-0310).
+  ...ExtensionCapabilityIds,
 ] as const
 
 export const Capability = Schema.Literals(CapabilityIds)
@@ -300,15 +278,11 @@ export const CapabilityOwner = Schema.Literals([
   "billing",
   "settlement",
   "approvals",
-  "localization_id",
   "onboarding",
   "situations",
   "insights",
   "features",
-  "helpdesk",
-  "governance",
   "communication",
-  "quality",
 ])
 
 export type CapabilityOwner = Schema.Schema.Type<typeof CapabilityOwner>
@@ -369,6 +343,24 @@ const definition = (
   stability: "PUBLIC",
   scope,
 })
+
+const extensionLimits: Readonly<Record<string, ReadonlyArray<CapabilityScope> | undefined>> =
+  ExtensionCapabilityLimits
+
+/** The identifier of a capability says the rest, and the extension says how far it can be limited. */
+const extensionDefinition = (id: Capability): CapabilityDefinition => {
+  const segments = id.split(".")
+
+  return {
+    id,
+    owner: segments[0]!,
+    resource: segments.length === 2 ? segments[0]! : segments[1]!,
+    verb: segments.at(-1)!,
+    version: 1,
+    stability: "PUBLIC",
+    scope: ["tenant", ...(extensionLimits[id] ?? [])],
+  }
+}
 
 export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
   definition("authorization.capability.grant", "authorization", "capability", "grant"),
@@ -819,64 +811,6 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
     "tenant",
     "legal_entity",
   ]),
-  definition("helpdesk.ticket.create", "helpdesk", "ticket", "create", ["tenant", "legal_entity"]),
-  definition("helpdesk.ticket.read", "helpdesk", "ticket", "read", ["tenant", "legal_entity"]),
-  definition("helpdesk.ticket.assign", "helpdesk", "ticket", "assign", ["tenant", "legal_entity"]),
-  definition("helpdesk.ticket.resolve", "helpdesk", "ticket", "resolve", [
-    "tenant",
-    "legal_entity",
-  ]),
-  definition("helpdesk.target.configure", "helpdesk", "target", "configure", [
-    "tenant",
-    "legal_entity",
-  ]),
-  definition("helpdesk.service_agreement.configure", "helpdesk", "service_agreement", "configure", [
-    "tenant",
-    "legal_entity",
-  ]),
-  definition("helpdesk.incident.coordinate", "helpdesk", "incident", "coordinate"),
-  definition("quality.rule.configure", "quality", "rule", "configure"),
-  definition("quality.inspection.read", "quality", "inspection", "read", [
-    "tenant",
-    "legal_entity",
-    "warehouse",
-  ]),
-  definition("quality.inspection.perform", "quality", "inspection", "perform", [
-    "tenant",
-    "legal_entity",
-    "warehouse",
-  ]),
-  definition("quality.inspection.release", "quality", "inspection", "release", [
-    "tenant",
-    "legal_entity",
-  ]),
-  definition("quality.recall.read", "quality", "recall", "read"),
-  definition("quality.recall.open", "quality", "recall", "open"),
-  definition("quality.recall.contact", "quality", "recall", "contact"),
-  definition("quality.recall.close", "quality", "recall", "close"),
-  definition("governance.decision.request", "governance", "decision", "request"),
-  definition("governance.decision.decide", "governance", "decision", "decide"),
-  definition("governance.decision.read", "governance", "decision", "read"),
-  definition("governance.note.add", "governance", "note", "add"),
-  definition("governance.note.read", "governance", "note", "read"),
-  definition("governance.audit.read", "governance", "audit", "read"),
-  definition("localization_id.setup.apply", "localization_id", "setup", "apply"),
-  definition("localization_id.tax_invoice.read", "localization_id", "tax_invoice", "read", [
-    "tenant",
-    "legal_entity",
-  ]),
-  definition("localization_id.tax_invoice.export", "localization_id", "tax_invoice", "export", [
-    "tenant",
-    "legal_entity",
-  ]),
-  definition("localization_id.withholding.read", "localization_id", "withholding", "read", [
-    "tenant",
-    "legal_entity",
-  ]),
-  definition("localization_id.withholding.record", "localization_id", "withholding", "record", [
-    "tenant",
-    "legal_entity",
-  ]),
   definition("onboarding.import.stage", "onboarding", "import", "stage"),
   definition("onboarding.import.read", "onboarding", "import", "read"),
   definition("onboarding.import.rehearse", "onboarding", "import", "rehearse"),
@@ -992,6 +926,7 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
   definition("authorization.team.update", "authorization", "team", "update"),
   definition("authorization.team_membership.add", "authorization", "team_membership", "add"),
   definition("authorization.team_membership.remove", "authorization", "team_membership", "remove"),
+  ...ExtensionCapabilityIds.map(extensionDefinition),
 ]
 
 const capabilityIdSet = new Set<string>(CapabilityIds)

@@ -10,6 +10,8 @@ import {
   SuggestedDutyPairs,
   tenantOnlyCapabilities,
 } from "../mod.ts"
+import { ExtensionRoleCapabilities } from "../src/extensions.gen.ts"
+import { composeRoles } from "../src/role-templates.ts"
 
 const known = new Set<string>(CapabilityIds)
 
@@ -49,6 +51,60 @@ describe("role templates", () => {
           `${key} breaks ${pair.key}`,
         )
       }
+    }
+  })
+
+  it("take what an installed extension adds, which a copy from before it sees as new", () => {
+    const core = {
+      key: "receivables",
+      version: 2,
+      scope: "legal_entity" as const,
+      capabilities: { "sales.order.read": 1, "sales.customer.read": 2 },
+    }
+
+    const [receivables, agent] = composeRoles(
+      [core],
+      [
+        {
+          role: "receivables",
+          version: 3,
+          capabilities: ["sales.order.create", "sales.order.read"],
+        },
+      ],
+      [
+        {
+          key: "agent",
+          scope: "tenant",
+          versions: [["party.read"], ["party.create"]],
+        },
+      ],
+    )
+
+    assert.deepStrictEqual(receivables, {
+      ...core,
+      version: 3,
+      capabilities: { ...core.capabilities, "sales.order.create": 3 },
+    })
+
+    assert.deepStrictEqual(
+      compareWithTemplate(
+        { version: 2, capabilities: ["sales.order.read", "sales.customer.read"] },
+        receivables!,
+      ).added,
+      ["sales.order.create"],
+    )
+
+    assert.deepStrictEqual(agent, {
+      key: "agent",
+      version: 2,
+      scope: "tenant",
+      capabilities: { "party.read": 1, "party.create": 2 },
+    })
+
+    const known = new Set(RoleTemplates.map(({ key }) => key))
+
+    for (const { role } of ExtensionRoleCapabilities) {
+      assert.isTrue(known.has(role), `an extension adds to ${role}, which does not exist`)
     }
   })
 

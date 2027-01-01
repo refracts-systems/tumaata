@@ -1,4 +1,5 @@
 import type { Capability } from "./contract.ts"
+import { ExtensionRoleCapabilities, ExtensionRoles } from "./extensions.gen.ts"
 import type { GrantScope } from "./role-contract.ts"
 
 /**
@@ -55,7 +56,7 @@ const extended = (
  * work of a company with these roles alone. To change one, raise its version and give each new
  * capability that version.
  */
-export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
+const coreRoles: ReadonlyArray<RoleTemplate> = [
   extended(
     first("shared_records", "tenant", [
       "accounting.account.read",
@@ -149,20 +150,6 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
     "inventory.stock_transfer.confirm",
     "inventory.warehouse.read",
   ]),
-  first("quality_inspector", "warehouse", [
-    "inventory.stock.read",
-    "inventory.stock_condition.inspect",
-    "inventory.warehouse.read",
-    "quality.inspection.perform",
-    "quality.inspection.read",
-  ]),
-  first("quality_manager", "legal_entity", [
-    "approvals.request.read",
-    "inventory.stock.read",
-    "inventory.stock_condition.release",
-    "quality.inspection.read",
-    "quality.inspection.release",
-  ]),
   extended(
     first("receivables", "legal_entity", [
       "accounting.document_journal.post",
@@ -183,8 +170,6 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
       "communication.reminder.read",
       "communication.reminder_run.start",
       "communication.reminder_hold.set",
-      "localization_id.tax_invoice.export",
-      "localization_id.tax_invoice.read",
     ],
   ),
   extended(
@@ -199,11 +184,7 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
         "settlement.report.read",
       ]),
       // Whoever credits a customer does not also send the money (ADR-0200).
-      [
-        "settlement.refund.pay",
-        "localization_id.withholding.read",
-        "localization_id.withholding.record",
-      ],
+      ["settlement.refund.pay"],
     ),
     ["billing.missing_goods.clear"],
   ),
@@ -295,18 +276,6 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
     "settlement.report.read",
     "situations.situation.read",
   ]),
-  first("service_agent", "legal_entity", [
-    "helpdesk.ticket.create",
-    "helpdesk.ticket.read",
-    "helpdesk.ticket.resolve",
-  ]),
-  first("service_manager", "legal_entity", [
-    "helpdesk.service_agreement.configure",
-    "helpdesk.target.configure",
-    "helpdesk.ticket.assign",
-    "helpdesk.ticket.read",
-    "situations.situation.read",
-  ]),
   extended(
     first("access_administrator", "tenant", [
       "authorization.access_review.decide",
@@ -332,6 +301,46 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
     ["communication.email_requirement.configure", "features.feature.configure"],
   ),
 ]
+
+type Added = {
+  readonly role: string
+  readonly version: number
+  readonly capabilities: ReadonlyArray<Capability>
+}
+
+type Proposed = {
+  readonly key: string
+  readonly scope: GrantScope
+  readonly versions: ReadonlyArray<ReadonlyArray<Capability>>
+}
+
+/** A role of the core with what an extension adds to it. */
+const withAdded = (template: RoleTemplate, { version, capabilities }: Added): RoleTemplate => ({
+  ...template,
+  version: Math.max(template.version, version),
+  // SAFETY: the entries are built from capabilities, and one that the core gave keeps its version.
+  capabilities: Object.fromEntries([
+    ...capabilities.map((id) => [id, version] as const),
+    ...Object.entries(template.capabilities),
+  ]) as Partial<Record<Capability, number>>,
+})
+
+const proposed = ({ key, scope, versions: [initial = [], ...later] }: Proposed): RoleTemplate =>
+  later.reduce(extended, first(key, scope, initial))
+
+/** The roles of the core, and those of the installed extensions (ADR-0310). */
+export const composeRoles = (
+  roles: ReadonlyArray<RoleTemplate>,
+  added: ReadonlyArray<Added>,
+  more: ReadonlyArray<Proposed>,
+): ReadonlyArray<RoleTemplate> => [
+  ...roles.map((template) =>
+    added.filter(({ role }) => role === template.key).reduce(withAdded, template),
+  ),
+  ...more.map(proposed),
+]
+
+export const RoleTemplates = composeRoles(coreRoles, ExtensionRoleCapabilities, ExtensionRoles)
 
 /** A pair of duties worth separating, with a code the client explains (ADR-0144). */
 export type SuggestedDutyPair = {

@@ -9,6 +9,7 @@ import {
   nextStepOf,
   NextSteps,
   receivableSeverity,
+  SituationTypes,
 } from "../src/rules.ts"
 import { defaultHours, SituationsModule } from "../mod.ts"
 
@@ -23,6 +24,10 @@ describe("situations module", () => {
     assert.strictEqual(SituationsModule.name, "situations")
     assert.deepStrictEqual(SituationsModule.schemas, ["situations"])
     assert.isAbove(Object.keys(SituationsModule.capabilities).length, 0)
+  })
+
+  it("has one kind of each name, also with those of extensions", () => {
+    assert.strictEqual(new Set(SituationTypes).size, SituationTypes.length)
   })
 
   it("counts only working days, across a weekend and a day off", () => {

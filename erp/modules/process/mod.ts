@@ -2,6 +2,7 @@ export { ProcessCapabilities } from "./src/capabilities.ts"
 
 export {
   makeProcessCatalogRegistry,
+  ProcessCatalogEntries,
   ProcessCatalogCapabilityKind,
   ProcessCatalogConflict,
   ResolveProcessCatalogInput,

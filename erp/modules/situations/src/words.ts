@@ -1,3 +1,4 @@
+import { ExtensionSituationWords } from "./extensions.gen.ts"
 import type { Severity, SituationType } from "./rules.ts"
 
 type Language = "id" | "en"
@@ -24,18 +25,6 @@ export const SituationTypeWords = {
     en: "Approval waiting too long",
     definition:
       "Nobody has decided a request within the working days it may wait. The request itself has no deadline.",
-  },
-  ticket_response_deadline: {
-    id: "Batas jawaban tiket",
-    en: "Ticket response deadline",
-    definition:
-      "Nobody has answered a ticket, and half or more of the promised time to the first answer is used.",
-  },
-  ticket_resolution_deadline: {
-    id: "Batas penyelesaian tiket",
-    en: "Ticket resolution deadline",
-    definition:
-      "A ticket is not solved, and half or more of the promised time to solve it is used. A pause while the requester is asked does not count.",
   },
   payee_account_unconfirmed: {
     id: "Rekening penerima belum dikonfirmasi",
@@ -78,18 +67,6 @@ export const SituationTypeWords = {
     en: "Stock near its last day",
     definition:
       "A warehouse holds usable units of a lot that soon expires or has to be tested again, or whose day has passed. Selling, testing, blocking, or removing them ends it.",
-  },
-  allowance_used: {
-    id: "Jatah jam kontrak hampir habis",
-    en: "Included time nearly used",
-    definition:
-      "The time worked for a customer reached four fifths of what their service agreement includes, or passed it. The next month, a new agreement, or a correction of the time ends it.",
-  },
-  recall_quiet: {
-    id: "Penarikan barang tidak bergerak",
-    en: "Recall without news",
-    definition:
-      "Nobody recorded a contact with a customer about an open recall for a week. A recorded contact or closing the recall ends it.",
   },
   duty_exception_ending: {
     id: "Pengecualian tugas berakhir",
@@ -142,6 +119,7 @@ export const SituationTypeWords = {
     definition:
       "The version of the sign-in system has a known flaw, a secret is close to a year old, or the daily check of both stopped.",
   },
+  ...ExtensionSituationWords,
 } as const satisfies Readonly<Record<SituationType, Word>>
 
 /** How soon a situation needs somebody. A ticket has a priority, which is another scale. */

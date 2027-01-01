@@ -100,6 +100,34 @@ const importFailures = (files: ReadonlyArray<SourceFile>, manifests: Manifests) 
       .map((target) => `${path}: imports ${target}, which ${source} does not declare in dependsOn`)
   })
 
+/** What an extension adds to the core is written there only by the generator (ADR-0310). */
+export const namedExtensionFailures = (
+  files: ReadonlyArray<SourceFile>,
+  manifests: ReadonlyArray<ModuleManifest>,
+) => {
+  const added = manifests.flatMap(({ name, layer, capabilities, adds }) =>
+    layer === "extensions"
+      ? [
+          ...Object.values(capabilities),
+          ...(adds?.roles ?? []).map(({ key }) => key),
+          ...(adds?.situations ?? []).map(({ type }) => type),
+        ].map((id) => ({ name, id }))
+      : [],
+  )
+
+  return files.flatMap((file) => {
+    const path = file.path.replaceAll("\\", "/")
+
+    if (path.startsWith("extensions/") || isTestPath(path) || path.endsWith(".gen.ts")) return []
+
+    return added.flatMap(({ name, id }) =>
+      file.source.includes(JSON.stringify(id))
+        ? [`${path}: names ${id}, which extension ${name} adds; declare it in its manifest`]
+        : [],
+    )
+  })
+}
+
 /** Declared HTTP groups are defined in the module's http.ts; codegen composes them (ADR-0094). */
 const surfaceFailures = (
   manifests: Manifests,
@@ -237,23 +265,28 @@ export const checkModules = async (
 ): Promise<readonly string[]> => {
   const byName: Manifests = new Map(manifests.map((manifest) => [manifest.name, manifest]))
 
-  const [directories, ownership, files, adapters, chainTests, frontendTests] = await Promise.all([
-    moduleDirectories(),
-    readFile("db/ownership.toml", "utf8").then(parseOwnership),
-    Promise.all(moduleRoots.map((root) => collectSourceFiles(root, [".ts", ".tsx"]))).then(
-      (lists) => lists.flat(),
-    ),
-    moduleDirectories().then((roots) => httpAdapters(manifests, roots)),
-    // Cross-module tests that may enforce a module rule; tests/architecture holds rule fixtures.
-    collectSourceFiles("tests/chains", [".ts"]),
-    collectSourceFiles("tests/frontend", [".ts"]),
-  ])
+  const [directories, ownership, files, core, adapters, chainTests, frontendTests] =
+    await Promise.all([
+      moduleDirectories(),
+      readFile("db/ownership.toml", "utf8").then(parseOwnership),
+      Promise.all(moduleRoots.map((root) => collectSourceFiles(root, [".ts", ".tsx"]))).then(
+        (lists) => lists.flat(),
+      ),
+      Promise.all(
+        ["framework/modules", "erp/runtime"].map((root) => collectSourceFiles(root, [".ts"])),
+      ).then((lists) => lists.flat()),
+      moduleDirectories().then((roots) => httpAdapters(manifests, roots)),
+      // Cross-module tests that may enforce a module rule; tests/architecture holds rule fixtures.
+      collectSourceFiles("tests/chains", [".ts"]),
+      collectSourceFiles("tests/frontend", [".ts"]),
+    ])
 
   const failures = [
     ...validateModuleRegistry(manifests),
     ...registrationFailures(directories, byName),
     ...schemaFailures(byName, ownership, directories),
     ...importFailures(files, byName),
+    ...namedExtensionFailures([...files, ...core], manifests),
     ...surfaceFailures(byName, adapters, directories),
     ...ruleFailures(
       await moduleRules(directories),
