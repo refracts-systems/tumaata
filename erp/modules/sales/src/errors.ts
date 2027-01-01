@@ -186,6 +186,17 @@ export class DeliveryExceedsOrder extends Schema.TaggedError<DeliveryExceedsOrde
   { tenantId: Uuid, orderLineId: Uuid, ordered: Schema.String, requested: Schema.String },
 ) {}
 
+/** An order in another currency cannot count towards a credit limit without a rate (SAL-CREDIT-1). */
+export class CreditRateMissing extends Schema.TaggedError<CreditRateMissing>()(
+  "CreditRateMissing",
+  {
+    tenantId: Uuid,
+    fromCurrency: Schema.String,
+    /** Null when the legal entity has no base currency. */
+    toCurrency: Schema.NullOr(Schema.String),
+  },
+) {}
+
 /** Confirming the order would take the customer past their credit limit (ADR-0108). */
 export class CreditLimitExceeded extends Schema.TaggedError<CreditLimitExceeded>()(
   "CreditLimitExceeded",
@@ -204,6 +215,37 @@ export class DeliveryIdInUse extends Schema.TaggedError<DeliveryIdInUse>()("Deli
   tenantId: Uuid,
   deliveryId: Uuid,
 }) {}
+
+/** The chosen id already names a quotation or an order that says something else. */
+export class SalesDocumentIdInUse extends Schema.TaggedError<SalesDocumentIdInUse>()(
+  "SalesDocumentIdInUse",
+  { tenantId: Uuid, documentId: Uuid },
+) {}
+
+/** Somebody else changed the draft after it was read; `revision` is the one that stands. */
+export class SalesDraftChanged extends Schema.TaggedError<SalesDraftChanged>()(
+  "SalesDraftChanged",
+  {
+    tenantId: Uuid,
+    documentId: Uuid,
+    revision: Schema.Int,
+  },
+) {}
+
+/** The lines of an order from a converted quotation are the ones the customer accepted. */
+export class OrderFollowsQuotation extends Schema.TaggedError<OrderFollowsQuotation>()(
+  "OrderFollowsQuotation",
+  { tenantId: Uuid, orderId: Uuid, quotationId: Uuid },
+) {}
+
+/** A day was recorded for a line that the change leaves out. */
+export class OrderLineHasDates extends Schema.TaggedError<OrderLineHasDates>()(
+  "OrderLineHasDates",
+  {
+    tenantId: Uuid,
+    orderId: Uuid,
+  },
+) {}
 
 /** The orders of one delivery are of one customer in one legal entity. */
 export class DeliveryOrdersOfOneCustomer extends Schema.TaggedError<DeliveryOrdersOfOneCustomer>()(

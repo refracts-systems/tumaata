@@ -15,4 +15,6 @@ export const SettlementCapabilities = {
   cashCloseApprove: "settlement.cash_day.approve",
   cashDayReopen: "settlement.cash_day.reopen",
   bankStatementReconcile: "settlement.bank_statement.reconcile",
+  /** Changes the views of a list that the company keeps for everybody or for a role. */
+  listViewConfigure: "settlement.list_view.configure",
 } as const

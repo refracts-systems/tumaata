@@ -70,10 +70,20 @@ A line that names a role is posted to the account of that role in the legal enti
 role takes one, because a control account is reconciled as a whole.
 Why: [ADR-0207](../../../docs/decisions/0207-buy-services-like-goods-without-stock.md).
 
+### `ACC-LIST-1` Journals are listed by page and by field
+
+`JournalList` lists the journals of one legal entity, the newest first, for `accounting.ledger.read`. They filter by posting date, by
+the kind of document they come from, by whether they take another one back, and by the account and amount of one line. The total
+of a journal is that of its debit lines. Its views follow `BIL-LIST-4`, with `accounting.list_view.configure`.
+Why: [ADR-0299](../../../docs/decisions/0299-list-parties-ledgers-and-stock-like-documents.md).
+Enforced by: `src/journal-list.ts`; `tests/chains/master-lists.postgres.test.ts`.
+
 ## Base currency read by other modules
 
 Another module learns a legal entity's base currency through
 `ExchangeRateService.legalEntityCurrencies`, under `accounting.legal_entity.read`; it does not read
-Accounting's tables. A legal entity without accounting configuration has no base currency. Procurement
+Accounting's tables. A rule that runs for a caller who need not read the books, such as an approval
+limit or a credit limit, uses `CurrencyReader`, which checks no capability and answers only base currencies and the
+latest rate on or before a day. A legal entity without accounting configuration has no base currency. Procurement
 uses it to refuse another currency on a purchase order
 ([`PRC-CUR-1`](../procurement/RULES.md#prc-cur-1-a-purchase-order-is-stated-in-its-legal-entitys-base-currency)).

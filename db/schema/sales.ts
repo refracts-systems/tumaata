@@ -19,7 +19,7 @@ import {
 } from "drizzle-orm/pg-core"
 
 import { tenants } from "./auth.ts"
-import { createdAt, id, money, updatedAt } from "./common.ts"
+import { createdAt, id, money, numberText, updatedAt } from "./common.ts"
 import { legalEntities, partyRelationships } from "./party.ts"
 import { products } from "./product.ts"
 import { taxCodes } from "./tax.ts"
@@ -111,6 +111,13 @@ export const customers = salesSchema.table(
       "gin",
       sql`system.search_vector(${customerSearchText(table)})`,
     ),
+    // The customers of a legal entity by name, and the fields that filter them (SAL-LIST-2).
+    index("customers_list_name_idx").on(table.tenantId, table.legalEntityId, table.name, table.id),
+    index("customers_list_group_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.customerGroupId,
+    ),
     unique("customers_tenant_party_relationship_key").on(table.tenantId, table.partyRelationshipId),
     foreignKey({
       columns: [table.tenantId, table.customerGroupId],
@@ -167,12 +174,38 @@ export const quotations = salesSchema.table(
     decidedAt: timestamp("decided_at", { withTimezone: true }),
     // Who drafted it, and so does not approve it (ADR-0195). Null on quotations from before it was kept.
     createdBy: text("created_by"),
+    // How often the draft was written, what the last write said, and who changed it (ADR-0293). Whoever
+    // changed it does not approve it either.
+    draftRevision: integer("draft_revision").notNull().default(1),
+    draftHash: text("draft_hash"),
+    draftChangedBy: text("draft_changed_by").array().notNull().default([]),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (table) => [
     unique("quotations_tenant_id_id_key").on(table.tenantId, table.id),
     index("quotations_tenant_number_idx").on(table.tenantId, table.number),
+    // The list, the newest first, and the fields that filter it (SAL-LIST-1).
+    index("quotations_list_newest_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.createdAt,
+      table.id,
+    ),
+    index("quotations_list_status_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.status,
+      table.createdAt,
+      table.id,
+    ),
+    index("quotations_list_customer_idx").on(table.tenantId, table.legalEntityId, table.customerId),
+    index("quotations_list_valid_idx").on(table.tenantId, table.legalEntityId, table.validUntil),
+    index("quotations_list_total_idx").on(table.tenantId, table.legalEntityId, table.total),
+    index("quotations_list_search_idx").using(
+      "gin",
+      sql`system.search_vector(${numberText(table)})`,
+    ),
     unique("quotations_tenant_id_id_customer_id_key").on(
       table.tenantId,
       table.id,
@@ -188,6 +221,7 @@ export const quotations = salesSchema.table(
       foreignColumns: [customers.tenantId, customers.id],
       name: "quotations_tenant_customer_fkey",
     }),
+    check("quotations_draft_revision_check", sql`${table.draftRevision} >= 1`),
     check("quotations_total_check", sql`${table.total} >= 0`),
     check("quotations_currency_check", sql`${table.currency} ~ '^[A-Z]{3}$'`),
     check(
@@ -224,6 +258,11 @@ export const orders = salesSchema.table(
       .notNull()
       .default("unlisted"),
     createdBy: text("created_by"),
+    // How often the draft was written, what the last write said, and who changed it (ADR-0293). Whoever
+    // changed it does not approve it either.
+    draftRevision: integer("draft_revision").notNull().default(1),
+    draftHash: text("draft_hash"),
+    draftChangedBy: text("draft_changed_by").array().notNull().default([]),
     // ADR-0095 number, allocated when the order is confirmed; null while it is a draft, and for a
     // customer without a legal entity.
     number: text("number"),
@@ -246,6 +285,24 @@ export const orders = salesSchema.table(
             or (${table.receivableTermId} is not null and ${table.receivableTermName} is not null)))`,
     ),
     index("orders_tenant_number_idx").on(table.tenantId, table.number),
+    // The list, the newest first, and the fields that filter it (SAL-LIST-1).
+    index("orders_list_newest_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.createdAt,
+      table.id,
+    ),
+    index("orders_list_status_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.status,
+      table.createdAt,
+      table.id,
+    ),
+    index("orders_list_customer_idx").on(table.tenantId, table.legalEntityId, table.customerId),
+    index("orders_list_confirmed_idx").on(table.tenantId, table.legalEntityId, table.confirmedAt),
+    index("orders_list_total_idx").on(table.tenantId, table.legalEntityId, table.total),
+    index("orders_list_search_idx").using("gin", sql`system.search_vector(${numberText(table)})`),
     foreignKey({
       columns: [table.tenantId, table.legalEntityId],
       foreignColumns: [legalEntities.tenantId, legalEntities.id],
@@ -275,6 +332,7 @@ export const orders = salesSchema.table(
       table.tenantId,
       table.confirmationIdempotencyKey,
     ),
+    check("orders_draft_revision_check", sql`${table.draftRevision} >= 1`),
     check("orders_total_check", sql`${table.total} >= 0`),
     check("orders_draft_number_check", sql`${table.status} <> 'draft' or ${table.number} is null`),
     check(
@@ -311,6 +369,8 @@ export const orderLines = salesSchema.table(
     unique("order_lines_tenant_id_id_key").on(table.tenantId, table.id),
     unique("order_lines_tenant_order_id_key").on(table.tenantId, table.orderId, table.id),
     index("order_lines_tenant_order_idx").on(table.tenantId, table.orderId),
+    // Which documents contain a product, and how much of it.
+    index("order_lines_product_idx").on(table.tenantId, table.itemId, table.quantity),
     foreignKey({
       columns: [table.tenantId, table.orderId],
       foreignColumns: [orders.tenantId, orders.id],
@@ -417,6 +477,8 @@ export const quotationLines = salesSchema.table(
   },
   (table) => [
     index("quotation_lines_tenant_quotation_idx").on(table.tenantId, table.quotationId),
+    // Which documents contain a product, and how much of it.
+    index("quotation_lines_product_idx").on(table.tenantId, table.productId, table.quantity),
     foreignKey({
       columns: [table.tenantId, table.quotationId],
       foreignColumns: [quotations.tenantId, quotations.id],
@@ -489,6 +551,22 @@ export const deliveries = salesSchema.table(
     unique("deliveries_tenant_id_id_key").on(table.tenantId, table.id),
     index("deliveries_tenant_number_idx").on(table.tenantId, table.number),
     index("deliveries_tenant_order_idx").on(table.tenantId, table.orderId),
+    // The list, the newest first, and the fields that filter it (SAL-LIST-1).
+    index("deliveries_list_newest_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.deliveryDate,
+      table.id,
+    ),
+    index("deliveries_list_warehouse_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.warehouseId,
+    ),
+    index("deliveries_list_search_idx").using(
+      "gin",
+      sql`system.search_vector(${numberText(table)})`,
+    ),
     unique("deliveries_legal_entity_number_key").on(
       table.tenantId,
       table.legalEntityId,
@@ -631,6 +709,17 @@ export const customerReturns = salesSchema.table(
       table.id,
     ),
     index("customer_returns_order_idx").on(table.tenantId, table.orderId),
+    // The returns of a legal entity, the newest first (SAL-LIST-3).
+    index("customer_returns_list_newest_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.requestedOn,
+      table.id,
+    ),
+    index("customer_returns_list_search_idx").using(
+      "gin",
+      sql`system.search_vector(${numberText(table)})`,
+    ),
     unique("customer_returns_legal_entity_number_key").on(
       table.tenantId,
       table.legalEntityId,

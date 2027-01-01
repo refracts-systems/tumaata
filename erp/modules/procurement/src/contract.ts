@@ -10,7 +10,10 @@ import {
   requireExactMajorToMinor,
   LineDescription,
 } from "../../../../framework/foundation/mod.ts"
-import type { ApprovalLegalEntityMismatch } from "../../../../framework/modules/approvals/mod.ts"
+import type {
+  ApprovalLegalEntityMismatch,
+  ApprovalRateMissing,
+} from "../../../../framework/modules/approvals/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type {
   AccountingLegalEntityNotFound,
@@ -181,6 +184,8 @@ export const ListSupplierAccountsInput = Schema.Struct({
   tenantId: Uuid,
   /** The start of the words of the supplier's name. */
   search: Schema.optionalKey(Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(200))),
+  /** The account of one supplier in the list of Party, which has suppliers without an account too. */
+  relationshipId: Schema.optionalKey(Uuid),
   limit: Schema.optionalKey(ListLimit),
 })
 
@@ -342,6 +347,7 @@ export interface ProcurementService {
   ) => Effect.Effect<
     PurchaseOrder,
     | ApprovalLegalEntityMismatch
+    | ApprovalRateMissing
     | PurchaseOrderApprovalRequired
     | PurchaseOrderConfirmationIdempotencyConflict
     | PurchaseOrderCurrencyRequired

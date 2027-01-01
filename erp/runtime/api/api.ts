@@ -17,6 +17,7 @@ import {
   PersonDay,
   QuestionText,
   PolicyStepInput,
+  PolicyTableInput,
   SubjectType,
   PolicySimulation,
 } from "../../../framework/modules/approvals/mod.ts"
@@ -91,6 +92,7 @@ import {
   BearerAuth,
   NeedsStepUp,
   BoundedArray,
+  everyProblem,
   Email,
   NonEmptyString,
   TumaataApiId,
@@ -105,12 +107,14 @@ import {
   SetManagerPayload,
 } from "../../../framework/modules/identity/mod.ts"
 import type { TumaataRuntimeConfiguration } from "../config.ts"
+import { ListViewsHttpGroup } from "../../../framework/modules/list-views/mod.ts"
 import { ErpHttpGroups } from "../modules.gen.ts"
 import { DocumentTemplatesGroup } from "./document-templates.ts"
 
 export {
   ApiConflict,
   ApiForbidden,
+  ApiInvalidRequest,
   ApiNotFound,
   ApiServiceUnavailable,
   ApiUnauthorized,
@@ -828,11 +832,23 @@ const Approvals = HttpApiGroup.make("Approvals").add(
     headers: tenantHeaders,
     payload: Schema.Struct({
       steps: Schema.Array(PolicyStepInput).check(Schema.isMinLength(1), Schema.isMaxLength(10)),
+      ...PolicyTableInput,
       ...RuleChangeNote,
     }),
     success: ApprovalPolicy,
     error: errors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.post(
+    "followGeneralApprovalPolicy",
+    "/approvals/policies/:subjectType/legal-entities/:legalEntityId/follow-general",
+    {
+      params: { subjectType: SubjectType, legalEntityId: Uuid },
+      headers: tenantHeaders,
+      payload: Schema.Struct(RuleChangeNote),
+      success: ApprovalPolicy,
+      error: errors,
+    },
+  ).middleware(BearerAuth),
   HttpApiEndpoint.get("listApprovalResolvers", "/approvals/resolvers", {
     headers: tenantHeaders,
     success: Schema.Array(Schema.String),
@@ -992,8 +1008,10 @@ export const TumaataApi = HttpApi.make(TumaataApiId)
     MembershipManagers,
     Approvals,
     DocumentTemplatesGroup,
+    ListViewsHttpGroup,
     ...ErpHttpGroups,
   )
+  .annotate(HttpApi.PayloadParseOptions, everyProblem)
   .annotate(OpenApi.Title, "tumaata API")
   .annotate(OpenApi.Version, "0.1.0")
   .annotate(OpenApi.Description, "Typed modular-monolith ERP API")

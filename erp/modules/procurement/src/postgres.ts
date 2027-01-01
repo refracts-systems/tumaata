@@ -79,6 +79,7 @@ import {
   PurchaseOrderConfirmedEventPayload,
 } from "./events.ts"
 import {
+  grantOf,
   canonicalReceiptLines,
   lineOrder,
   lineTermsJoin,
@@ -183,12 +184,14 @@ export const makeProcurementService = Effect.gen(function* () {
       const approvals = approvalsOption.value
       const scope = { principal, tenantId }
       const subject = { subjectType: PurchaseApprovalSubject, subjectId: purchaseOrderId }
+      // An order is in the base currency of its legal entity (PRC-CUR-1).
+      const amount = { legalEntityId, amount: total, currency: null }
 
       if (
         !(yield* approvals.isRequired({
           ...scope,
           subjectType: subject.subjectType,
-          amount: total,
+          ...amount,
         }))
       ) {
         return undefined
@@ -196,7 +199,10 @@ export const makeProcurementService = Effect.gen(function* () {
 
       const granted = yield* approvals.getForSubject({ ...scope, ...subject })
 
-      if (granted !== null && ApprovalCover.$is("Covered")(decideApprovalCover(granted, total))) {
+      if (
+        granted !== null &&
+        ApprovalCover.$is("Covered")(decideApprovalCover(grantOf(granted), total))
+      ) {
         // Its approver may have taken it back since it was read; the order is confirmed right after this.
         return (yield* approvals.useDecision({ ...scope, requestId: granted.id }))
           ? undefined
@@ -209,8 +215,7 @@ export const makeProcurementService = Effect.gen(function* () {
         (yield* approvals.submit({
           ...scope,
           ...subject,
-          legalEntityId,
-          amount: total,
+          ...amount,
           reason: "Purchase order total exceeds the approval threshold",
         }))
 
@@ -412,6 +417,9 @@ export const makeProcurementService = Effect.gen(function* () {
                   named === undefined
                     ? undefined
                     : inArray(supplierAccounts.supplierRelationshipId, [...named]),
+                  decoded.relationshipId === undefined
+                    ? undefined
+                    : eq(supplierAccounts.supplierRelationshipId, decoded.relationshipId),
                 ),
               )
               .orderBy(asc(supplierAccounts.id))
@@ -1374,6 +1382,7 @@ export const makeProcurementService = Effect.gen(function* () {
                       tenantId: decoded.tenantId,
                       purchaseOrderId: decoded.purchaseOrderId,
                       warehouseId: decoded.warehouseId,
+                      legalEntityId,
                       idempotencyKey: normalizedIdempotencyKey,
                     })
                     .returning(purchaseReceiptSelection),

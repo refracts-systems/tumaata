@@ -31,4 +31,6 @@ export const InventoryCapabilities = {
   stockDayReopen: "inventory.stock_day.reopen",
   openingStockLoad: "inventory.opening_stock.load",
   valuationRead: "inventory.valuation.read",
+  /** Changes the views of a list that the company keeps for everybody or for a role. */
+  listViewConfigure: "inventory.list_view.configure",
 } as const

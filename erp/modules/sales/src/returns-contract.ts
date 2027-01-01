@@ -12,6 +12,7 @@ import {
 } from "../../../../framework/foundation/mod.ts"
 import type {
   ApprovalLegalEntityMismatch,
+  ApprovalRateMissing,
   ApprovalSubject,
 } from "../../../../framework/modules/approvals/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
@@ -81,6 +82,8 @@ export const CustomerReturn = Schema.Struct({
   reason: Schema.String,
   /** The credit the return gives at the order's prices, before tax, when all of it is settled. */
   creditAmount: FinancialMajorAmount,
+  /** Of the order; null is the base currency of the legal entity. */
+  currency: Schema.NullOr(Schema.String),
   lines: Schema.Array(
     Schema.Struct({
       orderLineId: Uuid,
@@ -278,6 +281,7 @@ export interface ReturnOperations {
   ) => Effect.Effect<
     CustomerReturn,
     | ApprovalLegalEntityMismatch
+    | ApprovalRateMissing
     | DeliveryNotFound
     | DeliveryNotProven
     | ReturnExceedsDelivery
@@ -291,6 +295,7 @@ export interface ReturnOperations {
   ) => Effect.Effect<
     CustomerReturn,
     | ApprovalLegalEntityMismatch
+    | ApprovalRateMissing
     | ReturnApprovalRequired
     | ReturnInvalidState
     | ReturnNotFound

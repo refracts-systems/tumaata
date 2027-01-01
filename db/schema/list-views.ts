@@ -64,21 +64,29 @@ export const listViews = listViewsSchema.table(
   ],
 )
 
-/** The views that one person keeps above a list, in their order. */
+/** What one person chose for a list: the views above it, in their order, and its columns. */
 export const listViewPins = listViewsSchema.table(
   "list_view_pins",
   {
     tenantId: uuid("tenant_id").notNull(),
     userAccountId: text("user_account_id").notNull(),
     list: text("list").notNull(),
-    viewIds: jsonb("view_ids").$type<ReadonlyArray<string>>().notNull(),
+    /** Null until the person chose; the first ones of Tumaata stand there. */
+    viewIds: jsonb("view_ids").$type<ReadonlyArray<string>>(),
+    /** The columns for a view that names none; null for those of the list itself. */
+    columns: jsonb("columns").$type<ReadonlyArray<string>>(),
     updatedAt: updatedAt(),
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.userAccountId, table.list] }),
     check(
       "list_view_pins_view_ids_check",
-      sql`jsonb_typeof(${table.viewIds}) = 'array' and jsonb_array_length(${table.viewIds}) <= 4`,
+      sql`${table.viewIds} is null or
+        (jsonb_typeof(${table.viewIds}) = 'array' and jsonb_array_length(${table.viewIds}) <= 4)`,
+    ),
+    check(
+      "list_view_pins_columns_check",
+      sql`${table.columns} is null or jsonb_typeof(${table.columns}) = 'array'`,
     ),
     foreignKey({
       columns: [table.tenantId],

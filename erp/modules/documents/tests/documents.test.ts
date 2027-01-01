@@ -23,6 +23,7 @@ describe("documents module", () => {
       "inventory",
       "party",
       "procurement",
+      "product",
       "sales",
       "settlement",
     ])

@@ -145,7 +145,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           const find = (...conditions: ReadonlyArray<ListCondition>) =>
             page(...conditions).pipe(
-              Effect.map(({ bills }) => bills.map(({ invoiceId }) => names.get(invoiceId))),
+              Effect.map(({ documents }) => documents.map(({ id }) => names.get(id))),
             )
 
           const refused = (condition: ListCondition) =>
@@ -210,7 +210,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             reason: "Kesepakatan baru",
           })
           assert.deepStrictEqual(
-            (yield* page()).bills.map(({ dueDate }) => dueDate),
+            (yield* page()).documents.map(({ dueDate }) => dueDate),
             ["2026-12-19", "2026-12-14", "2027-01-11", "2026-12-31"],
           )
           assert.strictEqual(large.dueDate, "2027-01-11")
@@ -258,36 +258,39 @@ it.effect.skipIf(databaseUrl === undefined)(
             ["mixed"],
           )
 
-          const [found, ...rest] = (yield* page(contains(cement), moreThan("100"))).bills
+          const [found, ...rest] = (yield* page(contains(cement), moreThan("100"))).documents
           assert.lengthOf(rest, 0)
-          assert.strictEqual(found!.invoiceId, large.id)
+          assert.strictEqual(found!.id, large.id)
           assert.deepInclude(found!.matched, {
             productId: cement,
             quantity: "120",
             unitPrice: "100.00",
+            accountId: null,
+            debit: null,
+            credit: null,
             others: 0,
           })
 
-          assert.deepInclude((yield* page(contains(cement, nails))).bills.at(-1)!.matched, {
+          assert.deepInclude((yield* page(contains(cement, nails))).documents.at(-1)!.matched, {
             others: 1,
           })
           assert.deepStrictEqual(
             yield* find({ field: "line.product", operator: "none_of", values: [nails] }),
             ["dear", "small", "large"],
           )
-          assert.strictEqual((yield* page()).bills[0]!.matched, null)
+          assert.strictEqual((yield* page()).documents[0]!.matched, null)
 
           // ---- The search box reads both numbers, and the next page continues after the last row.
           const searched = yield* list.list({ ...scope, legalEntityId, search: "besar" })
           assert.deepStrictEqual(
-            searched.bills.map(({ number }) => number),
+            searched.documents.map(({ number }) => number),
             [large.number],
           )
 
           const first = yield* list.list({ ...scope, legalEntityId, limit: 3 })
           const second = yield* list.list({ ...scope, legalEntityId, limit: 3, after: first.next! })
           assert.deepStrictEqual(
-            second.bills.map(({ invoiceId }) => invoiceId),
+            second.documents.map(({ id }) => id),
             [mixed.id],
           )
           assert.strictEqual(second.next, null)

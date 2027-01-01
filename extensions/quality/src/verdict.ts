@@ -95,7 +95,9 @@ export type Judged = Exclude<ReturnType<typeof judge>, { readonly problem: strin
 
 /** What the second function decides about; its approval stands for exactly this. */
 export const factsOf = (inspection: Inspection, { failure }: Judged, parts: Decide["parts"]) => ({
+  legalEntityId: inspection.legalEntityId,
   amount: "0.00",
+  currency: null,
   measures: {
     second_release: inspection.secondRelease ? "yes" : "no",
     failed_results: failure ? "yes" : "no",

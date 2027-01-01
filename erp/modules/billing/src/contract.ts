@@ -15,6 +15,7 @@ import {
 } from "../../../../framework/foundation/mod.ts"
 import {
   type ApprovalLegalEntityMismatch,
+  type ApprovalRateMissing,
   ApprovalRequest,
   ApprovalStatus,
   type ApprovalSubject,
@@ -911,6 +912,7 @@ type SupplierBillFailure =
   | BillingErrors.BillDueBeforeItsDate
   | BillingErrors.BillLineNotOnOrder
   | ApprovalLegalEntityMismatch
+  | ApprovalRateMissing
   | BillingErrors.NothingToInvoice
   | PurchaseOrderNotFound
   | PurchaseOrderInvalidState
@@ -956,6 +958,7 @@ export interface BillingService {
   ) => Effect.Effect<
     BillVarianceRequest,
     | ApprovalLegalEntityMismatch
+    | ApprovalRateMissing
     | BillingErrors.BillingDocumentNotFound
     | BillingErrors.BillVariancePolicyMissing
     | CommonFailure
@@ -977,6 +980,7 @@ export interface BillingService {
   ) => Effect.Effect<
     MissingGoodsClearing,
     | ApprovalLegalEntityMismatch
+    | ApprovalRateMissing
     | BillingErrors.BillingDocumentIdInUse
     | BillingErrors.BillingDocumentNotFound
     | BillingErrors.GoodsNotMissing

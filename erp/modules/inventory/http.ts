@@ -7,6 +7,10 @@ import * as HttpApiSchema from "effect/http-api/HttpApiSchema"
 import * as Schema from "effect/Schema"
 
 import {
+  documentListEndpoints,
+  documentListOperations,
+} from "../../../framework/modules/list-filters/mod.ts"
+import {
   ApiErrors as errors,
   BaseApiErrorPolicy,
   BearerAuth,
@@ -69,6 +73,9 @@ import {
   StockTransferLine,
   StockTransferStatus,
   Warehouse,
+  MovementPage,
+  StockLists,
+  StockPage,
 } from "./mod.ts"
 
 const CreatedWarehouse = Warehouse.pipe(HttpApiSchema.status(201))
@@ -77,6 +84,14 @@ const CreatedReservation = StockReservation.pipe(HttpApiSchema.status(201))
 const CreatedTransfer = StockTransfer.pipe(HttpApiSchema.status(201))
 
 export const InventoryHttpGroup = HttpApiGroup.make("Inventory").add(
+  ...documentListEndpoints(
+    { one: "StockItem", many: "StockItems", page: StockPage },
+    "/inventory/stock-list",
+  ),
+  ...documentListEndpoints(
+    { one: "Movement", many: "Movements", page: MovementPage },
+    "/inventory/movement-list",
+  ),
   HttpApiEndpoint.get("listWarehouses", "/inventory/warehouses", {
     headers: tenantHeaders,
     query: {
@@ -561,7 +576,19 @@ export const InventoryHttpHandlers = HttpApiBuilder.group(
           .currentTenantDate(tenantId)
           .pipe(Effect.map((date) => omitUndefined({ businessDate: date })))
 
+      const stockLists = yield* StockLists
+      const stock = documentListOperations(stockLists.stock)
+      const movements = documentListOperations(stockLists.movements)
+
       return handlers
+        .handle("listStockItems", stock.list)
+        .handle("describeStockItemFilters", stock.describe)
+        .handle("countStockItems", stock.count)
+        .handle("countStockItemValues", stock.countValues)
+        .handle("listMovements", movements.list)
+        .handle("describeMovementFilters", movements.describe)
+        .handle("countMovements", movements.count)
+        .handle("countMovementValues", movements.countValues)
         .handle(
           "registerProductItem",
           Effect.fn("Http.Inventory.registerProductItem")(function* ({ headers, payload }) {

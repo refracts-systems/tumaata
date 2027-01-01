@@ -9,7 +9,7 @@
 - Supersedes: None
 - Superseded by: None
 - Amended by: ADR-0125 (what "covers the amount it was granted for" means), ADR-0128 (its consequence that multi-step
-  chains and delegation stay out)
+  chains and delegation stay out), ADR-0293 (a decided request stops counting when its document changes)
 
 > **Related documents**
 >

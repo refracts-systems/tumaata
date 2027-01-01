@@ -8,6 +8,7 @@ import * as HttpClientRequest from "effect/http/HttpClientRequest"
 import * as Layer from "effect/Layer"
 import * as Path from "effect/Path"
 
+import { noDocumentLists } from "../../../tests/support/no-document-lists.ts"
 import { partial } from "../../../tests/support/partial.ts"
 import { AuthService, type AuthServiceContract } from "../../../framework/modules/auth/mod.ts"
 import {
@@ -134,6 +135,7 @@ it.layer(TestHttpServices)("sales API contracts", (it) => {
 
       const handlers = SalesHandlers.pipe(
         Layer.provide(bearer),
+        Layer.provide(noDocumentLists),
         Layer.provide(
           Layer.succeed(
             AuthService,

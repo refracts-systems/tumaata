@@ -69,6 +69,29 @@ export const LegalEntityDayService = Context.Service<LegalEntityDayService>(
   "tumaata/LegalEntityDayService",
 )
 
+/**
+ * Today by the clock of a legal entity, or by UTC where the entity or its time zone is not known, for what
+ * needs some day and must not fail for want of one, such as the latest rate.
+ */
+export const todayOf = (
+  days: Pick<LegalEntityDayService, "current">,
+  { tenantId, legalEntityId }: { readonly tenantId: string; readonly legalEntityId: string | null },
+): Effect.Effect<string, DatabaseFailure> => {
+  const utcToday = Clock.currentTimeMillis.pipe(
+    Effect.map((now) => new Date(now).toISOString().slice(0, 10)),
+  )
+
+  return legalEntityId === null
+    ? utcToday
+    : days.current({ tenantId, legalEntityId }).pipe(
+        Effect.map(({ today }): string => today),
+        Effect.catchTags({
+          LegalEntityNotFound: () => utcToday,
+          TenantTimeZoneUnknown: () => utcToday,
+        }),
+      )
+}
+
 export const makeLegalEntityDayService = Effect.gen(function* () {
   const database = yield* Database
   const auth = yield* AuthService

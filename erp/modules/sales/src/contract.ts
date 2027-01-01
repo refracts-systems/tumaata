@@ -7,6 +7,7 @@ import {
   requireExactMajorToMinor,
   LineDescription,
 } from "../../../../framework/foundation/mod.ts"
+import type { ApprovalRateMissing } from "../../../../framework/modules/approvals/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import {
   EventEnvelope,
@@ -15,6 +16,7 @@ import {
 import type { ProductInactive } from "../../product/mod.ts"
 import {
   CreditLimitExceeded,
+  CreditRateMissing,
   CustomerAlreadyExists,
   CustomerLegalEntityRequired,
   CustomerNotFound,
@@ -27,6 +29,7 @@ import {
   SalesOrderHasDeliveries,
   SalesOrderInvalidState,
   SalesOrderLegalEntityMismatch,
+  SalesDocumentIdInUse,
   SalesOrderNotFound,
 } from "./errors.ts"
 
@@ -208,6 +211,8 @@ export const CreateQuotationInput = Schema.Struct({
 
 export const CreateOrderInput = Schema.Struct({
   ...ScopedInput,
+  /** Chosen by the caller, so that sending the same order again returns it (ADR-0293). */
+  orderId: Schema.optionalKey(Uuid),
   customerId: Uuid,
   quotationId: Schema.optionalKey(Uuid),
   currency: Schema.optionalKey(OrderCurrency),
@@ -292,6 +297,7 @@ export interface SalesService {
     | ProductInactive
     | QuotationCustomerMismatch
     | QuotationNotFound
+    | SalesDocumentIdInUse
     | SalesPriceCurrencyConflict
     | SalesPriceCurrencyRequired
     | CommonFailure
@@ -300,7 +306,9 @@ export interface SalesService {
     input: Schema.Codec.Encoded<typeof ConfirmOrderInput>,
   ) => Effect.Effect<
     SalesOrder,
+    | ApprovalRateMissing
     | CreditLimitExceeded
+    | CreditRateMissing
     | CustomerLegalEntityRequired
     | EventIdempotencyConflict
     | SalesOrderApprovalRequired
@@ -323,6 +331,7 @@ export interface SalesService {
 
 export {
   CreditLimitExceeded,
+  CreditRateMissing,
   CustomerAlreadyExists,
   CustomerLegalEntityRequired,
   CustomerNotFound,

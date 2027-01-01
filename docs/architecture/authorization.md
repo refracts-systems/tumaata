@@ -511,6 +511,17 @@ needs a tenant-wide holder. The same entity decides for whom a resolver names, f
 simulation of a draft, and for what `GET /approvals/my-day` shows; reading requests is limited in the
 same way. A step that names a legal entity itself is refused at configuration.
 
+A policy has a general table of steps, and a legal entity may have its own
+([ADR-0302](../decisions/0302-set-approval-levels-inside-the-approval-step.md)). The own table counts alone for the
+documents of that entity; it has its own draft, simulation, and history, and
+`POST /approvals/policies/{subjectType}/legal-entities/{legalEntityId}/follow-general` takes it away. Every limit says its
+currency: the base currency of the entity for an own table, and for the general one the currency that all entities
+share or the one that is stated. An owner states the currency of its document, or null for a document that is always in the
+base currency. An amount in another currency is converted with the latest rate on or before the entity's day, and the
+request keeps what the document said and the rate (`converted`). Without a rate the command fails with
+`ApprovalRateMissing`. `standsFor` compares what the document says and not the converted amount, so a later rate takes no
+approval away. A simulation uses the rate of the day each request was submitted.
+
 A step may also name a resolver, an Approvals extension point that answers which members may decide
 it for one request ([ADR-0174](../decisions/0174-narrow-approval-steps-with-resolvers.md)). Resolvers
 narrow and capabilities decide: a member decides a resolved step only if they are in the answer, or

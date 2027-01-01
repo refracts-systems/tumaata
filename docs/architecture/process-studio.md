@@ -202,11 +202,11 @@ projections without turning the editor's graph representation into business trut
 
 The designer, runtime, and projections keep three concerns separate:
 
-| Concern | Question | Owner |
-|---|---|---|
-| Process semantics | What does this node or edge mean? | Process IR and catalog contracts, with domain contracts authoritative for business meaning |
-| Process representation | How is that meaning shown and edited? | Product Patterns and the Process Designer |
-| Process execution | How is the process run, recovered, and observed? | Workflow runtime and owning domain contracts |
+| Concern                | Question                                         | Owner                                                                                      |
+| ---------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Process semantics      | What does this node or edge mean?                | Process IR and catalog contracts, with domain contracts authoritative for business meaning |
+| Process representation | How is that meaning shown and edited?            | Product Patterns and the Process Designer                                                  |
+| Process execution      | How is the process run, recovered, and observed? | Workflow runtime and owning domain contracts                                               |
 
 The process vocabulary may include `Trigger`, `Activity`, `Decision`, `Approval`, `Wait`,
 `Commitment`, `Exception`, `Escalation`, and `End`. Their representation reuses tumaata grammar rather
@@ -800,6 +800,8 @@ The IR must support:
 The layout of the diagram is not part of it. It is a separate record per tenant, definition, and definition
 version, with a position per node, and it changes neither the checksum nor a released definition
 ([ADR-0179](../decisions/0179-keep-the-process-layout-outside-the-process-definition.md), not built).
+Positions that nobody saved come from the copy of `elkjs` in `packages/elkjs`
+([ADR-0294](../decisions/0294-lay-out-processes-with-the-javascript-elk.md)).
 
 ## Pure Decisions
 
@@ -1274,7 +1276,30 @@ Version 1 simulation focuses on:
 - schema and mapping validation;
 - declared precondition/effect propagation;
 - timeout and compensation-path inspection;
-- expected human-task and event-wait points.
+- expected human-task and event-wait points;
+- a replay of earlier documents through the draft and the version in force, and the checks before publishing
+  ([ADR-0296](../decisions/0296-check-and-replay-a-flow-before-it-is-published.md));
+- a search for documents that escape the rules of the flow, and pinned examples
+  ([ADR-0297](../decisions/0297-search-a-flow-for-documents-that-escape-its-rules.md));
+- keep the diagram beside the panel that edits, checks, and tries it, and show one summary before publishing
+  ([ADR-0298](../decisions/0298-keep-the-diagram-beside-the-work-on-a-flow.md));
+- each step of a person names its page, the stages in the menu follow from those pages, and drafting, publishing, and changing
+  the look are three rights ([ADR-0301](../decisions/0301-derive-the-stages-of-a-flow-from-its-steps.md));
+- an approval is one step whose levels are a table of limits and roles, owned by Approvals; limits are in
+  the currency that the table names, a legal entity may have its own table, and the level above may step in
+  ([ADR-0302](../decisions/0302-set-approval-levels-inside-the-approval-step.md));
+- one view of all rules of a version: a decision matrix, the links from data to rules to roles, and the same content for an
+  agent. It is worked out by the engine that replays documents and is never written by hand. An agent reads it and may
+  propose a draft, and holds no names of people and no documents;
+- one document may skip one step, with a reason and a decision by another person, where the module and the version allow it
+  ([ADR-0303](../decisions/0303-let-one-document-skip-one-step.md));
+- a step may be filled while a document runs, from a list that the version allows; parallel branches meet again, and every wait has a limit
+  and a path for "too late" ([ADR-0304](../decisions/0304-let-a-person-choose-some-steps-while-a-document-runs.md));
+- a flow counts what is still owed on the lines of its documents, so one order can be in several stages, and a shared delivery or
+  invoice stays one document ([ADR-0305](../decisions/0305-let-a-flow-count-what-is-still-owed.md)).
+
+A draft can be discarded by whoever may draft. It is kept and can be restored while the flow has no other draft, and its
+number is not used again. A draft that nobody has changed since it was made leaves nothing behind. Discarding changes nothing for the version in force.
 
 Basic version 1 analysis may report:
 
@@ -1397,26 +1422,26 @@ observability provide value that local services alone do not provide.
 
 ### Axes Explored
 
-| Axis | Process Studio conclusion |
-|---|---|
-| Inversion | Remove the designer first; retain domain-local workflows and add Process Studio only where cross-domain coordination is proven necessary. |
-| Abstraction | Keep invariants and authorization in domains, orchestration in Process Studio, and protocols/secrets in connectors. |
-| Constraint | Treat semantic ownership, tenant scope, typed contracts, no private imports, and no arbitrary code as real safety constraints; do not remove them for convenience. |
-| Temporal | Require version pinning, durable checkpoints, compatibility ranges, and explicit promotion so the system survives scale, upgrades, and capability retirement. |
-| Adversarial | Assume compromised authors, forged context, duplicate delivery, lost responses, malicious connectors, unauthorized approvals, and unsafe retries. |
-| Cross-domain | Reuse proven control-plane/data-plane, checkpoint, event-correlation, and adapter-boundary patterns without importing their ownership model into ERP domains. |
+| Axis         | Process Studio conclusion                                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Inversion    | Remove the designer first; retain domain-local workflows and add Process Studio only where cross-domain coordination is proven necessary.                          |
+| Abstraction  | Keep invariants and authorization in domains, orchestration in Process Studio, and protocols/secrets in connectors.                                                |
+| Constraint   | Treat semantic ownership, tenant scope, typed contracts, no private imports, and no arbitrary code as real safety constraints; do not remove them for convenience. |
+| Temporal     | Require version pinning, durable checkpoints, compatibility ranges, and explicit promotion so the system survives scale, upgrades, and capability retirement.      |
+| Adversarial  | Assume compromised authors, forged context, duplicate delivery, lost responses, malicious connectors, unauthorized approvals, and unsafe retries.                  |
+| Cross-domain | Reuse proven control-plane/data-plane, checkpoint, event-correlation, and adapter-boundary patterns without importing their ownership model into ERP domains.      |
 
 ### Proposed Modules and Orthogonality
 
-| Module | Single responsibility | Composition boundary | Result |
-|---|---|---|---|
-| Owning domain | Facts, invariants, transactions, authorization, audit | Public typed commands/events | Pass |
-| Capability catalog | Discoverable process-safe metadata | Versioned contributor contract | Pass |
-| Process definition/IR | Coordination graph and mappings | Catalog entries and typed edges | Pass |
-| Static validator | Reject unsafe definitions before release | Schemas, scopes, policies, compatibility | Pass |
-| Runtime | Durable progression, retry, wait, task, recovery | Public domain/connector contracts | Pass |
-| Connector layer | Transport, provider protocol, secrets, external outcomes | Normalized external actions/events | Pass |
-| Designer/monitor | Human-facing projection and operations | Validated IR and authorized queries | Pass |
+| Module                | Single responsibility                                    | Composition boundary                     | Result |
+| --------------------- | -------------------------------------------------------- | ---------------------------------------- | ------ |
+| Owning domain         | Facts, invariants, transactions, authorization, audit    | Public typed commands/events             | Pass   |
+| Capability catalog    | Discoverable process-safe metadata                       | Versioned contributor contract           | Pass   |
+| Process definition/IR | Coordination graph and mappings                          | Catalog entries and typed edges          | Pass   |
+| Static validator      | Reject unsafe definitions before release                 | Schemas, scopes, policies, compatibility | Pass   |
+| Runtime               | Durable progression, retry, wait, task, recovery         | Public domain/connector contracts        | Pass   |
+| Connector layer       | Transport, provider protocol, secrets, external outcomes | Normalized external actions/events       | Pass   |
+| Designer/monitor      | Human-facing projection and operations                   | Validated IR and authorized queries      | Pass   |
 
 A module fails this review if it needs another module's tables, silently owns
 its invariants, hides side effects behind a generic interface, or requires
@@ -1506,11 +1531,11 @@ internal failure modes are:
 
 Core assumptions are falsified at the existing roadmap gates:
 
-| Assumption | Falsifying observation | Measure and deadline |
-|---|---|---|
-| Public contracts can support safe cross-domain composition | Fewer than two domains expose stable, versioned, authorized commands/events, or catalog entries leak implementation types | 0.8 gate |
-| Durable Process IR can recover without duplicate effects | Restart, duplicate delivery, or lost-response tests produce duplicate or unknown business effects without reconciliation | 0.85 gate |
-| Governance can keep releases safe across environments | Any production deployment bypasses approval, compatibility, tenant, SoD, or audit checks | Before first PROD deployment |
+| Assumption                                                 | Falsifying observation                                                                                                    | Measure and deadline         |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| Public contracts can support safe cross-domain composition | Fewer than two domains expose stable, versioned, authorized commands/events, or catalog entries leak implementation types | 0.8 gate                     |
+| Durable Process IR can recover without duplicate effects   | Restart, duplicate delivery, or lost-response tests produce duplicate or unknown business effects without reconciliation  | 0.85 gate                    |
+| Governance can keep releases safe across environments      | Any production deployment bypasses approval, compatibility, tenant, SoD, or audit checks                                  | Before first PROD deployment |
 
 Until these observations are disproven, Process Studio remains a staged
 coordination layer rather than a platform-wide programming model.

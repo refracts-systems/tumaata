@@ -21,4 +21,6 @@ export const SalesCapabilities = {
   creditLimitConfigure: "sales.credit_limit.configure",
   customerGroupConfigure: "sales.customer_group.configure",
   customFieldConfigure: "sales.custom_field.configure",
+  /** Changes the views of a list that the company keeps for everybody or for a role. */
+  listViewConfigure: "sales.list_view.configure",
 } as const

@@ -7,6 +7,10 @@ import * as HttpApiSchema from "effect/http-api/HttpApiSchema"
 import * as Schema from "effect/Schema"
 
 import {
+  documentListEndpoints,
+  documentListOperations,
+} from "../../../framework/modules/list-filters/mod.ts"
+import {
   CustomFieldDefinition,
   ChangeOptionsPayload,
   CustomFieldFiltersParameter,
@@ -38,9 +42,15 @@ import {
   ProductService,
   ProductType,
   UnitOfMeasure,
+  ProductList,
+  ProductPage,
 } from "./mod.ts"
 
 export const ProductHttpGroup = HttpApiGroup.make("Product").add(
+  ...documentListEndpoints(
+    { one: "ListedProduct", many: "ListedProducts", page: ProductPage },
+    "/product/product-list",
+  ),
   HttpApiEndpoint.get("listProducts", "/product/products", {
     headers: TenantHeaders,
     query: {
@@ -180,7 +190,13 @@ export const ProductHttpHandlers = HttpApiBuilder.group(ProductHttpApi, "Product
     const service = yield* ProductService
     const fields = yield* ProductFields
 
+    const productList = documentListOperations(yield* ProductList)
+
     return handlers
+      .handle("listListedProducts", productList.list)
+      .handle("describeListedProductFilters", productList.describe)
+      .handle("countListedProducts", productList.count)
+      .handle("countListedProductValues", productList.countValues)
       .handle(
         "listProducts",
         Effect.fn("Http.Product.listProducts")(function* ({ headers, query }) {

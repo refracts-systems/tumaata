@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm"
-import { customType, jsonb, numeric, timestamp } from "drizzle-orm/pg-core"
+import { type AnyPgColumn, customType, jsonb, numeric, timestamp } from "drizzle-orm/pg-core"
 
 export const uuidv7 = customType<{ data: string; notNull: true; default: true }>({
   dataType() {
@@ -33,3 +33,7 @@ export interface JsonObject {
 
 /** A `jsonb` column typed as JSON rather than `unknown`. */
 export const json = (name: string) => jsonb(name).$type<JsonValue>()
+
+/** What the search box of a list of numbered documents reads. A draft has no number yet. */
+export const numberText = (table: { readonly number: AnyPgColumn }) =>
+  sql`coalesce(${table.number}, '')`

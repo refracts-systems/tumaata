@@ -217,6 +217,7 @@ export const requestJson = Effect.fn("Frontend.requestJson")(function* <Payload>
   )
 
   const kinds = {
+    ApiInvalidRequest: [400, "validation"],
     ApiUnauthorized: [401, "unauthorized"],
     ApiForbidden: [403, "forbidden"],
     ApiNotFound: [404, "not-found"],

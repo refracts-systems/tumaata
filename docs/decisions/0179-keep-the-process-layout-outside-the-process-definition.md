@@ -5,6 +5,7 @@
 - Date: 2026-12-20
 - Amends: None
 - Compatible with: ADR-0018, ADR-0079, ADR-0091
+- Amended by: ADR-0294 (decision 6: the layout engine is chosen)
 - Supersedes: None
 - Superseded by: None
 - Changes: `docs/architecture/process-studio.md`, `docs/roadmap/process-pack-library.md`
@@ -62,7 +63,8 @@ catalog, runtime, fencing, and operations.
 5. **The engine stays behind one function in the designer**: nodes with sizes, and edges, in;
    positions and routes out. Engine types and options do not leave it. Structured editing works
    without it.
-6. **No layout engine is adopted now, and `steveruizok/elkjs` is not accepted.** A layered algorithm
+6. _Replaced by [ADR-0294](./0294-lay-out-processes-with-the-javascript-elk.md), which chooses `steveruizok/elkjs`._ **No
+   layout engine is adopted now, and `steveruizok/elkjs` is not accepted.** A layered algorithm
    of the ELK kind is the preferred approach. The choice is made when designer work resumes. A
    candidate needs a published, exactly pinned release with a maintenance record; a license review;
    correct layouts for tumaata's own process definitions; and a measured bundle size and layout time

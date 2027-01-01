@@ -9,6 +9,7 @@ import {
   requireExactMajorToMinor,
   Uuid,
 } from "../../../../framework/foundation/mod.ts"
+import { CreditRateMissing } from "./errors.ts"
 
 /**
  * What a customer already owes. Sales asks and Billing answers, so Sales never imports Billing
@@ -25,14 +26,33 @@ export interface CreditExposure {
     readonly tenantId: string
     readonly orderIds: ReadonlyArray<string>
   }) => Effect.Effect<string, DatabaseFailure>
+  /**
+   * The value of orders in the base currency of the legal entity, which the limit and the receivables are in,
+   * with today's rate. An order without a currency is in that one already.
+   */
+  readonly inBaseCurrency: (input: {
+    readonly tenantId: string
+    readonly legalEntityId: string
+    readonly amounts: ReadonlyArray<OrderAmount>
+  }) => Effect.Effect<ReadonlyArray<string>, CreditRateMissing | DatabaseFailure>
 }
+
+type OrderAmount = { readonly amount: string; readonly currency: string | null }
 
 export const CreditExposure = Context.Service<CreditExposure>("tumaata/SalesCreditExposure")
 
-/** For compositions that have no billing: nobody owes anything. */
+/** For compositions that have no billing: nobody owes anything, and no rate is known. */
 export const NoCreditExposureLive = Layer.succeed(CreditExposure, {
   receivableBalance: () => Effect.succeed("0.00"),
   invoicedNet: () => Effect.succeed("0.00"),
+  inBaseCurrency: ({ tenantId, amounts }) =>
+    Effect.forEach(amounts, ({ amount, currency }) =>
+      currency === null
+        ? Effect.succeed(amount)
+        : Effect.fail(
+            new CreditRateMissing({ tenantId, fromCurrency: currency, toCurrency: null }),
+          ),
+    ),
 })
 
 /**

@@ -9,7 +9,6 @@ import * as Schema from "effect/Schema"
 import {
   CalendarDate,
   FinancialMajorAmount,
-  PositiveQuantity,
   PunctualityPeriod,
 } from "../../../framework/foundation/mod.ts"
 import { AuthService } from "../../../framework/modules/auth/mod.ts"
@@ -26,6 +25,10 @@ import {
   apiErrorMapping,
   moduleApi,
 } from "../../../framework/modules/http/mod.ts"
+import {
+  documentListEndpoints,
+  documentListOperations,
+} from "../../../framework/modules/list-filters/mod.ts"
 import {
   CustomFieldDefinition,
   ChangeOptionsPayload,
@@ -47,7 +50,11 @@ import {
   RequestAdvanceInput,
   CreatePriceListInput,
   CreditStanding,
+  ChangeOrderDraftInput,
+  ChangeQuotationDraftInput,
   CreateOrderInput,
+  OrderDraft,
+  QuotationDraft,
   Customer,
   CustomerGroup,
   CustomerGroupMembership,
@@ -56,7 +63,6 @@ import {
   CustomerGroupSummary,
   CustomerReturn,
   DeliveryProof,
-  DiscountPercent,
   InvoicingTerms,
   OpenReturnWork,
   ReturnableDeliveriesInput,
@@ -85,6 +91,12 @@ import {
   SalesCustomerFields,
   SalesService,
   ScheduledPriceProducts,
+  DeliveryPage,
+  OrderPage,
+  QuotationPage,
+  SalesLists,
+  CustomerPage,
+  ReturnPage,
 } from "./mod.ts"
 
 const CreatedCustomer = Customer.pipe(HttpApiSchema.status(201))
@@ -110,6 +122,26 @@ const ProofPayload = Schema.Struct(proofFields)
 const ReturnPayload = Schema.Struct(returnFields)
 
 export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
+  ...documentListEndpoints(
+    { one: "LegalEntityCustomer", many: "LegalEntityCustomers", page: CustomerPage },
+    "/sales/customer-list",
+  ),
+  ...documentListEndpoints(
+    { one: "CustomerReturn", many: "CustomerReturns", page: ReturnPage },
+    "/sales/customer-return-list",
+  ),
+  ...documentListEndpoints(
+    { one: "SalesOrder", many: "SalesOrders", page: OrderPage },
+    "/sales/order-list",
+  ),
+  ...documentListEndpoints(
+    { one: "SalesQuotation", many: "SalesQuotations", page: QuotationPage },
+    "/sales/quotation-list",
+  ),
+  ...documentListEndpoints(
+    { one: "Delivery", many: "Deliveries", page: DeliveryPage },
+    "/sales/delivery-list",
+  ),
   HttpApiEndpoint.get("listCustomers", "/sales/customers", {
     headers: tenantHeaders,
     query: {
@@ -189,12 +221,29 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
   HttpApiEndpoint.post("createOrder", "/sales/orders", {
     headers: tenantHeaders,
     payload: Schema.Struct({
+      orderId: CreateOrderInput.fields.orderId,
       customerId: Uuid,
       quotationId: Schema.optionalKey(Uuid),
       currency: CreateOrderInput.fields.currency,
       lines: BoundedArray(SalesOrderLine).check(Schema.isMinLength(1)),
     }),
     success: CreatedOrder,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getOrderDraft", "/sales/orders/:id/draft", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: OrderDraft,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put("changeOrderDraft", "/sales/orders/:id/draft", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({
+      revision: ChangeOrderDraftInput.fields.revision,
+      lines: ChangeOrderDraftInput.fields.lines,
+    }),
+    success: OrderDraft,
     error: errors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.post("confirmOrder", "/sales/orders/:id/confirm", {
@@ -218,20 +267,30 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
   HttpApiEndpoint.post("draftQuotation", "/sales/quotation-documents", {
     headers: tenantHeaders,
     payload: Schema.Struct({
+      quotationId: DraftQuotationInput.fields.quotationId,
       customerId: Uuid,
       validUntil: CalendarDate,
       currency: DraftQuotationInput.fields.currency,
-      lines: BoundedArray(
-        Schema.Struct({
-          productId: Uuid,
-          quantity: PositiveQuantity,
-          listPrice: Schema.optionalKey(FinancialMajorAmount),
-          discountPercent: Schema.optionalKey(DiscountPercent),
-          taxCodeId: Schema.optionalKey(Schema.NullOr(Uuid)),
-        }),
-      ).check(Schema.isMinLength(1)),
+      lines: DraftQuotationInput.fields.lines,
     }),
     success: CreatedSalesQuotation,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getQuotationDraft", "/sales/quotation-documents/:id/draft", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: QuotationDraft,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put("changeQuotationDraft", "/sales/quotation-documents/:id/draft", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({
+      revision: ChangeQuotationDraftInput.fields.revision,
+      validUntil: CalendarDate,
+      lines: ChangeQuotationDraftInput.fields.lines,
+    }),
+    success: QuotationDraft,
     error: errors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.get("getQuotationDocument", "/sales/quotation-documents/:id", {
@@ -589,6 +648,10 @@ export const SalesHttpErrors = apiErrorMapping({
   ReturnExceedsDelivery: "conflict",
   ReturnOfOneOrder: "conflict",
   ReturnIdInUse: "conflict",
+  SalesDocumentIdInUse: "conflict",
+  SalesDraftChanged: "conflict",
+  OrderFollowsQuotation: "conflict",
+  OrderLineHasDates: "conflict",
   ReturnInvalidState: "conflict",
   ReturnNotFound: "not_found",
   AdvanceOutstanding: "conflict",
@@ -615,12 +678,14 @@ export const SalesHttpErrors = apiErrorMapping({
   QuotationCustomerMismatch: "conflict",
   QuotationInvalidState: "conflict",
   ApprovalLegalEntityMismatch: "conflict",
+  ApprovalRateMissing: "conflict",
   QuotationApprovalRequired: "conflict",
   SalesOrderApprovalRequired: "conflict",
   QuotationLapsed: "conflict",
   QuotationNotFound: "not_found",
   SalesOrderConfirmationIdempotencyConflict: "conflict",
   CreditLimitExceeded: "conflict",
+  CreditRateMissing: "conflict",
   CustomFieldAlreadyDefined: "conflict",
   CustomFieldDocumentTypeNotReleased: "conflict",
   CustomFieldFilterTooBroad: "conflict",
@@ -648,7 +713,35 @@ export const SalesHttpHandlers = HttpApiBuilder.group(SalesHttpApi, "Sales", (ha
     const currentDate = (tenantId: string) =>
       auth.currentTenantDate(tenantId).pipe(Effect.map((today) => today ?? "1970-01-01"))
 
+    const lists = yield* SalesLists
+    const orderList = documentListOperations(lists.orders)
+    const quotationList = documentListOperations(lists.quotations)
+    const deliveryList = documentListOperations(lists.deliveries)
+
+    const customerList = documentListOperations(lists.customers)
+    const returnList = documentListOperations(lists.returns)
+
     return handlers
+      .handle("listLegalEntityCustomers", customerList.list)
+      .handle("describeLegalEntityCustomerFilters", customerList.describe)
+      .handle("countLegalEntityCustomers", customerList.count)
+      .handle("countLegalEntityCustomerValues", customerList.countValues)
+      .handle("listCustomerReturns", returnList.list)
+      .handle("describeCustomerReturnFilters", returnList.describe)
+      .handle("countCustomerReturns", returnList.count)
+      .handle("countCustomerReturnValues", returnList.countValues)
+      .handle("listSalesOrders", orderList.list)
+      .handle("describeSalesOrderFilters", orderList.describe)
+      .handle("countSalesOrders", orderList.count)
+      .handle("countSalesOrderValues", orderList.countValues)
+      .handle("listSalesQuotations", quotationList.list)
+      .handle("describeSalesQuotationFilters", quotationList.describe)
+      .handle("countSalesQuotations", quotationList.count)
+      .handle("countSalesQuotationValues", quotationList.countValues)
+      .handle("listDeliveries", deliveryList.list)
+      .handle("describeDeliveryFilters", deliveryList.describe)
+      .handle("countDeliveries", deliveryList.count)
+      .handle("countDeliveryValues", deliveryList.countValues)
       .handle(
         "listCustomers",
         Effect.fn("Http.Sales.listCustomers")(function* ({ headers, query }) {
@@ -766,6 +859,57 @@ export const SalesHttpHandlers = HttpApiBuilder.group(SalesHttpApi, "Sales", (ha
 
           return yield* coreApiEffect(
             sales.createOrder({ principal, tenantId: headers["x-tenant-id"], ...payload }),
+          )
+        }),
+      )
+      .handle(
+        "getOrderDraft",
+        Effect.fn("Http.Sales.getOrderDraft")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+          const tenantId = headers["x-tenant-id"]
+
+          return yield* coreApiEffect(
+            documents.getOrderDraft({ principal, tenantId, orderId: params.id }),
+          )
+        }),
+      )
+      .handle(
+        "changeOrderDraft",
+        Effect.fn("Http.Sales.changeOrderDraft")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+          const tenantId = headers["x-tenant-id"]
+
+          return yield* coreApiEffect(
+            documents.changeOrderDraft({ principal, tenantId, orderId: params.id, ...payload }),
+          )
+        }),
+      )
+      .handle(
+        "getQuotationDraft",
+        Effect.fn("Http.Sales.getQuotationDraft")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+          const tenantId = headers["x-tenant-id"]
+
+          return yield* coreApiEffect(
+            documents.getQuotationDraft({ principal, tenantId, quotationId: params.id }),
+          )
+        }),
+      )
+      .handle(
+        "changeQuotationDraft",
+        Effect.fn("Http.Sales.changeQuotationDraft")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+          const tenantId = headers["x-tenant-id"]
+          const today = yield* coreApiEffect(currentDate(tenantId))
+
+          return yield* coreApiEffect(
+            documents.changeQuotationDraft({
+              principal,
+              tenantId,
+              quotationId: params.id,
+              today,
+              ...payload,
+            }),
           )
         }),
       )

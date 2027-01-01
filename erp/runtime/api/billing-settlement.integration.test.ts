@@ -9,6 +9,7 @@ import * as Layer from "effect/Layer"
 import * as Path from "effect/Path"
 
 import { unusedService } from "../../../tests/support/unused-service.ts"
+import { noDocumentLists } from "../../../tests/support/no-document-lists.ts"
 import { partial } from "../../../tests/support/partial.ts"
 import { BillingHttpHandlers } from "../../modules/billing/http.ts"
 import {
@@ -20,8 +21,6 @@ import {
   BillFields,
   BillingInvoiceLayout,
   BillListService,
-  BillViews,
-  type BillListServiceContract,
   BillingOpeningService,
   type BillingOpeningServiceContract,
   BillingService,
@@ -129,8 +128,7 @@ const noInvoiceLayout = Layer.succeed(BillingInvoiceLayout, partial<InvoiceLayou
 
 const noBillList = Layer.mergeAll(
   Layer.succeed(BillFields, partial<BillFields>()({})),
-  Layer.succeed(BillListService, partial<BillListServiceContract>()({})),
-  Layer.succeed(BillViews, partial<BillViews>()({})),
+  Layer.succeed(BillListService, partial<BillListService>()({})),
 )
 
 const noOpening = Layer.succeed(
@@ -193,6 +191,7 @@ it.layer(TestHttpServices)("billing and settlement API contracts", (it) => {
 
       const handlers = Layer.mergeAll(BillingHttpHandlers, SettlementHttpHandlers).pipe(
         Layer.provide(bearer),
+        Layer.provide(noDocumentLists),
         Layer.provide(noOpening),
         Layer.provide(Layer.succeed(BillingService, billing)),
         Layer.provide(Layer.merge(noInvoiceLayout, noBillList)),
@@ -326,6 +325,7 @@ it.layer(TestHttpServices)("billing and settlement API contracts", (it) => {
 
         const handlers = BillingHttpHandlers.pipe(
           Layer.provide(bearer),
+          Layer.provide(noDocumentLists),
           Layer.provide(Layer.merge(noOpening, noBillList)),
           Layer.provide(Layer.succeed(BillingService, billing)),
           Layer.provide(Layer.succeed(BillingInvoiceLayout, invoiceLayout)),
@@ -473,6 +473,7 @@ it.layer(TestHttpServices)("billing and settlement API contracts", (it) => {
 
       const handlers = SettlementHttpHandlers.pipe(
         Layer.provide(bearer),
+        Layer.provide(noDocumentLists),
         Layer.provide(Layer.succeed(SettlementService, settlement)),
         Layer.provide(noCashCloses),
         Layer.provide(noOrderAdvances),
@@ -515,7 +516,7 @@ it.layer(TestHttpServices)("billing and settlement API contracts", (it) => {
         }),
       )
 
-      assert.strictEqual(invalid._tag, "ApiConflict")
+      assert.strictEqual(invalid._tag, "ApiInvalidRequest")
 
       assert.deepStrictEqual(
         yield* client.Settlement.matchBankLine({

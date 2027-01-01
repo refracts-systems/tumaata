@@ -11,6 +11,7 @@ import {
   supplierAccounts,
 } from "../../../../db/schema/procurement.ts"
 import type { DatabaseService } from "../../../../framework/foundation/mod.ts"
+import { statedAmount, type SubjectApproval } from "../../../../framework/modules/approvals/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import {
   AccountingLegalEntityNotFound,
@@ -301,6 +302,10 @@ export const withProcurementOperationNames = (service: ProcurementStore): Procur
       service.receivePurchaseOrder(input),
   ),
 })
+
+/** A request as `decideApprovalCover` reads it: with the amount of the order, not that of a limit (ADR-0302). */
+export const grantOf = (request: SubjectApproval | null) =>
+  request === null ? null : { status: request.status, amount: statedAmount(request).amount }
 
 /**
  * Fails unless `currency` is the legal entity's base currency (ADR-0188), which Accounting answers

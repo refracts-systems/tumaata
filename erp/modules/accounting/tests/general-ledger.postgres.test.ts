@@ -39,7 +39,7 @@ it.effect.skipIf(databaseUrl === undefined)(
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
         yield* runMigrations(client)
-        const fixture = yield* seedErpFixture(client)
+        const fixture = yield* seedErpFixture(client, { periodEndsOn: "2026-12-31" })
         const { tenantId, legalEntityId } = fixture
         const database = Layer.succeed(Database, makePostgresDatabase(client))
 

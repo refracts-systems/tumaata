@@ -11,6 +11,7 @@ import {
   InventoryService,
   makeStockConditionService,
   StockKeepingService,
+  StockLists,
 } from "../../erp/modules/inventory/mod.ts"
 import { ProductCapabilities, ProductService } from "../../erp/modules/product/mod.ts"
 import { uuidv7 } from "../../framework/foundation/mod.ts"
@@ -293,6 +294,27 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.deepStrictEqual(yield* refusals(commandsOf(admin, there)), done)
 
           assert.deepStrictEqual(yield* refusals(commandsOf(clerk, here)), done)
+
+          // The lists show this warehouse and no other, and the legal entity opens nothing more.
+          const lists = yield* StockLists
+          const mine = { ...clerk, legalEntityId }
+
+          const [balance] = yield* inventory
+            .listStockBalances({ ...clerk, warehouseId: here.warehouseId })
+            .pipe(Effect.map((balances) => balances.filter((stored) => stored.itemId === itemId)))
+
+          const listedItem = (yield* lists.stock.list(mine)).documents.find(
+            ({ id }) => id === itemId,
+          )
+
+          assert.deepStrictEqual([listedItem?.onHand, listedItem?.warehouses], [balance?.onHand, 1])
+
+          const moved = (yield* lists.movements.list(mine)).documents
+          assert.isNotEmpty(moved)
+          assert.deepStrictEqual(
+            [...new Set(moved.map(({ warehouseId }) => warehouseId))],
+            [here.warehouseId],
+          )
 
           // A source that moved stock elsewhere gives nothing of it, and the rest needs the entity.
           assert.deepStrictEqual(

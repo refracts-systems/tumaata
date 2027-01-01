@@ -32,6 +32,7 @@ import {
   InventoryHttpGroup,
   InventoryHttpHandlers as InventoryHandlers,
 } from "../../modules/inventory/http.ts"
+import { noDocumentLists } from "../../../tests/support/no-document-lists.ts"
 
 const tenantId = "018f1000-0000-7000-8000-000000000001"
 const warehouseId = "018f1000-0000-7000-8000-000000000002"
@@ -274,6 +275,7 @@ it.layer(TestHttpServices)("inventory API read projections", (it) => {
       const handlers = InventoryHandlers.pipe(
         Layer.provide(bearer),
         Layer.provide(tenantToday),
+        Layer.provide(noDocumentLists),
         Layer.provide(Layer.succeed(InventoryService, inventoryService)),
         Layer.provide(
           Layer.succeed(
@@ -356,6 +358,7 @@ it.layer(TestHttpServices)("inventory API read projections", (it) => {
       const handlers = InventoryHandlers.pipe(
         Layer.provide(bearer),
         Layer.provide(tenantToday),
+        Layer.provide(noDocumentLists),
         Layer.provide(Layer.succeed(InventoryService, inventoryService)),
         Layer.provide(Layer.succeed(StockKeepingService, stock)),
       )
@@ -423,6 +426,7 @@ it.layer(TestHttpServices)("inventory API read projections", (it) => {
       const handlers = InventoryHandlers.pipe(
         Layer.provide(bearer),
         Layer.provide(tenantToday),
+        Layer.provide(noDocumentLists),
         Layer.provide(Layer.succeed(InventoryService, inventoryService)),
         Layer.provide(
           Layer.succeed(
@@ -508,6 +512,7 @@ it.layer(TestHttpServices)("inventory API read projections", (it) => {
       const handlers = InventoryHandlers.pipe(
         Layer.provide(bearer),
         Layer.provide(tenantToday),
+        Layer.provide(noDocumentLists),
         Layer.provide(Layer.succeed(InventoryService, inventory)),
         Layer.provide(
           Layer.succeed(
@@ -577,6 +582,7 @@ it.layer(TestHttpServices)("inventory API read projections", (it) => {
         }),
       ),
       Layer.provide(tenantToday),
+      Layer.provide(noDocumentLists),
       Layer.provide(Layer.succeed(InventoryService, inventory)),
       Layer.provide(
         Layer.succeed(
@@ -641,6 +647,7 @@ it.layer(TestHttpServices)("inventory API read projections", (it) => {
       const handlers = InventoryHandlers.pipe(
         Layer.provide(bearer),
         Layer.provide(Layer.mergeAll(identityAssignments, stockConditions, stockDays, unknownZone)),
+        Layer.provide(noDocumentLists),
         Layer.provide(Layer.succeed(InventoryService, inventoryService)),
         Layer.provide(
           Layer.succeed(

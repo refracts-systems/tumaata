@@ -1,0 +1,249 @@
+import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as Schema from "effect/Schema"
+
+import { TrimmedText, Uuid } from "../../../../framework/foundation/mod.ts"
+import { Principal } from "../../../../framework/modules/auth/mod.ts"
+import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
+import type { DocumentList } from "../../../../framework/modules/list-filters/mod.ts"
+import { JournalList } from "../../accounting/mod.ts"
+import { BillListService, CreditNoteLists, InvoiceListService } from "../../billing/mod.ts"
+import { SupplierList } from "../../party/mod.ts"
+import { PurchaseLists } from "../../procurement/mod.ts"
+import { ProductList } from "../../product/mod.ts"
+import { SalesLists } from "../../sales/mod.ts"
+import { PaymentList } from "../../settlement/mod.ts"
+import { type CommonFailure, DocumentsService, LookupCandidate } from "./contract.ts"
+
+/** The most results of one list; the rest is in the list itself, with the same words. */
+export const maxFoundPerList = 5
+
+export const SearchInput = Schema.Struct({
+  principal: Principal,
+  tenantId: Uuid,
+  legalEntityId: Uuid,
+  text: TrimmedText(64),
+})
+
+/** What a line of the search shows. A null field is unknown here or does not exist, never zero. */
+export const SearchResult = Schema.Struct({
+  id: Uuid,
+  /** The number of a document or the code of a product. Null on a draft and on a party. */
+  number: Schema.NullOr(Schema.String),
+  /** The name of a party or product, or what a journal says. */
+  name: Schema.NullOr(Schema.String),
+  /** The other side of a document, for a caller who may read parties. */
+  partyName: Schema.NullOr(Schema.String),
+  state: Schema.NullOr(Schema.String),
+  amount: Schema.NullOr(Schema.String),
+  currency: Schema.NullOr(Schema.String),
+  date: Schema.NullOr(Schema.String),
+})
+
+export type SearchResult = Schema.Schema.Type<typeof SearchResult>
+
+export const Search = Schema.Struct({
+  /** Only the lists that found something, in the order of the work. */
+  found: Schema.Array(
+    Schema.Struct({
+      /** The list to open for the rest, for example `sales.order`. */
+      list: Schema.String,
+      results: Schema.Array(SearchResult),
+      /** The list has more than these. */
+      more: Schema.Boolean,
+    }),
+  ),
+  /** Documents with exactly this number that are not above, of every legal entity the caller may read. */
+  exact: Schema.Array(LookupCandidate),
+})
+
+export type Search = Schema.Schema.Type<typeof Search>
+
+/** One question over every list, for the place that starts anything (ADR-0300). */
+export interface DocumentSearch {
+  readonly search: (
+    input: Schema.Codec.Encoded<typeof SearchInput>,
+  ) => Effect.Effect<Search, CommonFailure>
+}
+
+export const DocumentSearch = Context.Service<DocumentSearch>("tumaata/DocumentSearch")
+
+/** A list that the search asks, and what a row of it says without any other module. */
+interface Source<Row> {
+  readonly name: string
+  readonly list: DocumentList<Row, { readonly _tag: "CustomFieldFilterTooBroad" }>
+  readonly show: (row: Row) => Partial<Omit<SearchResult, "id">>
+}
+
+const unknown = {
+  number: null,
+  name: null,
+  partyName: null,
+  state: null,
+  amount: null,
+  currency: null,
+  date: null,
+}
+
+/** Asks one list. A list the caller may not read finds nothing and says why. */
+const asking =
+  (input: Schema.Schema.Type<typeof SearchInput>) =>
+  <Row extends { readonly id: string }>({ name, list, show }: Source<Row>) => {
+    const { text, ...scope } = input
+
+    return list.list({ ...scope, search: text, limit: maxFoundPerList }).pipe(
+      Effect.map(({ documents, next }) => ({
+        list: name,
+        denial: undefined,
+        more: next !== null,
+        results: documents.map((row): SearchResult => ({ ...unknown, id: row.id, ...show(row) })),
+      })),
+      Effect.catchTag("AuthorizationDenied", (denial: AuthorizationDenied) =>
+        Effect.succeed({ list: name, denial, more: false, results: [] }),
+      ),
+      // Neither can happen to a question without conditions.
+      Effect.catchTags({
+        ListConditionRefused: Effect.die,
+        CustomFieldFilterTooBroad: Effect.die,
+      }),
+    )
+  }
+
+const numbered = ({ number }: { readonly number: string | null }) => ({ number })
+const named = ({ name }: { readonly name: string }) => ({ name })
+
+export const DocumentSearchLive = Layer.effect(
+  DocumentSearch,
+  Effect.gen(function* () {
+    const documents = yield* DocumentsService
+    const sales = yield* SalesLists
+    const purchases = yield* PurchaseLists
+    const suppliers = yield* SupplierList
+    const products = yield* ProductList
+    const invoices = yield* InvoiceListService
+    const bills = yield* BillListService
+    const creditNotes = yield* CreditNoteLists
+    const payments = yield* PaymentList
+    const journals = yield* JournalList
+
+    /** The party, amount, currency, and state of documents, as a list of references gets them. */
+    const describe = Effect.fnUntraced(function* (
+      { principal, tenantId }: Schema.Schema.Type<typeof SearchInput>,
+      found: ReadonlyArray<{
+        readonly list: string
+        readonly results: ReadonlyArray<SearchResult>
+      }>,
+    ) {
+      const references = found.flatMap(({ list, results }) =>
+        results.map(({ id }) => ({ type: list, id })),
+      )
+
+      const answers =
+        references.length === 0
+          ? []
+          : yield* documents.references({ principal, tenantId, references })
+
+      return new Map(
+        answers.flatMap(({ id, document }) => (document === null ? [] : [[id, document] as const])),
+      )
+    })
+
+    return {
+      search: Effect.fn("DocumentSearch.search")(function* (raw) {
+        const input = yield* Schema.decodeUnknownEffect(SearchInput)(raw)
+        const ask = asking(input)
+        const { principal, tenantId, text } = input
+
+        const [exact, asked] = yield* Effect.all(
+          [
+            documents.lookup({ principal, tenantId, number: text }).pipe(
+              Effect.map(({ candidates }) => candidates),
+              Effect.catchTag("AuthorizationDenied", () => Effect.succeed([])),
+            ),
+            Effect.all(
+              [
+                ask({ name: "sales.customer", list: sales.customers, show: named }),
+                ask({ name: "party.supplier", list: suppliers, show: named }),
+                ask({
+                  name: "product.product",
+                  list: products,
+                  show: ({ code, name }) => ({ number: code, name }),
+                }),
+                ask({ name: "sales.quotation", list: sales.quotations, show: numbered }),
+                ask({ name: "sales.order", list: sales.orders, show: numbered }),
+                ask({ name: "sales.delivery", list: sales.deliveries, show: numbered }),
+                ask({
+                  name: "sales.customer_return",
+                  list: sales.returns,
+                  show: ({ number, customerName, status, requestedOn }) => ({
+                    number,
+                    partyName: customerName,
+                    state: status,
+                    date: requestedOn,
+                  }),
+                }),
+                ask({ name: "billing.customer_invoice", list: invoices, show: numbered }),
+                ask({
+                  name: "billing.customer_credit_note",
+                  list: creditNotes.customer,
+                  show: numbered,
+                }),
+                ask({ name: "procurement.purchase_order", list: purchases.orders, show: numbered }),
+                ask({ name: "procurement.receipt", list: purchases.receipts, show: numbered }),
+                ask({ name: "procurement.return", list: purchases.returns, show: numbered }),
+                ask({ name: "billing.supplier_bill", list: bills, show: numbered }),
+                ask({
+                  name: "billing.supplier_credit_note",
+                  list: creditNotes.supplier,
+                  show: numbered,
+                }),
+                ask({ name: "settlement.payment", list: payments, show: numbered }),
+                ask({
+                  name: "accounting.journal",
+                  list: journals,
+                  show: ({ number, description, total, postingDate }) => ({
+                    number,
+                    name: description,
+                    amount: total,
+                    date: postingDate,
+                  }),
+                }),
+              ],
+              { concurrency: 4 },
+            ),
+          ],
+          { concurrency: 2 },
+        )
+
+        const [first, ...others] = asked
+
+        // Only a caller who may read none of them is told so.
+        if (first.denial !== undefined && others.every(({ denial }) => denial !== undefined)) {
+          return yield* Effect.fail(first.denial)
+        }
+
+        const found = asked.filter(({ results }) => results.length > 0)
+        const details = yield* describe(input, found)
+        const shown = new Set(found.flatMap(({ results }) => results.map(({ id }) => id)))
+
+        return {
+          found: found.map(({ list, more, results }) => ({
+            list,
+            more,
+            results: results.map((result): SearchResult => {
+              const document = details.get(result.id)
+
+              if (document === undefined) return result
+
+              const { partyName, state, amount, currency, date } = document
+
+              return { ...result, partyName, state, amount, currency, date }
+            }),
+          })),
+          exact: exact.filter(({ id }) => !shown.has(id)),
+        } satisfies Search
+      }),
+    } satisfies DocumentSearch
+  }),
+)

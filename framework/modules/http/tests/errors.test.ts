@@ -6,10 +6,12 @@ import { ReplicaConsistencyFailure } from "../../../foundation/mod.ts"
 import {
   ApiConflict,
   ApiForbidden,
+  ApiInvalidRequest,
   ApiNotFound,
   ApiServiceUnavailable,
   BaseApiErrorPolicy,
   apiErrorMapping,
+  invalidRequest,
 } from "../mod.ts"
 
 class AuthorizationDenied extends Schema.TaggedError<AuthorizationDenied>()(
@@ -40,9 +42,47 @@ describe("API error mapping", () => {
       assert.instanceOf(conflict, ApiConflict)
       assert.strictEqual(conflict.code, "OrderLocked")
       const invalid = toApiError(yield* Effect.flip(Schema.decodeUnknownEffect(Schema.String)(1)))
-      assert.instanceOf(invalid, ApiConflict)
+      assert.instanceOf(invalid, ApiInvalidRequest)
       assert.strictEqual(invalid.code, "invalid_request")
       assert.instanceOf(toApiError(new DatabaseFailure()), ApiServiceUnavailable)
+    }),
+  )
+
+  it.effect("names every refused part of the input, and never its value", () =>
+    Effect.gen(function* () {
+      const Order = Schema.Struct({
+        customer: Schema.String,
+        due: Schema.optionalKey(
+          Schema.Union([
+            Schema.Struct({ days: Schema.Int }),
+            Schema.Struct({ date: Schema.String }),
+          ]),
+        ),
+        lines: Schema.Array(Schema.Struct({ quantity: Schema.Int.check(Schema.isGreaterThan(0)) })),
+      })
+
+      const input = {
+        due: "secret",
+        lines: [{ quantity: 1 }, { quantity: -4711 }, { quantity: "x" }],
+      }
+
+      const { fields } = invalidRequest(
+        yield* Effect.flip(Schema.decodeUnknownEffect(Order)(input, { errors: "first" })),
+      )
+
+      assert.lengthOf(fields, 1)
+
+      const all = invalidRequest(
+        yield* Effect.flip(Schema.decodeUnknownEffect(Order)(input, { errors: "all" })),
+      )
+
+      assert.deepStrictEqual(all.fields, [
+        { path: ["customer"], problem: "missing" },
+        { path: ["due"], problem: "invalid" },
+        { path: ["lines", 1, "quantity"], problem: "invalid" },
+        { path: ["lines", 2, "quantity"], problem: "invalid" },
+      ])
+      assert.notMatch(JSON.stringify(all), /secret|4711/)
     }),
   )
 

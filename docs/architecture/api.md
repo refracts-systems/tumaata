@@ -126,6 +126,7 @@ token remains on the approved primary path.
 The API keeps these outcomes distinct:
 
 ```text
+400 -> the request does not fit the contract; the answer names each refused part (ADR-0292)
 401 -> missing, invalid, or expired authentication
 403 -> authenticated but not authorized, or `step_up_required`: sign in again and repeat (ADR-0240)
 404 -> safe resource-not-found response where existence must not be disclosed

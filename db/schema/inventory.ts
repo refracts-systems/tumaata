@@ -120,6 +120,8 @@ export const items = inventorySchema.table(
     unique("items_tenant_sku_key").on(table.tenantId, table.sku),
     // How a name is searched: by the start of its words (ADR-0201).
     index("items_search_idx").using("gin", sql`system.search_vector(${itemSearchText(table)})`),
+    // The stock list by the name of the item (INV-LIST-1).
+    index("items_list_name_idx").on(table.tenantId, table.name, table.id),
     foreignKey({
       columns: [table.tenantId],
       foreignColumns: [tenants.id],
@@ -150,6 +152,7 @@ export const stockBalances = inventorySchema.table(
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.warehouseId, table.itemId] }),
+    index("stock_balances_item_idx").on(table.tenantId, table.itemId, table.warehouseId),
     foreignKey({
       columns: [table.tenantId, table.warehouseId],
       foreignColumns: [warehouses.tenantId, warehouses.id],
@@ -313,6 +316,15 @@ export const movements = inventorySchema.table(
       foreignColumns: [items.tenantId, items.id],
       name: "movements_item_fkey",
     }),
+    // The movements, the newest first, of all warehouses, of one, and of one item (INV-LIST-2).
+    index("movements_list_newest_idx").on(table.tenantId, table.createdAt, table.id),
+    index("movements_list_warehouse_idx").on(
+      table.tenantId,
+      table.warehouseId,
+      table.createdAt,
+      table.id,
+    ),
+    index("movements_list_item_idx").on(table.tenantId, table.itemId, table.createdAt, table.id),
     unique("movements_tenant_idempotency_key").on(table.tenantId, table.idempotencyKey),
     unique("movements_tenant_id_id_key").on(table.tenantId, table.id),
     check("movements_quantity_check", sql`${table.quantity} <> 0`),

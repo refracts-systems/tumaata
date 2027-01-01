@@ -6,6 +6,7 @@ import {
   FinancialOperationServiceLive,
   AccountingFiscalCalendarLive,
   GeneralLedgerLive,
+  JournalListLive,
 } from "../modules/accounting/mod.ts"
 import type { FinancialVerificationSignerService } from "../modules/accounting/mod.ts"
 import { AuthLive as AuthServiceLayer, StepUpLive } from "../../framework/modules/auth/mod.ts"
@@ -41,6 +42,7 @@ import {
   StockConditionsLive,
   StockDaysLive,
   StockKeepingLive,
+  StockListsLive,
 } from "../modules/inventory/mod.ts"
 import {
   EventDeliveryLive,
@@ -70,6 +72,7 @@ import {
   PartyGrantLegalEntitiesLive,
   PartyEventPublisherLive,
   PartyLive as PartyServiceLayer,
+  SupplierListLive,
 } from "../modules/party/mod.ts"
 import {
   OrderToCashLive,
@@ -83,6 +86,7 @@ import {
   ProcurementLive,
   PurchaseApprovalSubject,
   PurchaseDocumentsLive,
+  PurchaseListsLive,
   PurchaseOrderLayoutLive,
 } from "../modules/procurement/mod.ts"
 import {
@@ -93,6 +97,7 @@ import {
   QuotationApprovalSubject,
   ReturnApprovalSubject,
   SalesDocumentsLive,
+  SalesListsLive,
   SalesLive as SalesServiceLayer,
   OrderReceivableTerms,
 } from "../modules/sales/mod.ts"
@@ -106,6 +111,7 @@ import {
   financialStoreObservationLayer,
 } from "./adapters/financial-ledger.ts"
 import { RuleReadersLive } from "./adapters/rule-readers.ts"
+import { ApprovalCurrenciesLive } from "./adapters/approval-currencies.ts"
 import { ApprovalDeadlinesLive } from "./adapters/approval-deadlines.ts"
 import { ApprovalResolversLive } from "./adapters/approval-resolvers.ts"
 import { ManagedMemberWorkLive } from "./adapters/managed-member-work.ts"
@@ -115,6 +121,8 @@ import { AccessSituationSourcesLive } from "./adapters/access-situation-sources.
 import { PaymentPromiseSituationSourceLive } from "./adapters/payment-promise-situation-source.ts"
 import { PurchaseSituationSourceLive } from "./adapters/purchase-situation-source.ts"
 import { StockSituationSourceLive } from "./adapters/stock-situation-source.ts"
+import { ListEntityLive } from "./adapters/list-entity.ts"
+import { ListViewsLive } from "./adapters/list-views.ts"
 import { SalesSituationSourcesLive } from "./adapters/sales-situation-sources.ts"
 import { PayeeAccountSituationSourceLive } from "./adapters/payee-account-situation-source.ts"
 import { IdentityMembershipAccessLive } from "./adapters/identity-membership-access.ts"
@@ -125,6 +133,7 @@ import {
   ProductFieldsLive,
   ProductLive,
   productReferenceTarget,
+  ProductListLive,
 } from "../modules/product/mod.ts"
 import { TaxLive } from "../modules/tax/mod.ts"
 import {
@@ -134,7 +143,9 @@ import {
   BillFieldsLive,
   BillingOpeningLive,
   BillListLive,
-  BillViewsLive,
+  InvoiceListLive,
+  CreditNoteListsLive,
+  PartyBalancesLive,
   BillPayableTerms,
   BillVarianceSubject,
   MissingGoodsSubject,
@@ -151,9 +162,10 @@ import {
   ReceivableTermsReader,
   ReceivableTermsReaderLive,
   PaymentApprovalSubject,
+  PaymentListLive,
   SettlementLive,
 } from "../modules/settlement/mod.ts"
-import { DocumentsLive } from "../modules/documents/mod.ts"
+import { DocumentSearchLive, DocumentsLive } from "../modules/documents/mod.ts"
 import { GovernanceLive } from "../../extensions/governance/mod.ts"
 import {
   HelpdeskLive,
@@ -182,7 +194,11 @@ import {
   ReminderLive,
 } from "../modules/communication/mod.ts"
 import { InsightsLive } from "../modules/insights/mod.ts"
-import { ExchangeRatesLive, MigrationSignOffLive } from "../modules/accounting/mod.ts"
+import {
+  CurrencyReaderLive,
+  ExchangeRatesLive,
+  MigrationSignOffLive,
+} from "../modules/accounting/mod.ts"
 import {
   DocumentColorsLive,
   LegalEntityDaysLive,
@@ -299,7 +315,18 @@ export const serviceLayers = (
 
   const PartyContactServiceLive = PartyContactsLive.pipe(Layer.provide(BusinessRequirements))
 
-  const CreditExposureLive = BillingCreditExposureLive.pipe(Layer.provide(BusinessRequirements))
+  const LegalEntityDayServiceLive = LegalEntityDaysLive.pipe(
+    Layer.provide(Layer.merge(BusinessRequirements, AuthLive)),
+  )
+
+  const CurrencyRequirements = Layer.merge(
+    CurrencyReaderLive.pipe(Layer.provide(BusinessRequirements)),
+    LegalEntityDayServiceLive,
+  )
+
+  const CreditExposureLive = BillingCreditExposureLive.pipe(
+    Layer.provide(Layer.merge(BusinessRequirements, CurrencyRequirements)),
+  )
 
   const NumberingServiceLive = NumberingLive.pipe(
     Layer.provide(
@@ -319,6 +346,7 @@ export const serviceLayers = (
         Layer.provide(WorkingCalendarLive.pipe(Layer.provide(BusinessRequirements))),
       ),
     ),
+    Layer.provide(ApprovalCurrenciesLive.pipe(Layer.provide(CurrencyRequirements))),
     Layer.provide(ApprovalResolversLive.pipe(Layer.provide(MembershipManagersLive))),
     Layer.provide(
       Layer.succeed(ApprovalSubjects, [
@@ -602,10 +630,6 @@ export const serviceLayers = (
     ),
   )
 
-  const LegalEntityDayServiceLive = LegalEntityDaysLive.pipe(
-    Layer.provide(Layer.merge(BusinessRequirements, AuthLive)),
-  )
-
   const BillingServiceLive = BillingLive.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -638,19 +662,37 @@ export const serviceLayers = (
     ),
   )
 
+  const ListRequirements = Layer.merge(
+    BusinessRequirements,
+    ListEntityLive.pipe(Layer.provide(Layer.merge(LedgerLive, LegalEntityDayServiceLive))),
+  )
+
   const BillListServiceLive = BillListLive.pipe(
+    Layer.provide(Layer.merge(ListRequirements, CustomFieldServiceLive)),
+  )
+
+  const DocumentListsLive = Layer.mergeAll(
+    SalesListsLive,
+    PurchaseListsLive,
+    InvoiceListLive,
+    CreditNoteListsLive,
+    PaymentListLive,
+    SupplierListLive,
+    ProductListLive,
+    JournalListLive,
+    StockListsLive,
+  ).pipe(
     Layer.provide(
       Layer.mergeAll(
-        BusinessRequirements,
+        ListRequirements,
         CustomFieldServiceLive,
-        LedgerLive,
-        LegalEntityDayServiceLive,
+        PartyBalancesLive.pipe(Layer.provide(BusinessRequirements)),
       ),
     ),
   )
 
-  const BillViewsServiceLive = BillViewsLive.pipe(
-    Layer.provide(Layer.merge(BusinessRequirements, BillListServiceLive)),
+  const ListViewsServiceLive = ListViewsLive.pipe(
+    Layer.provide(Layer.mergeAll(BusinessRequirements, BillListServiceLive, DocumentListsLive)),
   )
 
   const BillingOpeningServiceLive = BillingOpeningLive.pipe(
@@ -690,6 +732,10 @@ export const serviceLayers = (
         ExchangeRateServiceLive,
       ),
     ),
+  )
+
+  const DocumentSearchServiceLive = DocumentSearchLive.pipe(
+    Layer.provide(Layer.mergeAll(DocumentsServiceLive, BillListServiceLive, DocumentListsLive)),
   )
 
   const OrgUnitServiceLive = OrgUnitsLive.pipe(Layer.provide(BusinessRequirements))
@@ -966,7 +1012,8 @@ export const serviceLayers = (
     ProductFieldsServiceLive,
     BillFieldsServiceLive,
     BillListServiceLive,
-    BillViewsServiceLive,
+    DocumentListsLive,
+    ListViewsServiceLive,
     BillingServiceLive,
     BillingOpeningServiceLive,
     BillingInvoiceLayoutServiceLive,
@@ -974,6 +1021,7 @@ export const serviceLayers = (
     DocumentTemplateServiceLive,
     DocumentColorServiceLive,
     SettlementServiceLive,
+    DocumentSearchServiceLive,
     DocumentsServiceLive,
     SituationsServiceLive,
     EmailPreferenceLive.pipe(Layer.provide(BusinessRequirements)),

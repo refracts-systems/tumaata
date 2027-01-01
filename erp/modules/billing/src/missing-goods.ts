@@ -582,7 +582,10 @@ export const makeMissingGoods = (
     const subject = {
       ...scope,
       subjectType,
+      legalEntityId,
       amount: major(value + lostTax),
+      // An order is in the base currency (PRC-CUR-1).
+      currency: null,
       measures: { outcome },
     }
 
@@ -624,7 +627,7 @@ export const makeMissingGoods = (
       )
     }, "billing.missing_goods.request")
 
-    yield* approvals.submit({ ...subject, subjectId: clearingId, legalEntityId, reason })
+    yield* approvals.submit({ ...subject, subjectId: clearingId, reason })
 
     return yield* viewOf(scope, yield* load(tenantId, clearingId))
   })

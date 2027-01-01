@@ -17,7 +17,7 @@ import {
 } from "drizzle-orm/pg-core"
 
 import { tenants } from "./auth.ts"
-import { createdAt, id, money, updatedAt } from "./common.ts"
+import { createdAt, id, money, numberText, updatedAt } from "./common.ts"
 import { warehouses } from "./inventory.ts"
 import { legalEntities, partyRelationships } from "./party.ts"
 import { printLayoutVersions } from "./print-layouts.ts"
@@ -101,12 +101,46 @@ export const purchaseOrders = procurementSchema.table(
     legalEntityId: uuid("legal_entity_id"),
     // Who drafted it, and so does not approve it (ADR-0195). Null on orders from before it was kept.
     createdBy: text("created_by"),
+    // How often the draft was written, what the last write said, and who changed it (ADR-0293). Whoever
+    // changed it does not approve it either.
+    draftRevision: integer("draft_revision").notNull().default(1),
+    draftHash: text("draft_hash"),
+    draftChangedBy: text("draft_changed_by").array().notNull().default([]),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (table) => [
     unique("purchase_orders_tenant_id_id_key").on(table.tenantId, table.id),
     index("purchase_orders_tenant_number_idx").on(table.tenantId, table.number),
+    // The list, the newest first, and the fields that filter it (PRC-LIST-1).
+    index("purchase_orders_list_newest_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.createdAt,
+      table.id,
+    ),
+    index("purchase_orders_list_status_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.status,
+      table.createdAt,
+      table.id,
+    ),
+    index("purchase_orders_list_supplier_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.supplierAccountId,
+    ),
+    index("purchase_orders_list_confirmed_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.confirmedAt,
+    ),
+    index("purchase_orders_list_total_idx").on(table.tenantId, table.legalEntityId, table.total),
+    index("purchase_orders_list_search_idx").using(
+      "gin",
+      sql`system.search_vector(${numberText(table)})`,
+    ),
     foreignKey({
       columns: [table.tenantId, table.legalEntityId],
       foreignColumns: [legalEntities.tenantId, legalEntities.id],
@@ -139,6 +173,7 @@ export const purchaseOrders = procurementSchema.table(
       table.tenantId,
       table.confirmationIdempotencyKey,
     ),
+    check("purchase_orders_draft_revision_check", sql`${table.draftRevision} >= 1`),
     check("purchase_orders_total_check", sql`${table.total} >= 0`),
     check(
       "purchase_orders_issued_snapshot_check",
@@ -194,6 +229,8 @@ export const purchaseOrderLines = procurementSchema.table(
       table.purchaseOrderId,
       table.position,
     ),
+    // Which documents contain a product, and how much of it.
+    index("purchase_order_lines_product_idx").on(table.tenantId, table.itemId, table.quantity),
     check("purchase_order_lines_description_check", sql`${table.description} ~ '\\S'`),
     check("purchase_order_lines_position_check", sql`${table.position} >= 1`),
     check(
@@ -231,6 +268,9 @@ export const purchaseReceipts = procurementSchema.table(
     purchaseOrderId: uuid("purchase_order_id"),
     warehouseId: uuid("warehouse_id").notNull(),
     idempotencyKey: text("idempotency_key").notNull(),
+    // That of its orders, which are all of one supplier, kept here so that a list can be limited to it.
+    // Null only when the supplier's own is unknown.
+    legalEntityId: uuid("legal_entity_id"),
     // ADR-0095 GR/ number, issued when the receipt is recorded; null on receipts recorded before it.
     number: text("number"),
     receivedAt: timestamp("received_at", { withTimezone: true }).defaultNow().notNull(),
@@ -244,6 +284,32 @@ export const purchaseReceipts = procurementSchema.table(
     unique("purchase_receipts_tenant_idempotency_key").on(table.tenantId, table.idempotencyKey),
     index("purchase_receipts_tenant_order_idx").on(table.tenantId, table.purchaseOrderId),
     index("purchase_receipts_tenant_number_idx").on(table.tenantId, table.number),
+    // The list, the newest first, and the fields that filter it (PRC-LIST-1).
+    index("purchase_receipts_list_newest_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.receivedAt,
+      table.id,
+    ),
+    index("purchase_receipts_list_warehouse_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.warehouseId,
+    ),
+    index("purchase_receipts_list_received_on_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.receivedOn,
+    ),
+    index("purchase_receipts_list_search_idx").using(
+      "gin",
+      sql`system.search_vector(${numberText(table)})`,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.legalEntityId],
+      foreignColumns: [legalEntities.tenantId, legalEntities.id],
+      name: "purchase_receipts_legal_entity_fkey",
+    }),
     foreignKey({
       columns: [table.tenantId],
       foreignColumns: [tenants.id],
@@ -278,6 +344,8 @@ export const purchaseReceiptLines = procurementSchema.table(
   },
   (table) => [
     unique("purchase_receipt_lines_tenant_id_id_key").on(table.tenantId, table.id),
+    // Which documents contain a product, and how much of it.
+    index("purchase_receipt_lines_product_idx").on(table.tenantId, table.itemId, table.quantity),
     unique("purchase_receipt_lines_tenant_receipt_line_key").on(
       table.tenantId,
       table.receiptId,
@@ -396,6 +464,12 @@ export const purchaseReturns = procurementSchema.table(
   (table) => [
     unique("purchase_returns_tenant_id_id_key").on(table.tenantId, table.id),
     index("purchase_returns_tenant_number_idx").on(table.tenantId, table.number),
+    // The returns to suppliers, the newest first (PRC-LIST-2).
+    index("purchase_returns_list_newest_idx").on(table.tenantId, table.returnDate, table.id),
+    index("purchase_returns_list_search_idx").using(
+      "gin",
+      sql`system.search_vector(${numberText(table)})`,
+    ),
     unique("purchase_returns_tenant_order_id_key").on(
       table.tenantId,
       table.purchaseOrderId,

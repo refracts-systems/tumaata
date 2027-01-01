@@ -8,6 +8,10 @@ import * as Schema from "effect/Schema"
 
 import { CalendarDate, FinancialMajorAmount } from "../../../framework/foundation/mod.ts"
 import {
+  documentListEndpoints,
+  documentListOperations,
+} from "../../../framework/modules/list-filters/mod.ts"
+import {
   ApiErrors as errors,
   BaseApiErrorPolicy,
   BearerAuth,
@@ -59,6 +63,8 @@ import {
   TrialBalance,
   JournalLine,
   RevenuePostingProfile,
+  JournalList,
+  JournalPage,
 } from "./mod.ts"
 
 const AccountingReadLimit = Schema.optionalKey(
@@ -104,6 +110,10 @@ const CreatedAccountingPeriod = AccountingPeriod.pipe(HttpApiSchema.status(201))
 const CreatedFinancialOperation = FinancialOperation.pipe(HttpApiSchema.status(201))
 
 export const AccountingHttpGroup = HttpApiGroup.make("Accounting").add(
+  ...documentListEndpoints(
+    { one: "JournalEntry", many: "JournalEntries", page: JournalPage },
+    "/accounting/journal-list",
+  ),
   HttpApiEndpoint.get("listConfigurations", "/accounting/configurations", {
     headers: tenantHeaders,
     query: {
@@ -565,7 +575,13 @@ export const AccountingHttpHandlers = HttpApiBuilder.group(
       const rates = yield* ExchangeRateService
       const signOffs = yield* MigrationSignOffService
 
+      const journals = documentListOperations(yield* JournalList)
+
       return handlers
+        .handle("listJournalEntries", journals.list)
+        .handle("describeJournalEntryFilters", journals.describe)
+        .handle("countJournalEntries", journals.count)
+        .handle("countJournalEntryValues", journals.countValues)
         .handle(
           "setExchangeRate",
           Effect.fn("Http.Accounting.setExchangeRate")(function* ({ headers, payload }) {

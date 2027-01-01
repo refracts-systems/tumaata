@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   check,
@@ -564,6 +565,12 @@ export const postingRules = accountingSchema.table(
   ],
 )
 
+/** What a journal is searched by; the index and the query have to use the same expression. */
+export const journalSearchText = (table: {
+  readonly number: AnyPgColumn
+  readonly description: AnyPgColumn
+}) => sql`(coalesce(${table.number}, '') || ' ' || coalesce(${table.description}, ''))`
+
 export const journalEntries = accountingSchema.table(
   "journal_entries",
   {
@@ -591,7 +598,23 @@ export const journalEntries = accountingSchema.table(
       table.legalEntityId,
       table.number,
     ),
-    index("journal_entries_ledger_idx").on(table.tenantId, table.legalEntityId, table.postingDate),
+    // The ledger by day, and the list of journals, the newest first (ACC-LIST-1).
+    index("journal_entries_ledger_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.postingDate,
+      table.id,
+    ),
+    index("journal_entries_source_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.sourceType,
+      table.postingDate,
+    ),
+    index("journal_entries_search_idx").using(
+      "gin",
+      sql`system.search_vector(${journalSearchText(table)})`,
+    ),
     // At most one opening journal per legal entity (ADR-0117), whatever its reference.
     uniqueIndex("journal_entries_opening_balance_key")
       .on(table.tenantId, table.legalEntityId)
@@ -660,6 +683,7 @@ export const journalLines = accountingSchema.table(
       name: "journal_lines_account_fkey",
     }),
     index("journal_lines_tenant_account_idx").on(table.tenantId, table.accountId),
+    index("journal_lines_entry_idx").on(table.tenantId, table.entryId),
     check(
       "journal_lines_amount_check",
       sql`(${table.debit} > 0 and ${table.credit} = 0) or

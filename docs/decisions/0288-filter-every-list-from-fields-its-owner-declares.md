@@ -1,13 +1,13 @@
 # ADR-0288: Filter Every List From Fields Its Owner Declares
 
 - Status: Accepted
-- Implementation: Partial (the bill list and its saved views on the server; the other lists are open; the application follows from January 2027)
+- Implementation: Partial (eighteen lists with saved views on the server; the application follows from January 2027)
 - Date: 2026-12-31
 - Amends: ADR-0176 (decision 12: which custom fields filter a list, and how)
 - Compatible with: ADR-0027, ADR-0109, ADR-0144, ADR-0161, ADR-0167, ADR-0252, ADR-0284
 - Supersedes: None
 - Superseded by: None
-- Amended by: None
+- Amended by: [ADR-0299](./0299-list-parties-ledgers-and-stock-like-documents.md) (one set of routes for the views, and columns that one person keeps)
 - Changes: `docs/architecture/design-system.md`, `docs/architecture/plugin-architecture.md`
 
 > **Related documents**
@@ -48,13 +48,13 @@ shoppers support.
 
 3. **The kind of a field fixes its operators.**
 
-   | Kind         | Operators                                              |
-   | ------------ | ------------------------------------------------------ |
-   | Choice       | is one of, is not                                      |
-   | Money        | above, below, between; always in one named currency    |
-   | Number       | above, below, between                                  |
-   | Date         | is past, in the next n days, before, after, between    |
-   | May be empty | has a value, is empty                                  |
+   | Kind         | Operators                                           |
+   | ------------ | --------------------------------------------------- |
+   | Choice       | is one of, is not                                   |
+   | Money        | above, below, between; always in one named currency |
+   | Number       | above, below, between                               |
+   | Date         | is past, in the next n days, before, after, between |
+   | May be empty | has a value, is empty                               |
 
    Text has no operator. The search box of the list reads the text that the owner names. Amounts in two currencies are never
    compared.
@@ -147,6 +147,10 @@ The code of the bill list itself, with 400,000 bills and 1.2 million lines and t
 question that was tried in 2 to 60 ms: a page in 2 to 22 ms, a count in 1 to 37 ms, the search box in 40 ms, and the counts of
 20 products in 59 ms.
 
+The shared implementation, with 200,000 orders and 400,000 lines, answered a page in 3 to 20 ms, a count in 2 to 22 ms, and a
+search for one number in 11 ms. A search reads the index of the words and then sorts; when it followed the order of the list,
+the same search took 650 ms. Words that nearly every document has, such as the year in its number, take 270 ms.
+
 These numbers compare shapes of queries. They are not a promise for many readers at once or for a cold cache.
 
 ## Alternatives Considered
@@ -187,7 +191,15 @@ These numbers compare shapes of queries. They are not a promise for many readers
 
 - [x] The part and its use in the lists of the mockups: E8, E11, E14, E18, E21, E22, E24, E28, L2, L3, L6, L7, and L8
 - [x] The declaration, with the bill list as the first owner (`framework/modules/list-filters`, `BIL-LIST-1`)
-- [ ] The other lists, one at a time
+- [x] Orders, quotations, deliveries, purchase orders, receipts, customer invoices, and payments (`SAL-LIST-1`, `PRC-LIST-1`,
+      `BIL-LIST-5`, `SET-LIST-1`). They and the bill list share one implementation (`documentList`); an owner declares its
+      fields, its lines, and what a row shows
+- [x] Saved views for those seven, and the remaining lists: customers, suppliers, products, journals, credit notes, returns,
+      and stock ([ADR-0299](./0299-list-parties-ledgers-and-stock-like-documents.md))
+- [ ] Custom fields for the documents that have none yet; customers, products, and supplier bills have them, and their lists
+      filter by them
+- [ ] The older list routes, such as `GET /sales/orders`, go when the application reads the new ones, such as
+      `GET /sales/order-list`
 - [x] Saved views of Tumaata, the company, and one person, and the pins (`framework/modules/list-views`, `BIL-LIST-4`)
 - [x] Fields of lines, with the line that matched (`BIL-LIST-2`)
 - [x] Number and date custom fields, "is not", and "is empty", for the bill list (`BIL-LIST-3`)

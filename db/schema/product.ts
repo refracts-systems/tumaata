@@ -51,6 +51,9 @@ export const products = productSchema.table(
       "gin",
       sql`system.search_vector(${productSearchText(table)})`,
     ),
+    // The products by name, and by what the company calls their category.
+    index("products_list_name_idx").on(table.tenantId, table.name, table.id),
+    index("products_list_category_idx").on(table.tenantId, table.category),
     check(
       "products_code_check",
       sql`${table.code} = upper(btrim(${table.code})) and ${table.code} ~ '[^[:space:]]'`,

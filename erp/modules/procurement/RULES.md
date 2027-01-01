@@ -249,6 +249,31 @@ Enforced by: `reachingCommand` in `src/postgres.ts`, `src/documents.ts`, and `sr
 `requireOrderEntity` in `src/store.ts`; `tests/chains/limited-order-reads.postgres.test.ts`;
 `tests/chains/draft-legal-entity-migration.postgres.test.ts`.
 
+### `PRC-LIST-1` Purchase orders and receipts are listed by page and by field
+
+`PurchaseLists` lists the documents of one legal entity, the newest first, for `procurement.purchase_order.read`. A page
+continues after its last document. Orders filter by supplier, status, the days they were made and confirmed, total, and
+the product, quantity, and price of one line. Receipts filter by supplier, warehouse, the day the goods came in, and the
+product and quantity of one line. A receipt keeps the legal entity of its orders, and its supplier is that of the orders
+on its lines (`PRC-VRCPT-2`).
+Why: [ADR-0288](../../../docs/decisions/0288-filter-every-list-from-fields-its-owner-declares.md).
+Enforced by: `src/lists.ts`; `tests/chains/document-lists.postgres.test.ts`,
+`tests/chains/limited-order-reads.postgres.test.ts`.
+
+### `PRC-LIST-2` Returns to suppliers are listed by page and by field
+
+`PurchaseLists.returns` lists the returns of one legal entity, the newest first, for `procurement.purchase_order.read`. They filter by
+supplier, order, warehouse, day, and the product and quantity of one line. A return belongs to the legal entity of its order, or
+to that of the supplier when the order was confirmed before it kept one.
+Why: [ADR-0299](../../../docs/decisions/0299-list-parties-ledgers-and-stock-like-documents.md).
+Enforced by: `src/lists.ts`; `tests/chains/master-lists.postgres.test.ts`.
+
+### `PRC-LIST-3` Whoever reads a list of Procurement keeps views of it
+
+The views and columns of the three lists follow `BIL-LIST-4`. `procurement.list_view.configure` changes those of the company.
+Why: [ADR-0299](../../../docs/decisions/0299-list-parties-ledgers-and-stock-like-documents.md).
+Enforced by: `src/list-views.ts`; `tests/chains/master-lists.postgres.test.ts`.
+
 ### `PRC-ENT-1` Purchase documents are changed in their own legal entity
 
 The capabilities to add a supplier, set its prices, and draft, confirm, cancel, receive, and return a
@@ -276,6 +301,26 @@ that total (strictly above the threshold) and returns it with the order.
 Why: [ADR-0103](../../../docs/decisions/0103-adopt-threshold-approvals-with-separation-of-duties.md),
 [ADR-0104](../../../docs/decisions/0104-adopt-valued-procure-to-pay-documents.md).
 
+### `PRC-DRAFT-2` A purchase order can be sent twice and is made once
+
+`draftPurchaseOrder` takes an id that the caller chose. The same person sending the same content under that id gets
+the order that exists, with the tax of today and the approval request that counts now. Other content, another person,
+or an order that was changed since fails with `PurchaseDocumentIdInUse`.
+Why: [ADR-0293](../../../docs/decisions/0293-change-a-draft-by-the-revision-that-was-read.md).
+
+### `PRC-DRAFT-3` A draft changes only from the revision that was read
+
+`changePurchaseDraft` (`procurement.purchase_order.create`) replaces the lines of a draft, their order, and its
+currency; the supplier stays. `getPurchaseDraft` gives the revision to name. When somebody changed the draft since,
+the change fails with `PurchaseDraftChanged`; the same change sent again returns the draft. Recording the currency of
+an older draft is a change too. Prices and tax codes are worked out as in `PRC-DRAFT-1`. A line that is named by its
+id keeps the days recorded for it, and leaving such a line out fails with `PurchaseLineHasDates`.
+
+A change withdraws a pending approval request, ends a decision, also when the total is the same, and asks again in
+the same transaction when the policy requires it. Whoever changed the draft does not approve it.
+Why: [ADR-0293](../../../docs/decisions/0293-change-a-draft-by-the-revision-that-was-read.md).
+Enforced by: `src/drafts.ts`; `tests/chains/draft-changes.postgres.test.ts`.
+
 ### `PRC-APR-1` A draft order can be submitted for approval again after its request was withdrawn
 
 `requestPurchaseApproval` (`procurement.purchase_order.create`) submits an approval request for the
@@ -294,7 +339,7 @@ Release first checks that the amount is at least the total, then confirms throug
 `confirmPurchaseOrder`, which requires equality, so an approval granted for more than the total is
 also refused (with the request status `approved`). The refusal carries the request status, or
 `missing` when no request exists; the older command also leaves a pending request for an approver.
-The requester and who drafted the order cannot decide the request (`SelfApprovalForbidden`, also enforced by the
+The requester and who drafted or changed the order cannot decide the request (`SelfApprovalForbidden`, also enforced by the
 database), and decisions are final. The request takes the order's legal entity, and its approvers must
 hold the capability there or in the whole tenant
 ([ADR-0187](../../../docs/decisions/0187-limit-role-grants-to-a-legal-entity.md) decision 11).

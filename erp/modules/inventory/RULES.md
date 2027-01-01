@@ -86,6 +86,24 @@ Enforced by: the triggers `inventory_refuse_closed_stock_day_trigger` and
 `inventory_stock_day_changes_immutable_trigger`; `src/stock-days.ts`;
 `tests/chains/stock-day.postgres.test.ts`.
 
+### `INV-LIST-1` The stock list adds up the warehouses that the caller may see
+
+`StockLists.stock` has one row per item for `inventory.stock.read`: what is on hand, promised, held, and free in the warehouses of the
+legal entity. Free is on hand without what is promised, in inspection, or blocked. A role for one warehouse gets the stock of
+that one. An item that ran out stays; one that never was in these warehouses is left out. It filters by item, warehouse,
+tracking, and whether something is free, promised, or held.
+Why: [ADR-0299](../../../docs/decisions/0299-list-parties-ledgers-and-stock-like-documents.md).
+Enforced by: `src/stock-lists.ts`; `tests/chains/master-lists.postgres.test.ts`,
+`tests/chains/limited-warehouse.postgres.test.ts`.
+
+### `INV-LIST-2` Movements are listed by page and by field
+
+`StockLists.movements` lists the movements in those warehouses, the newest first. They filter by item, warehouse, day, kind, and condition.
+A day is the one of the legal entity. The views of both lists follow `BIL-LIST-4`, with `inventory.list_view.configure`.
+Why: [ADR-0299](../../../docs/decisions/0299-list-parties-ledgers-and-stock-like-documents.md).
+Enforced by: `src/stock-lists.ts`; `tests/chains/master-lists.postgres.test.ts`,
+`tests/chains/limited-warehouse.postgres.test.ts`.
+
 ## Valuation
 
 Why: [ADR-0100](../../../docs/decisions/0100-adopt-moving-average-inventory-valuation.md).

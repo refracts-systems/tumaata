@@ -18,6 +18,7 @@ import {
   type InventoryService as InventoryServiceContract,
 } from "../../modules/inventory/mod.ts"
 import { noOrderLayout } from "../../../tests/support/no-order-layout.ts"
+import { noDocumentLists } from "../../../tests/support/no-document-lists.ts"
 import { partial } from "../../../tests/support/partial.ts"
 import {
   ProcurementService,
@@ -155,6 +156,7 @@ it.layer(TestHttpServices)("procurement API consistency headers", (it) => {
 
       const handlers = ProcurementHandlers.pipe(
         Layer.provide(bearer),
+        Layer.provide(noDocumentLists),
         Layer.provide(provideInventory.layer),
         Layer.provide(Layer.succeed(PostgresReadYourWrites, readYourWrites)),
         Layer.provide(Layer.succeed(ProcurementService, makeProcurementStub(observedTokens))),

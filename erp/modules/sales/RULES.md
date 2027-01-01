@@ -52,11 +52,15 @@ An order drafted without a converted quotation states three things to its approv
 total, `discount_percent`, and `price_basis`. The discount is the highest one of its lines against the customer's
 price list on the day of the draft, as a quotation would have named it. `price_basis` is `unlisted` when a line
 has no list price in the currency of the order, since its discount is then unknown and not zero. Both are
-stored with the draft, whose lines never change, so a new price list does not change what was approved.
+stored when the lines are written, so a new price list does not change what was approved, and a change of the
+draft reads them again and ends the approval (`SAL-DRAFT-2`).
 
-When a step covers them, `confirmOrder` fails with `SalesOrderApprovalRequired` until an approved request stands
+The total is stated in the currency of the order and compared with the limits at today's rate; without a rate, asking and
+confirming fail with `ApprovalRateMissing`
+([ADR-0302](../../../docs/decisions/0302-set-approval-levels-inside-the-approval-step.md)). A quotation (`SAL-QUOT-4`) and a
+return (`SAL-RET-2`) do the same. When a step covers them, `confirmOrder` fails with `SalesOrderApprovalRequired` until an approved request stands
 for exactly these facts. Confirming only reads the request; `requestOrderApproval` (`sales.order.create`) makes it.
-Neither who drafted the order nor who asked approves it. An order from a converted quotation has
+Nobody who drafted, changed, or asked for the order approves it. An order from a converted quotation has
 `price_basis` `quotation` and asks for nothing more (`SAL-QUOT-4`). Naming a quotation in an order with its own
 lines is not a conversion. Without a policy nothing is asked. The credit limit is a separate check
 (`SAL-CREDIT-1`). The confirmation uses the approval, which its approver could take back until then
@@ -96,6 +100,40 @@ Enforced by: `reachingCommand` in `src/service.ts`, `src/documents.ts`, `src/pip
 `tests/chains/limited-order-reads.postgres.test.ts`;
 `tests/chains/draft-legal-entity-migration.postgres.test.ts`.
 
+### `SAL-LIST-1` Orders, quotations, and deliveries are listed by page and by field
+
+`SalesLists` lists the documents of one legal entity, the newest first: orders and deliveries for `sales.order.read`,
+quotations for `sales.quotation.read`. A page continues after its last document, also when two have the same moment.
+The fields are the customer, the status, the days it was made and confirmed or is valid until, the total, and the
+product, quantity, and price of one line; a delivery has its warehouse and day instead. A day is the one of the legal
+entity. A total is compared only in the currency of the legal entity, so an order in another currency never matches it.
+The customer of a delivery is that of the orders on its lines (`SAL-DLV-3`). A document of a customer without a legal
+entity is in no such list; `listOrders` and `listQuotations` still have it.
+Why: [ADR-0288](../../../docs/decisions/0288-filter-every-list-from-fields-its-owner-declares.md).
+Enforced by: `src/lists.ts`; `tests/chains/document-lists.postgres.test.ts`,
+`tests/chains/limited-order-reads.postgres.test.ts`.
+
+### `SAL-LIST-2` Customers are listed by name, with what they owe
+
+`SalesLists.customers` lists the customers of one legal entity by name for `sales.customer.read`. They filter by group, price
+list, credit limit, the day they were made, the company's own fields, and what they owe (`BIL-LIST-7`). A customer without a
+legal entity is in no such list; `listCustomers` still has it.
+Why: [ADR-0299](../../../docs/decisions/0299-list-parties-ledgers-and-stock-like-documents.md).
+Enforced by: `src/lists.ts`; `tests/chains/master-lists.postgres.test.ts`.
+
+### `SAL-LIST-3` Returns from customers are listed by page and by field
+
+`SalesLists.returns` lists the returns of one legal entity, the newest first, for `sales.order.read`. They filter by customer, order,
+status, where they came from, the days they were asked and accepted, and the product and quantity of one line.
+Why: [ADR-0299](../../../docs/decisions/0299-list-parties-ledgers-and-stock-like-documents.md).
+Enforced by: `src/lists.ts`; `tests/chains/master-lists.postgres.test.ts`.
+
+### `SAL-LIST-4` Whoever reads a list of Sales keeps views of it
+
+The views and columns of the five lists follow `BIL-LIST-4`. `sales.list_view.configure` changes those of the company.
+Why: [ADR-0299](../../../docs/decisions/0299-list-parties-ledgers-and-stock-like-documents.md).
+Enforced by: `src/list-views.ts`; `tests/chains/master-lists.postgres.test.ts`.
+
 ### `SAL-ENT-1` A customer and a document are changed in their own legal entity
 
 The capabilities to create a customer, set a credit limit, quote, order, confirm, cancel, and deliver can
@@ -114,11 +152,14 @@ Enforced by: `reachingCommand` in `src/service.ts` and `src/documents.ts`;
 A customer's credit limit is a non-negative amount (null means no limit) set by `setCreditLimit`
 behind `sales.credit_limit.configure`. Confirming a draft order fails with `CreditLimitExceeded`,
 before the order changes, when the customer's open receivables plus their confirmed orders not yet
-invoiced (never below zero) plus the order total exceed the limit. Billing answers the receivables
-and invoiced amounts through the `CreditExposure` port. A retried confirmation of a confirmed order
+invoiced (never below zero) plus the order total exceed the limit. The limit is in the base currency of
+the customer's legal entity, and orders in another currency count at their value with today's rate; without
+a rate the check fails with `CreditRateMissing`. Billing answers the receivables, the invoiced amounts, and
+those values through the `CreditExposure` port. A retried confirmation of a confirmed order
 is not checked again, delivery and invoicing are not gated, and a customer without a party role and
 legal entity is never gated.
 Why: [ADR-0108](../../../docs/decisions/0108-gate-order-confirmation-on-customer-credit-limit.md).
+Enforced by: `src/credit.ts`; `tests/chains/order-to-cash.postgres.test.ts`, `tests/chains/approval-currency.postgres.test.ts`.
 
 Phase 5 outcome (2026-11-24): this rule stays on its PostgreSQL transaction (ADR-0124). Its staged
 Alchemy model was removed on 2026-11-24; it is in git history at `f157dc5b`.
@@ -189,7 +230,8 @@ its last day.
 price in effect on the customer's price list on the tenant's current date (`ProductPriceNotFound`
 when neither exists), applies the discount percent (at most two decimals) rounded half up to the
 cent, defaults the tax code through Tax for the sales direction, and derives the total from the
-lines. The caller cannot choose the date, and later price changes do not change the quotation.
+lines. The caller cannot choose the date, and later price changes do not change the quotation until its draft
+is changed (`SAL-DRAFT-2`).
 
 Pricing records the price-list currency or the currency declared for manual pricing. It rejects a
 conflicting declaration. A converted order preserves the quotation currency. Direct orders for
@@ -227,10 +269,37 @@ A quotation states two things to its approval policy (`sales.quotation`): its to
 `QuotationApprovalRequired` until an approved request stands for exactly that total and that discount. The
 first refusal submits the request, and the refusal carries its status. The check comes before sending,
 because that is when the price is promised; an accepted quotation gives its order the same lines
-(`SAL-QUOT-3`). A quotation cannot be changed after it is drafted, so a rejected one stays unsent and a new
-one is drafted. Who drafted it approves it no more than who sends it. Without a policy nothing is asked.
+(`SAL-QUOT-3`). A rejected one stays unsent until its draft is changed, which ends the decision
+(`SAL-DRAFT-2`). Who drafted or changed it approves it no more than who sends it. Without a policy nothing is asked.
 Why: [ADR-0195](../../../docs/decisions/0195-match-approval-steps-on-released-measures.md),
 [ADR-0200](../../../docs/decisions/0200-keep-each-sales-obligation-as-its-own-fact.md) (decision 5).
+
+### `SAL-DRAFT-1` An order or a quotation can be sent twice and is made once
+
+`createOrder` and `draftQuotation` take an id that the caller chose. The same person sending the same content under
+that id gets the document that exists, also when both arrive at the same time and when it was confirmed or sent since.
+Other content, another person, or a document that was changed since fails with `SalesDocumentIdInUse`. Without an id
+every call makes a new document.
+Why: [ADR-0293](../../../docs/decisions/0293-change-a-draft-by-the-revision-that-was-read.md).
+
+### `SAL-DRAFT-2` A draft changes only from the revision that was read
+
+`changeOrderDraft` (`sales.order.create`) and `changeQuotationDraft` (`sales.quotation.create`) replace the lines of a
+draft, and the last valid day of a quotation. `getOrderDraft` and `getQuotationDraft` give the revision to name. When
+somebody changed the draft since, the change fails with `SalesDraftChanged` and nothing is written. The same change
+sent again returns the draft.
+
+The customer and the currency stay. Prices, tax codes, discounts, and the total are worked out again as on a new
+document. A product that is no longer used may stay on the draft, and a new line cannot take one (`ProductInactive`).
+An order line that is named by its id keeps the days recorded for it; leaving such a line out fails with
+`OrderLineHasDates`. An order from a converted quotation keeps the lines the customer accepted
+(`OrderFollowsQuotation`).
+
+A change withdraws a pending approval request, and a decision about the draft stops counting, also when the total is
+the same. Whoever changed the draft does not approve it. Confirming and changing an order lock its customer first, so
+one waits for the other. Sending a quotation that changed while it was checked fails with `SalesDraftChanged`.
+Why: [ADR-0293](../../../docs/decisions/0293-change-a-draft-by-the-revision-that-was-read.md).
+Enforced by: `src/drafts.ts`; `tests/chains/draft-changes.postgres.test.ts`.
 
 ### `SAL-DLV-1` Deliveries never exceed the confirmed order
 

@@ -315,6 +315,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             subjectId: uuidv7(),
             legalEntityId: null,
             amount: "500.00",
+            currency: null,
             reason: "Purchase order total exceeds the approval threshold",
           })
 

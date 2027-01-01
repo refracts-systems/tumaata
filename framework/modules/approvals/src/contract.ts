@@ -30,6 +30,7 @@ import type {
   ApprovalRequestNotFound,
   DelegationAlreadyRevoked,
   ApprovalLegalEntityMismatch,
+  ApprovalRateMissing,
   DelegationInvalid,
   DelegationNotFound,
   DistinctApproverRequired,
@@ -41,6 +42,8 @@ const Uuid = Schema.String.check(Schema.isUUID())
 /** A dotted subject type owned by the caller, such as `procurement.purchase_order`. */
 export const SubjectType = Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9_.]*$/))
 const ScopedInput = { principal: Principal, tenantId: Uuid }
+
+const Currency = Schema.String.check(Schema.isPattern(/^[A-Z]{3}$/))
 
 export const ApprovalStatus = Schema.Literals(["pending", "approved", "rejected", "withdrawn"])
 
@@ -65,6 +68,11 @@ const StepDays = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 60 }))
  */
 export const ApprovalPolicyStep = Schema.Struct({
   stepNumber: Schema.Int,
+  /**
+   * What `above` and `upTo` are in; null for a step without limits. Also null where no currency was known
+   * when they were set, and then they are in the base currency of the document's legal entity (ADR-0302).
+   */
+  currency: Schema.NullOr(Currency).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
   above: Schema.NullOr(FinancialMajorAmount),
   upTo: Schema.NullOr(FinancialMajorAmount),
   // A draft stored before ADR-0195 has none.
@@ -118,7 +126,17 @@ export const ApprovalPolicyDraft = Schema.Struct({
 
 export type ApprovalPolicyDraft = Schema.Schema.Type<typeof ApprovalPolicyDraft>
 
-/** `steps` are in use; `draft` changes nothing until it is activated. */
+/** The own table of one legal entity, which counts for its documents instead of the general one (ADR-0302). */
+export const EntityApprovalPolicy = Schema.Struct({
+  legalEntityId: Uuid,
+  /** Empty while only a draft exists; the entity follows the general table until that is activated. */
+  steps: Schema.Array(ApprovalPolicyStep),
+  draft: Schema.NullOr(ApprovalPolicyDraft),
+})
+
+export type EntityApprovalPolicy = Schema.Schema.Type<typeof EntityApprovalPolicy>
+
+/** `steps` are in use, for every legal entity without an own table; `draft` changes nothing until it is activated. */
 export const ApprovalPolicy = Schema.Struct({
   tenantId: Uuid,
   subjectType: SubjectType,
@@ -126,6 +144,7 @@ export const ApprovalPolicy = Schema.Struct({
   measures: Schema.Array(ApprovalMeasure),
   steps: Schema.Array(ApprovalPolicyStep),
   draft: Schema.NullOr(ApprovalPolicyDraft),
+  entityPolicies: Schema.Array(EntityApprovalPolicy),
   /** The team that is also told when nobody can decide a step. */
   exceptionTeamId: Schema.NullOr(Uuid),
 })
@@ -221,7 +240,19 @@ export const ApprovalRequest = Schema.Struct({
   subjectId: Uuid,
   /** The entity of the document, where an approver must hold the capability; null for none. */
   legalEntityId: Schema.NullOr(Uuid),
+  /** In the currency of the limits, which decided its steps. */
   amount: FinancialMajorAmount,
+  /** Of `amount`; null where neither the document nor its legal entity named one. */
+  currency: Schema.NullOr(Currency),
+  /** What the document says when that is another currency, and the rate it was submitted with (ADR-0302). */
+  converted: Schema.NullOr(
+    Schema.Struct({
+      amount: FinancialMajorAmount,
+      currency: Currency,
+      rate: Schema.String,
+      rateDate: CalendarDate,
+    }),
+  ),
   /** The other measures as they were submitted; the approval stands for exactly these. */
   measures: MeasureValues,
   reason: Schema.String,
@@ -320,6 +351,17 @@ export const PolicyStepInput = Schema.Struct({
   withinDays: Schema.optionalKey(StepDays),
 })
 
+/** Which table a change is about, and what its limits are in (ADR-0302). */
+export const PolicyTableInput = {
+  /** The entity that gets its own table; left out, the general one changes. */
+  legalEntityId: Schema.optionalKey(Uuid),
+  /**
+   * Left out, it is the base currency of the entity, or for the general table the one that all entities
+   * share. Entities with different ones need it stated.
+   */
+  currency: Schema.optionalKey(Currency),
+}
+
 /**
  * The steps of a policy, in order; or the older single `threshold` and `approverCapability`, which
  * is one step above the threshold. Exactly one of the two forms is given.
@@ -328,6 +370,7 @@ export const ConfigurePolicyInput = Schema.Struct({
   ...ScopedInput,
   ...RuleChangeNote,
   subjectType: SubjectType,
+  ...PolicyTableInput,
   steps: Schema.optionalKey(Schema.Array(PolicyStepInput).check(Schema.isMaxLength(10))),
   threshold: Schema.optionalKey(FinancialMajorAmount),
   approverCapability: Schema.optionalKey(CapabilityId),
@@ -349,6 +392,14 @@ export const SetExceptionTeamInput = Schema.Struct({
   ...RuleChangeNote,
   subjectType: SubjectType,
   teamId: Schema.NullOr(Uuid),
+})
+
+/** Takes the own table of an entity away, with its draft, so that it follows the general one again. */
+export const FollowGeneralPolicyInput = Schema.Struct({
+  ...ScopedInput,
+  ...RuleChangeNote,
+  subjectType: SubjectType,
+  legalEntityId: Uuid,
 })
 
 export const PolicyDraftInput = Schema.Struct({ ...ScopedInput, draftId: Uuid })
@@ -395,14 +446,21 @@ export const ListDelegationsInput = Schema.Struct({
   scope: Schema.optionalKey(Schema.Literals(["mine", "all"])),
 })
 
+/** What an owner says about its document. The currency is asked for, so that no owner forgets it. */
+const StatedAmount = {
+  amount: FinancialMajorAmount,
+  /** Null only for a document that is always in the base currency of its legal entity, or has no amount. */
+  currency: Schema.NullOr(Currency),
+  measures: Schema.optionalKey(MeasureValues),
+}
+
 export const SubmitApprovalInput = Schema.Struct({
   ...ScopedInput,
   subjectType: SubjectType,
   subjectId: Uuid,
   /** The stored entity of the document; null when it has none, which needs a tenant-wide approver. */
   legalEntityId: Schema.NullOr(Uuid),
-  amount: FinancialMajorAmount,
-  measures: Schema.optionalKey(MeasureValues),
+  ...StatedAmount,
   /** People who worked on the document beside the requester, such as who made it. */
   contributors: Schema.optionalKey(Schema.Array(Schema.String).check(Schema.isMaxLength(50))),
   reason: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(500)),
@@ -526,8 +584,9 @@ export const SubjectInput = Schema.Struct({
 export const RequirementInput = Schema.Struct({
   ...ScopedInput,
   subjectType: SubjectType,
-  amount: FinancialMajorAmount,
-  measures: Schema.optionalKey(MeasureValues),
+  /** The stored entity of the document, whose own table counts when it has one. */
+  legalEntityId: Schema.NullOr(Uuid),
+  ...StatedAmount,
 })
 
 type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
@@ -564,12 +623,16 @@ export interface ApprovalService {
   /** Replays the open draft and keeps the result. Needs the policy-configure capability. */
   readonly simulatePolicy: (
     input: Schema.Codec.Encoded<typeof PolicyDraftInput>,
-  ) => Effect.Effect<PolicySimulation, ApprovalDraftNotFound | CommonFailure>
-  /** Puts the open draft into use; refused until that draft was simulated. */
+  ) => Effect.Effect<PolicySimulation, ApprovalDraftNotFound | ApprovalRateMissing | CommonFailure>
+  /** Gives an entity the general table again. Needs the policy-configure capability. */
+  readonly followGeneralPolicy: (
+    input: Schema.Codec.Encoded<typeof FollowGeneralPolicyInput>,
+  ) => Effect.Effect<ApprovalPolicy, CommonFailure>
   /** Takes effect at once: it changes who hears of an exception, never who decides. */
   readonly setExceptionTeam: (
     input: Schema.Codec.Encoded<typeof SetExceptionTeamInput>,
   ) => Effect.Effect<ApprovalPolicy, ApprovalPolicyInvalid | CommonFailure>
+  /** Puts the open draft into use; refused until that draft was simulated. */
   readonly activatePolicy: (
     input: Schema.Codec.Encoded<typeof PolicyDraftInput>,
   ) => Effect.Effect<
@@ -595,11 +658,14 @@ export interface ApprovalService {
   /** True when a step of the policy covers the amount and the measures. */
   readonly isRequired: (
     input: Schema.Codec.Encoded<typeof RequirementInput>,
-  ) => Effect.Effect<boolean, CommonFailure>
+  ) => Effect.Effect<boolean, ApprovalRateMissing | CommonFailure>
   /** Submits a request, or returns the one that counts for the subject; a withdrawn one does not. */
   readonly submit: (
     input: Schema.Codec.Encoded<typeof SubmitApprovalInput>,
-  ) => Effect.Effect<SubjectApproval, ApprovalLegalEntityMismatch | CommonFailure>
+  ) => Effect.Effect<
+    SubjectApproval,
+    ApprovalLegalEntityMismatch | ApprovalRateMissing | CommonFailure
+  >
   /**
    * Takes back a pending request, by the person who asked. Its steps and decisions stay as history,
    * and the subject's owner may submit again, from the first step and with the amount and approvers
@@ -688,6 +754,13 @@ export interface ApprovalService {
    * in the transaction that takes the question away; a decided request keeps its decision for good.
    */
   readonly closeForSubject: (
+    input: Schema.Codec.Encoded<typeof SubjectInput>,
+  ) => Effect.Effect<void, CommonFailure>
+  /**
+   * Makes what was asked and decided about a document stop counting because the document changed. Only the
+   * module that owns the document may ask, in the transaction that changes it.
+   */
+  readonly supersedeForSubject: (
     input: Schema.Codec.Encoded<typeof SubjectInput>,
   ) => Effect.Effect<void, CommonFailure>
   /**

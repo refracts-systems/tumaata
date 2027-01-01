@@ -65,13 +65,19 @@ import {
   DistinctApproverRequired,
   SelfApprovalForbidden,
 } from "./errors.ts"
-import { covers, type MeasureValues, normalizeMeasures } from "./measures.ts"
+import { type MeasureValues, normalizeMeasures } from "./measures.ts"
 import { makePersonDay } from "./person-day.ts"
-import { makePolicies } from "./policies.ts"
+import { conversionOf, makePolicies, tableOf } from "./policies.ts"
 import { makeQuestions, toQuestion } from "./questions.ts"
+import { ApprovalCurrencies, makeValuation } from "./valuation.ts"
 import { makeWaiting } from "./waiting.ts"
 import { makeTakeBack, ownDecision, toTakenBack, useDecision } from "./take-back.ts"
-import { makeSubjectClosing, makeWithdrawal } from "./withdrawal.ts"
+import {
+  countsNow,
+  makeSubjectClosing,
+  makeSubjectSuperseding,
+  makeWithdrawal,
+} from "./withdrawal.ts"
 
 type DelegationRow = typeof approvalDelegations.$inferSelect
 
@@ -152,6 +158,8 @@ const toRequest = (
   subjectId: row.subjectId,
   legalEntityId: row.legalEntityId,
   amount: normalize(row.amount),
+  currency: row.currency,
+  converted: conversionOf(row),
   measures: row.measures,
   reason: row.reason,
   status: row.status,
@@ -171,11 +179,18 @@ type DecisionScope = Pick<
   "principal" | "tenantId" | "requestId"
 >
 
-/** What the owner stated, as it is stored and compared. */
+/** What the owner stated, as it is compared. */
 const factsOf = (input: {
+  readonly legalEntityId: string | null
   readonly amount: string
+  readonly currency: string | null
   readonly measures?: MeasureValues | undefined
-}) => ({ amount: input.amount, measures: normalizeMeasures(input.measures ?? {}) })
+}) => ({
+  legalEntityId: input.legalEntityId,
+  amount: input.amount,
+  currency: input.currency,
+  measures: normalizeMeasures(input.measures ?? {}),
+})
 
 const countsForSubject = (request: ApprovalRequest): request is SubjectApproval =>
   request.status !== "withdrawn"
@@ -205,6 +220,7 @@ export const makeApprovalService = Effect.gen(function* () {
   const subjects = yield* ApprovalSubjects
   const resolvers = yield* ApprovalResolvers
   const deadlines = yield* ApprovalDeadlines
+  const currencies = yield* ApprovalCurrencies
   const approvers = makeApprovers(database, authorization, resolvers)
   const reaching = reachingCommand(authorization)
   const questions = makeQuestions(database, authorization)
@@ -216,6 +232,7 @@ export const makeApprovalService = Effect.gen(function* () {
     approvers,
     resolvers,
     subjects,
+    currencies,
   )
 
   const today = Effect.gen(function* () {
@@ -362,7 +379,7 @@ export const makeApprovalService = Effect.gen(function* () {
                 eq(approvalRequests.tenantId, tenantId),
                 eq(approvalRequests.subjectType, subjectType),
                 eq(approvalRequests.subjectId, subjectId),
-                isNull(approvalRequests.withdrawnAt),
+                countsNow,
               ),
             ),
         "approvals.request.by_subject",
@@ -376,9 +393,16 @@ export const makeApprovalService = Effect.gen(function* () {
     input: Schema.Codec.Encoded<typeof RequirementInput>,
   ) {
     const decoded = yield* Schema.decodeUnknownEffect(RequirementInput)(input)
-    const steps = yield* activeSteps(decoded.tenantId, decoded.subjectType)
 
-    return steps.some((step) => covers(step, factsOf(decoded)))
+    const steps = tableOf(
+      yield* activeSteps(decoded.tenantId, decoded.subjectType),
+      decoded.legalEntityId,
+    )
+
+    return yield* (yield* makeValuation(currencies, decoded.tenantId)).isCovered(
+      steps,
+      factsOf(decoded),
+    )
   })
 
   /** Stores the request unless the subject has one that counts. */
@@ -387,6 +411,17 @@ export const makeApprovalService = Effect.gen(function* () {
   ) {
     yield* database.withTransaction(
       Effect.gen(function* () {
+        // The steps that cover the amount are copied now, and the rate is kept, so a later policy or rate
+        // leaves this request as it was.
+        const table = tableOf(
+          yield* activeSteps(decoded.tenantId, decoded.subjectType),
+          decoded.legalEntityId,
+        )
+
+        const facts = factsOf(decoded)
+        const valuation = yield* makeValuation(currencies, decoded.tenantId)
+        const { value, covering } = yield* valuation.match(table, facts)
+
         const created = yield* database.query(
           (db) =>
             db
@@ -396,7 +431,13 @@ export const makeApprovalService = Effect.gen(function* () {
                 subjectType: decoded.subjectType,
                 subjectId: decoded.subjectId,
                 legalEntityId: decoded.legalEntityId,
-                ...factsOf(decoded),
+                amount: value.amount,
+                currency: value.currency,
+                documentAmount: value.converted?.amount ?? null,
+                documentCurrency: value.converted?.currency ?? null,
+                exchangeRate: value.converted?.rate ?? null,
+                rateDate: value.converted?.rateDate ?? null,
+                measures: facts.measures,
                 reason: decoded.reason,
                 requestedBy: decoded.principal.userAccountId,
                 contributors: [...new Set(decoded.contributors)],
@@ -406,25 +447,17 @@ export const makeApprovalService = Effect.gen(function* () {
           "approvals.request.submit",
         )
 
-        if (created[0] === undefined) return
-
-        // The steps that cover the amount are copied now, so a later policy change leaves this
-        // request as it was.
-        const matching = (yield* activeSteps(decoded.tenantId, decoded.subjectType)).filter(
-          (step) => covers(step, factsOf(decoded)),
-        )
-
-        if (matching.length === 0) return
+        if (created[0] === undefined || covering.length === 0) return
 
         // Only the first step waits from now on; each later one is due once its turn comes (ADR-0218).
         const firstDue = yield* deadlines.dueAfter({
           tenantId: decoded.tenantId,
           legalEntityId: decoded.legalEntityId,
           from: created[0].createdAt,
-          workingDays: matching[0]!.withinDays,
+          workingDays: covering[0]!.withinDays,
         })
 
-        const steps = matching.map((step, index) => ({
+        const steps = covering.map((step, index) => ({
           tenantId: decoded.tenantId,
           requestId: created[0]!.id,
           stepNumber: index + 1,
@@ -461,7 +494,10 @@ export const makeApprovalService = Effect.gen(function* () {
     while (request === null) request = yield* store(decoded)
 
     // A request made before requests named an entity stays with the tenant-wide approvers.
-    if (request.legalEntityId !== null && request.legalEntityId !== decoded.legalEntityId) {
+    if (
+      request.legalEntityId !== null &&
+      request.legalEntityId !== decoded.legalEntityId?.toLowerCase()
+    ) {
       const { tenantId, subjectType, subjectId } = decoded
 
       return yield* Effect.fail(
@@ -473,6 +509,7 @@ export const makeApprovalService = Effect.gen(function* () {
   })
 
   const closeForSubject = makeSubjectClosing(database, questions)
+  const supersedeForSubject = makeSubjectSuperseding(database, questions)
   const withdrawRow = makeWithdrawal(database, authorization, questions)
 
   const withdraw = (input: Schema.Codec.Encoded<typeof WithdrawApprovalInput>) =>
@@ -1109,6 +1146,7 @@ export const makeApprovalService = Effect.gen(function* () {
     submit,
     withdraw,
     closeForSubject,
+    supersedeForSubject,
     askQuestion,
     answerQuestion: (input) => asRequest(questions.answer(input)),
     takeBackQuestion: (input) => asRequest(questions.takeBack(input)),

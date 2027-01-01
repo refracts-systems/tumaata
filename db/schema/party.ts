@@ -262,6 +262,13 @@ export const partyRelationships = partySchema.table(
       table.legalEntityId,
       table.kind,
     ),
+    // The parties that a legal entity has in one role, such as its suppliers.
+    index("party_relationships_list_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.kind,
+      table.partyId,
+    ),
     foreignKey({
       columns: [table.tenantId, table.partyId],
       foreignColumns: [parties.tenantId, parties.id],

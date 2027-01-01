@@ -22,6 +22,7 @@ import {
 import { ApprovalCapabilities } from "./capabilities.ts"
 import { type WaitingApproval, WaitingInput } from "./contract.ts"
 import { covers } from "./measures.ts"
+import { tableOf } from "./policies.ts"
 import { isOpen, type Questions } from "./questions.ts"
 
 type RequestRow = typeof approvalRequests.$inferSelect
@@ -219,11 +220,18 @@ export const makeWaiting = (
         .map(({ requestId }) => requestId),
     )
 
-    const lastSteps = new Map(
-      [...Map.groupBy(yield* shared.activeSteps(tenantId), (step) => step.subjectType)].map(
-        ([subjectType, policy]) => [subjectType, policy.at(-1)],
-      ),
-    )
+    const policies = Map.groupBy(yield* shared.activeSteps(tenantId), (step) => step.subjectType)
+
+    /** Also when the limits are in another currency by now: then it is told as if it reached the last step. */
+    const reachesLast = (row: RequestRow) => {
+      const last = tableOf(policies.get(row.subjectType) ?? [], row.legalEntityId).at(-1)
+
+      if (last === undefined) return false
+
+      return last.currency !== null && row.currency !== null && last.currency !== row.currency
+        ? true
+        : covers(last, row)
+    }
 
     const told =
       stuck.size === 0
@@ -231,8 +239,6 @@ export const makeWaiting = (
         : yield* exceptionMembers(tenantId)
 
     return waiting.map(({ row, current }): WaitingApproval => {
-      const last = lastSteps.get(row.subjectType)
-
       return {
         requestId: row.id,
         subjectType: row.subjectType,
@@ -244,7 +250,7 @@ export const makeWaiting = (
         stepNumber: current.stepNumber,
         dueAt: current.dueAt?.toISOString() ?? null,
         candidates: candidates.get(row.id) ?? [],
-        reachesLastStep: last !== undefined && covers(last, row),
+        reachesLastStep: reachesLast(row),
         noApprover: stuck.has(row.id),
         exceptionTeam: stuck.has(row.id) ? (told.get(row.subjectType) ?? []) : [],
       }

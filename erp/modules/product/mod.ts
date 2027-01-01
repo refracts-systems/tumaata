@@ -33,3 +33,7 @@ export { ProductModule } from "./manifest.ts"
 export { ProductFields, ProductFieldsLive } from "./src/custom-fields.ts"
 
 export { productReferenceTarget } from "./src/reference-target.ts"
+
+export { ProductList, ProductListLive, ProductPage } from "./src/list.ts"
+
+export { productListViews } from "./src/list-views.ts"

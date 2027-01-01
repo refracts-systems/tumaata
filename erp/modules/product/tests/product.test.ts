@@ -24,6 +24,7 @@ import {
   ProductModule,
   ProductService,
 } from "../mod.ts"
+import { noDocumentLists } from "../../../../tests/support/no-document-lists.ts"
 
 const principal = { userAccountId: "product-user", sessionId: "product-session" }
 const tenantId = "018f2000-0000-7000-8000-0000000000aa"
@@ -190,6 +191,7 @@ it.layer(TestHttpServices)("product HTTP endpoint", (it) => {
 
       const handlers = ProductHttpHandlers.pipe(
         Layer.provide(bearer),
+        Layer.provide(noDocumentLists),
         Layer.provide(granted),
         Layer.provide(Layer.succeed(ProductFields, partial<typeof ProductFields.Service>()({}))),
       )

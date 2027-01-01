@@ -30,13 +30,21 @@ import {
   moduleApi,
 } from "../../../framework/modules/http/mod.ts"
 import {
+  documentListEndpoints,
+  documentListOperations,
+} from "../../../framework/modules/list-filters/mod.ts"
+import {
   printLayoutEndpoints,
   PrintLayoutErrorPolicy,
   printLayoutOperations,
 } from "../../../framework/modules/print-layouts/mod.ts"
 import {
   GoodsReceipt,
+  ChangedPurchaseDraft,
+  ChangePurchaseDraftInput,
   DraftedPurchaseOrder,
+  DraftPurchaseOrderInput,
+  PurchaseDraft,
   PrintedPurchaseOrder,
   PricedPurchaseOrder,
   ProcurementService,
@@ -58,6 +66,10 @@ import {
   PurchaseOrderStatus,
   SupplierAccount,
   SupplierPrice,
+  PurchaseLists,
+  PurchaseOrderPage,
+  ReceiptPage,
+  PurchaseReturnPage,
 } from "./mod.ts"
 
 const CreatedSupplierAccount = SupplierAccount.pipe(HttpApiSchema.status(201))
@@ -77,10 +89,23 @@ const DocumentLines = BoundedArray(
 ).check(Schema.isMinLength(1))
 
 export const ProcurementHttpGroup = HttpApiGroup.make("Procurement").add(
+  ...documentListEndpoints(
+    { one: "PurchaseReturn", many: "PurchaseReturns", page: PurchaseReturnPage },
+    "/procurement/return-list",
+  ),
+  ...documentListEndpoints(
+    { one: "PurchaseOrder", many: "PurchaseOrderDocuments", page: PurchaseOrderPage },
+    "/procurement/purchase-order-list",
+  ),
+  ...documentListEndpoints(
+    { one: "Receipt", many: "Receipts", page: ReceiptPage },
+    "/procurement/receipt-list",
+  ),
   HttpApiEndpoint.get("listSupplierAccounts", "/procurement/supplier-accounts", {
     headers: tenantHeaders,
     query: {
       search: Schema.optionalKey(ShortString),
+      relationshipId: Schema.optionalKey(Uuid),
       limit: Schema.optionalKey(
         Schema.NumberFromString.pipe(
           Schema.check(Schema.isInt()),
@@ -175,18 +200,29 @@ export const ProcurementHttpGroup = HttpApiGroup.make("Procurement").add(
   HttpApiEndpoint.post("draftPurchaseOrder", "/procurement/purchase-order-drafts", {
     headers: tenantHeaders,
     payload: Schema.Struct({
+      purchaseOrderId: DraftPurchaseOrderInput.fields.purchaseOrderId,
       supplierAccountId: Uuid,
       currency: PurchaseCurrency,
-      lines: BoundedArray(
-        Schema.Struct({
-          productId: Uuid,
-          quantity: PositiveQuantity,
-          unitPrice: Schema.optionalKey(FinancialMajorAmount),
-          taxCodeId: Schema.optionalKey(Schema.NullOr(Uuid)),
-        }),
-      ).check(Schema.isMinLength(1)),
+      lines: DraftPurchaseOrderInput.fields.lines,
     }),
     success: CreatedPricedPurchaseOrder,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getPurchaseDraft", "/procurement/purchase-orders/:id/draft", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: PurchaseDraft,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put("changePurchaseDraft", "/procurement/purchase-orders/:id/draft", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({
+      revision: ChangePurchaseDraftInput.fields.revision,
+      currency: PurchaseCurrency,
+      lines: ChangePurchaseDraftInput.fields.lines,
+    }),
+    success: ChangedPurchaseDraft,
     error: errors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.post("closePurchaseRest", "/procurement/purchase-orders/:id/close-rest", {
@@ -316,9 +352,12 @@ export const ProcurementHttpErrors = apiErrorMapping({
   PurchaseOrderLineNotFound: "not_found",
   ProductNotFound: "not_found",
   ApprovalLegalEntityMismatch: "conflict",
+  ApprovalRateMissing: "conflict",
   PurchaseOrderApprovalRequired: "conflict",
   PurchaseReturnExceedsReceipt: "conflict",
   PurchaseDocumentIdInUse: "conflict",
+  PurchaseDraftChanged: "conflict",
+  PurchaseLineHasDates: "conflict",
   ReceiptOrdersOfOneSupplier: "conflict",
   StockUnavailable: "conflict",
   TrackedIdentityInvalid: "conflict",
@@ -370,7 +409,25 @@ export const ProcurementHttpHandlers = HttpApiBuilder.group(
       const layouts = printLayoutOperations(yield* PurchaseOrderLayout)
       const readYourWrites = yield* Effect.serviceOption(PostgresReadYourWrites)
 
+      const lists = yield* PurchaseLists
+      const orderList = documentListOperations(lists.orders)
+      const receiptList = documentListOperations(lists.receipts)
+
+      const returnList = documentListOperations(lists.returns)
+
       return handlers
+        .handle("listPurchaseReturns", returnList.list)
+        .handle("describePurchaseReturnFilters", returnList.describe)
+        .handle("countPurchaseReturns", returnList.count)
+        .handle("countPurchaseReturnValues", returnList.countValues)
+        .handle("listPurchaseOrderDocuments", orderList.list)
+        .handle("describePurchaseOrderFilters", orderList.describe)
+        .handle("countPurchaseOrderDocuments", orderList.count)
+        .handle("countPurchaseOrderValues", orderList.countValues)
+        .handle("listReceipts", receiptList.list)
+        .handle("describeReceiptFilters", receiptList.describe)
+        .handle("countReceipts", receiptList.count)
+        .handle("countReceiptValues", receiptList.countValues)
         .handle(
           "listSupplierAccounts",
           Effect.fn("Http.Procurement.listSupplierAccounts")(function* ({ headers, query }) {
@@ -548,6 +605,37 @@ export const ProcurementHttpHandlers = HttpApiBuilder.group(
               documents.draftPurchaseOrder({
                 principal,
                 tenantId: headers["x-tenant-id"],
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "getPurchaseDraft",
+          Effect.fn("Http.Procurement.getPurchaseDraft")(function* ({ headers, params }) {
+            const principal = yield* CurrentPrincipal
+            const tenantId = headers["x-tenant-id"]
+
+            return yield* coreApiEffect(
+              documents.getPurchaseDraft({ principal, tenantId, purchaseOrderId: params.id }),
+            )
+          }),
+        )
+        .handle(
+          "changePurchaseDraft",
+          Effect.fn("Http.Procurement.changePurchaseDraft")(function* ({
+            headers,
+            params,
+            payload,
+          }) {
+            const principal = yield* CurrentPrincipal
+            const tenantId = headers["x-tenant-id"]
+
+            return yield* coreApiEffect(
+              documents.changePurchaseDraft({
+                principal,
+                tenantId,
+                purchaseOrderId: params.id,
                 ...payload,
               }),
             )

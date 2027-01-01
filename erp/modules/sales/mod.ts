@@ -43,6 +43,7 @@ export type {
 
 export {
   CreditLimitExceeded,
+  CreditRateMissing,
   SalesOrderApprovalRequired,
   CustomerAlreadyExists,
   CustomerNotFound,
@@ -81,6 +82,8 @@ export {
 
 export type { CreditStanding as CreditStandingType } from "./src/credit.ts"
 
+export { ChangeOrderDraftInput, OrderDraft } from "./src/drafts-contract.ts"
+
 export { SalesModule } from "./manifest.ts"
 
 export {
@@ -96,6 +99,8 @@ export {
   DeliverySummary,
   DeliverySummaryInput,
   DraftQuotationInput,
+  ChangeQuotationDraftInput,
+  QuotationDraft,
   ExpireQuotationsInput,
   FulfillmentLine,
   CloseOrderRestInput,
@@ -172,6 +177,10 @@ export {
   ReturnApprovalRequired,
   ReturnExceedsDelivery,
   ReturnIdInUse,
+  SalesDocumentIdInUse,
+  SalesDraftChanged,
+  OrderFollowsQuotation,
+  OrderLineHasDates,
   ReturnInvalidState,
   ReturnNotFound,
   AdvanceOutstanding,
@@ -212,3 +221,16 @@ export {
 } from "./src/returns-contract.ts"
 
 export { discountedPrice, SalesDocumentsLive } from "./src/documents.ts"
+
+export {
+  CustomerPage,
+  DeliveryPage,
+  OrderPage,
+  QuotationPage,
+  ReturnPage,
+  SalesLists,
+} from "./src/lists-contract.ts"
+
+export { SalesListsLive } from "./src/lists.ts"
+
+export { salesListViews } from "./src/list-views.ts"

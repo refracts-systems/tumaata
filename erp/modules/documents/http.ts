@@ -22,6 +22,7 @@ import {
   CustomerPositionInput,
   DocumentChain,
   DocumentReference,
+  DocumentSearch,
   DocumentsService,
   FlowEntryType,
   LotTrace,
@@ -29,6 +30,8 @@ import {
   PayableStage,
   Pipeline,
   ReceivableStage,
+  Search,
+  SearchInput,
   StageDocuments,
   ReferencesInput,
   SerialTrace,
@@ -58,6 +61,14 @@ export const DocumentsHttpGroup = HttpApiGroup.make("Documents")
       headers: TenantHeaders,
       query: { number: TrimmedText(64) },
       success: Lookup,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.get("searchDocuments", "/documents/search", {
+      headers: TenantHeaders,
+      query: { legalEntityId: Uuid, text: SearchInput.fields.text },
+      success: Search,
       error: ApiErrors,
     }).middleware(BearerAuth),
   )
@@ -140,6 +151,7 @@ export const DocumentsHttpHandlers = HttpApiBuilder.group(
   (handlers) =>
     Effect.gen(function* () {
       const documents = yield* DocumentsService
+      const everywhere = yield* DocumentSearch
 
       return handlers
         .handle(
@@ -159,6 +171,16 @@ export const DocumentsHttpHandlers = HttpApiBuilder.group(
 
             return yield* DocumentsHttpErrors.apiEffect(
               documents.lookup({ principal, tenantId: headers["x-tenant-id"], ...query }),
+            )
+          }),
+        )
+        .handle(
+          "searchDocuments",
+          Effect.fn("Http.Documents.searchDocuments")(function* ({ headers, query }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* DocumentsHttpErrors.apiEffect(
+              everywhere.search({ principal, tenantId: headers["x-tenant-id"], ...query }),
             )
           }),
         )

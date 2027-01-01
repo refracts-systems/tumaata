@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, lt, lte, sql } from "drizzle-orm"
+import { and, asc, eq, lt, sql } from "drizzle-orm"
 import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
@@ -10,13 +10,13 @@ import {
   orderLines,
   orderLineTerms,
   orders,
-  priceListItems,
   priceLists,
   quotationLines,
   quotations,
 } from "../../../../db/schema/sales.ts"
 import {
   Database,
+  draftWriters,
   formatSignedMinor,
   isDatabaseConstraint,
   requireExactMajorToMinor,
@@ -32,8 +32,6 @@ import {
 } from "../../../../framework/modules/authorization/mod.ts"
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
 import { PartyService } from "../../party/mod.ts"
-import { requireActiveProducts } from "../../product/mod.ts"
-import { TaxService } from "../../tax/mod.ts"
 import { makePipeline, orderIn } from "./pipeline.ts"
 import { SalesCapabilities } from "./capabilities.ts"
 import { committedAmount, CreditExposure, standingOf } from "./credit.ts"
@@ -45,7 +43,6 @@ import {
   CreatePriceListInput,
   CreditStandingInput,
   type Delivery,
-  DraftQuotationInput,
   AcceptQuotationInput,
   ExpireQuotationsInput,
   type NumberCandidate,
@@ -78,13 +75,11 @@ import {
   OrderLineNotFound,
   PriceListAlreadyExists,
   PriceListNotFound,
-  ProductPriceNotFound,
-  SalesPriceCurrencyConflict,
-  SalesPriceCurrencyRequired,
   QuotationInvalidState,
   QuotationApprovalRequired,
   QuotationLapsed,
   QuotationNotFound,
+  SalesDraftChanged,
   SalesOrderInvalidState,
   SalesOrderNotFound,
 } from "./errors.ts"
@@ -92,25 +87,21 @@ import { anOrderOfDelivery, deliveredOrders } from "./delivery-orders.ts"
 import { orderValue, readObligations, settledFor } from "./obligations.ts"
 import { makePriceListOperations } from "./price-lists.ts"
 import { makeRequestOrderApproval } from "./order-approval.ts"
-import { pricesInEffect } from "./price-plan.ts"
 import {
   basisPoints,
-  decideLinePricing,
   decideQuotationTransition,
   isPastValidity,
   discountedPrice,
   formatPercent,
   highestDiscount,
   lineTotal,
-  LinePricing,
   normalizeMoney,
-  priceCurrencyConflict,
   QuotationTransition,
-  sumLineTotals,
 } from "./quotation.ts"
 import type * as Schema from "effect/Schema"
 import { makeFindReferences } from "./references.ts"
 import { makeAdvanceHold, makeAdvanceRequests } from "./advances.ts"
+import { makeSalesDrafts } from "./drafts.ts"
 import { makeOrderDates } from "./order-dates.ts"
 import { makeDeliveryPunctuality } from "./punctuality.ts"
 import { closedUnits, closeRestOf } from "./order-rest.ts"
@@ -178,16 +169,12 @@ const partOf = (delivery: OrdersDelivery, orderId: string): Delivery => ({
     .map(({ orderLineId, productId, quantity }) => ({ orderLineId, productId, quantity })),
 })
 
-/** A line without a text stores none. */
-const textOf = (line: { readonly description?: string }) => line.description ?? null
-
 export const makeSalesDocumentService = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
   const authorized = scopedCommand(authorization)
   const reaching = reachingCommand(authorization)
   const party = yield* PartyService
-  const tax = yield* TaxService
   const exposure = yield* CreditExposure
   const requireAdvance = yield* makeAdvanceHold
   const numbering = yield* NumberingService
@@ -346,59 +333,86 @@ export const makeSalesDocumentService = Effect.gen(function* () {
       "sales.quotation.transition.atomic",
     )
 
+  const revisionOf = (tenantId: string, quotationId: string) =>
+    database
+      .query(
+        (db) =>
+          db
+            .select({ revision: quotations.draftRevision })
+            .from(quotations)
+            .where(and(eq(quotations.tenantId, tenantId), eq(quotations.id, quotationId))),
+        "sales.quotation.revision",
+      )
+      .pipe(Effect.map(([row]) => row?.revision ?? 0))
+
   /**
-   * Refuses a quotation whose policy asks for an approval it does not have. Its lines never change
-   * after the draft, so this runs before the transition, and the request it makes is kept. Gives the approved
-   * request, for the transition to use.
+   * Refuses a quotation whose policy asks for an approval it does not have. This runs before the transition, so
+   * that the request it makes is kept. Gives the approved request for the transition to use, and the revision
+   * that was looked at, because the draft may change in between.
    */
   const requireApproval = Effect.fnUntraced(function* (
     { principal, tenantId, quotationId }: Schema.Schema.Type<typeof QuotationCommandInput>,
     mayChange: MayUseEntity,
   ) {
+    const revision = yield* revisionOf(tenantId, quotationId)
     const quotation = yield* loadQuotation(tenantId, quotationId, false)
     yield* mayChange(quotation.legalEntityId)
 
-    if (quotation.status !== "draft") return undefined
+    if (quotation.status !== "draft") return { revision }
 
     const scope = { principal, tenantId }
     const { subjectType } = QuotationApprovalSubject
 
     const facts = {
+      legalEntityId: quotation.legalEntityId,
       amount: quotation.total,
+      currency: quotation.currency ?? null,
       measures: { discount_percent: highestDiscount(quotation.lines) },
     }
 
-    if (!(yield* approvals.isRequired({ ...scope, subjectType, ...facts }))) return undefined
+    if (!(yield* approvals.isRequired({ ...scope, subjectType, ...facts }))) return { revision }
 
     const subject = { subjectType, subjectId: quotationId }
 
-    const drafter = yield* database.query(
-      (db) =>
-        db
-          .select({ createdBy: quotations.createdBy })
-          .from(quotations)
-          .where(
-            and(
-              eq(quotations.tenantId, tenantId),
-              eq(quotations.id, quotationId),
-              isNotNull(quotations.createdBy),
-            ),
-          ),
-      "sales.quotation.drafter",
+    // Asked while the quotation is held, so that a change cannot slip between what was read and the request.
+    const submit = database.withTransaction(
+      Effect.gen(function* () {
+        const [held] = yield* database.query(
+          (db) =>
+            db
+              .select({
+                createdBy: quotations.createdBy,
+                changedBy: quotations.draftChangedBy,
+                revision: quotations.draftRevision,
+              })
+              .from(quotations)
+              .where(and(eq(quotations.tenantId, tenantId), eq(quotations.id, quotationId)))
+              .for("update"),
+          "sales.quotation.hold",
+        )
+
+        if (held!.revision !== revision) {
+          return yield* Effect.fail(
+            new SalesDraftChanged({ tenantId, documentId: quotationId, revision: held!.revision }),
+          )
+        }
+
+        return yield* approvals.submit({
+          ...scope,
+          ...subject,
+          ...facts,
+          contributors: draftWriters(held!),
+          reason: `Quotation with a discount of up to ${facts.measures.discount_percent}%`,
+        })
+      }),
+      "sales.quotation.approval.atomic",
     )
 
-    const request =
-      (yield* approvals.getForSubject({ ...scope, ...subject })) ??
-      (yield* approvals.submit({
-        ...scope,
-        ...subject,
-        ...facts,
-        contributors: drafter.map(({ createdBy }) => createdBy!),
-        legalEntityId: quotation.legalEntityId,
-        reason: `Quotation with a discount of up to ${facts.measures.discount_percent}%`,
-      }))
+    const request = (yield* approvals.getForSubject({ ...scope, ...subject })) ?? (yield* submit)
 
-    if (request.status === "approved" && standsFor(request, facts)) return request.id
+    if (request.status === "approved" && standsFor(request, facts)) {
+      return { revision, requestId: request.id }
+    }
 
     return yield* Effect.fail(
       new QuotationApprovalRequired({ tenantId, quotationId, status: request.status }),
@@ -444,7 +458,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     const confirmed = yield* database.query(
       (db) =>
         db
-          .select({ id: orders.id, total: orderValue })
+          .select({ id: orders.id, total: orderValue, currency: orders.currency })
           .from(orders)
           .where(
             and(
@@ -461,15 +475,18 @@ export const makeSalesDocumentService = Effect.gen(function* () {
       orderIds: confirmed.map((order) => order.id),
     })
 
-    return standingOf(
-      customerId,
-      customer.creditLimit,
-      balance,
-      committedAmount(
-        confirmed.map((order) => order.total),
-        invoiced,
-      ),
-    )
+    const amounts = confirmed.map(({ total, currency }) => ({ amount: total, currency }))
+
+    const totals =
+      customer.legalEntityId === null
+        ? confirmed.map((order) => order.total)
+        : yield* exposure.inBaseCurrency({
+            tenantId,
+            legalEntityId: customer.legalEntityId,
+            amounts,
+          })
+
+    return standingOf(customerId, customer.creditLimit, balance, committedAmount(totals, invoiced))
   })
 
   const getCreditStanding = Effect.fn("SalesDocumentService.getCreditStanding")(function* (
@@ -678,150 +695,6 @@ export const makeSalesDocumentService = Effect.gen(function* () {
       return { ...customer, priceListId: decoded.priceListId }
     },
   )
-
-  const draftQuotation = Effect.fn("SalesDocumentService.draftQuotation")(function* (
-    input: Schema.Codec.Encoded<typeof DraftQuotationInput>,
-  ) {
-    const { decoded, require } = yield* reaching(
-      DraftQuotationInput,
-      SalesCapabilities.quotationCreate,
-    )(input)
-
-    const customer = yield* loadCustomer(decoded.tenantId, decoded.customerId)
-    yield* require(customer.legalEntityId)
-    const productIds = [...new Set(decoded.lines.map((line) => line.productId))]
-
-    yield* requireActiveProducts(database, decoded.tenantId, productIds)
-
-    const listed =
-      customer.priceListId === null
-        ? []
-        : yield* database.query(
-            (db) =>
-              db
-                .select({
-                  productId: priceListItems.productId,
-                  effectiveFrom: priceListItems.effectiveFrom,
-                  effectiveTo: priceListItems.effectiveTo,
-                  unitPrice: priceListItems.unitPrice,
-                  currency: priceLists.currency,
-                })
-                .from(priceLists)
-                .leftJoin(
-                  priceListItems,
-                  and(
-                    eq(priceListItems.tenantId, priceLists.tenantId),
-                    eq(priceListItems.priceListId, priceLists.id),
-                    inArray(priceListItems.productId, productIds),
-                    lte(priceListItems.effectiveFrom, decoded.today),
-                  ),
-                )
-                .where(
-                  and(
-                    eq(priceLists.tenantId, decoded.tenantId),
-                    eq(priceLists.id, customer.priceListId!),
-                  ),
-                ),
-            "sales.price_list.prices",
-          )
-
-    const listedCurrency = listed[0]?.currency
-
-    const conflict = priceCurrencyConflict(decoded.currency, listedCurrency)
-
-    if (conflict !== undefined) return yield* Effect.fail(new SalesPriceCurrencyConflict(conflict))
-
-    const currency = listedCurrency ?? decoded.currency
-
-    const prices = pricesInEffect(listed, decoded.today)
-
-    const defaults = decoded.lines.some((line) => line.taxCodeId === undefined)
-      ? yield* tax.determineTaxCodes({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          direction: "sales",
-          productIds,
-        })
-      : new Map<string, string | null>()
-
-    const lines = []
-
-    for (const line of decoded.lines) {
-      const pricing = decideLinePricing(
-        line,
-        prices.get(line.productId),
-        defaults.get(line.productId),
-      )
-
-      if (LinePricing.$is("PriceNotFound")(pricing)) {
-        return yield* Effect.fail(
-          new ProductPriceNotFound({ tenantId: decoded.tenantId, productId: line.productId }),
-        )
-      }
-
-      lines.push({
-        id: uuidv7(),
-        productId: line.productId,
-        quantity: line.quantity,
-        listPrice: pricing.listPrice,
-        discountPercent: pricing.discountPercent,
-        unitPrice: pricing.unitPrice,
-        taxCodeId: pricing.taxCodeId,
-        description: textOf(line),
-      })
-    }
-
-    if (currency === undefined) return yield* Effect.fail(new SalesPriceCurrencyRequired({}))
-
-    const priced = lines.map((line) => ({
-      ...line,
-      lineTotal: lineTotal(line.unitPrice, line.quantity),
-    }))
-
-    const total = sumLineTotals(priced.map((line) => line.lineTotal))
-    const quotationId = uuidv7()
-    yield* database.transaction(async (tx) => {
-      await tx.insert(quotations).values({
-        id: quotationId,
-        tenantId: decoded.tenantId,
-        customerId: customer.id,
-        total,
-        legalEntityId: customer.legalEntityId,
-        validUntil: decoded.validUntil,
-        currency,
-        createdBy: decoded.principal.userAccountId,
-      })
-      await tx.insert(quotationLines).values(
-        priced.map((line) => ({
-          id: line.id,
-          tenantId: decoded.tenantId,
-          quotationId,
-          productId: line.productId,
-          quantity: line.quantity,
-          listPrice: line.listPrice,
-          discountPercent: line.discountPercent,
-          unitPrice: line.unitPrice,
-          taxCodeId: line.taxCodeId,
-          description: line.description,
-        })),
-      )
-    }, "sales.quotation.draft")
-
-    const quotation = {
-      id: quotationId,
-      tenantId: decoded.tenantId,
-      customerId: customer.id,
-      legalEntityId: customer.legalEntityId,
-      status: "draft" as const,
-      number: null,
-      validUntil: decoded.validUntil,
-      currency,
-      total,
-      lines: priced,
-    }
-
-    return quotation
-  })
 
   const getQuotation = Effect.fn("SalesDocumentService.getQuotation")(function* (
     input: Schema.Codec.Encoded<typeof QuotationCommandInput>,
@@ -1569,11 +1442,11 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     ...(yield* makeReturnOperations),
     ...(yield* makeAdvanceRequests),
     ...(yield* makeOrderDates),
+    ...(yield* makeSalesDrafts({ customer: loadCustomer, quotation: loadQuotation })),
     ...(yield* makeDeliveryPunctuality),
     ...(yield* makeInvoicingOperations),
     ...(yield* makeCustomerObligations),
     assignCustomerPriceList,
-    draftQuotation,
     getQuotation,
     requestOrderApproval,
     sendQuotation: Effect.fn("SalesDocumentService.sendQuotation")(function* (
@@ -1584,11 +1457,20 @@ export const makeSalesDocumentService = Effect.gen(function* () {
         SalesCapabilities.quotationSend,
       )(input)
 
-      const requestId = yield* requireApproval(decoded, require)
+      const { revision, requestId } = yield* requireApproval(decoded, require)
       const { principal, tenantId, quotationId } = decoded
 
-      // Its approver may have taken it back since it was read (ADR-0276).
-      return yield* transition(decoded, "draft", "sent", require, () =>
+      const requireSameDraft = revisionOf(tenantId, quotationId).pipe(
+        Effect.flatMap((current) =>
+          current === revision
+            ? Effect.void
+            : Effect.fail(
+                new SalesDraftChanged({ tenantId, documentId: quotationId, revision: current }),
+              ),
+        ),
+      )
+
+      const useApproved =
         requestId === undefined
           ? Effect.void
           : approvals
@@ -1601,7 +1483,12 @@ export const makeSalesDocumentService = Effect.gen(function* () {
                         new QuotationApprovalRequired({ tenantId, quotationId, status: "pending" }),
                       ),
                 ),
-              ),
+              )
+
+      // Since they were read, the draft may have changed, and its approver may have taken the approval back
+      // (ADR-0276).
+      return yield* transition(decoded, "draft", "sent", require, () =>
+        Effect.andThen(requireSameDraft, useApproved),
       )
     }),
     acceptQuotation: Effect.fn("SalesDocumentService.acceptQuotation")(function* (

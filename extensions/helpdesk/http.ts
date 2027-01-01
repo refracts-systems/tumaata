@@ -420,6 +420,7 @@ export const HelpdeskHttpErrors = apiErrorMapping({
   ...BaseApiErrorPolicy,
   // Sales answers for the return that a ticket opens (ADR-0286).
   ApprovalLegalEntityMismatch: "conflict",
+  ApprovalRateMissing: "conflict",
   DeliveryNotFound: "not_found",
   DeliveryNotProven: "conflict",
   HandoverAlreadyDecided: "conflict",

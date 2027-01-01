@@ -962,6 +962,15 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           const database = yield* Database
 
+          // The customer has a credit limit, which needs the value of the order in the base currency.
+          yield* Effect.promise(
+            () => client`
+              insert into accounting.exchange_rates
+                (tenant_id, from_currency, to_currency, rate_date, rate, entered_by)
+              values (${tenantId}, 'USD', 'IDR', '1970-01-01', 1, 'treasury')
+            `,
+          )
+
           const currencyProbe = yield* Effect.flip(
             database.withTransaction(
               Effect.gen(function* () {

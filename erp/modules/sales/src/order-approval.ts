@@ -8,10 +8,12 @@ import { orders } from "../../../../db/schema/sales.ts"
 import {
   Database,
   type DatabaseFailure,
+  draftWriters,
   FinancialMajorAmount,
   Uuid,
 } from "../../../../framework/foundation/mod.ts"
 import {
+  type ApprovalRateMissing,
   ApprovalService,
   type ApprovalSubject,
   standsFor,
@@ -52,7 +54,7 @@ export const impliedDiscount = (listPrice: string, unitPrice: string) => {
     : formatPercent(basisPoints(below) + 1n)
 }
 
-/** What a direct order gives away, read once when it is drafted; its lines never change after. */
+/** What a direct order gives away, read when its lines are written. */
 export const orderPricing = (
   lines: ReadonlyArray<{ readonly itemId: string; readonly unitPrice: string }>,
   listed: ReadonlyMap<string, string>,
@@ -88,7 +90,7 @@ export interface OrderApprovalCheck {
     readonly principal: Schema.Schema.Type<typeof Principal>
     readonly tenantId: string
     readonly orderId: string
-  }) => Effect.Effect<string | null, CommonFailure>
+  }) => Effect.Effect<string | null, ApprovalRateMissing | CommonFailure>
 }
 
 export const OrderApprovalCheck = Context.Service<OrderApprovalCheck>("tumaata/OrderApprovalCheck")
@@ -107,6 +109,8 @@ export const RequestOrderApprovalInput = Schema.Struct({
 export const OrderApproval = Schema.Struct({
   orderId: Uuid,
   amount: FinancialMajorAmount,
+  /** Of the amount; null is the base currency of the legal entity. */
+  currency: Schema.NullOr(Schema.String),
   discountPercent: Schema.String,
   /** An order from a quotation was reviewed before its quotation was sent. */
   priceBasis: Schema.Literals(["quotation", "listed", "unlisted"]),
@@ -120,29 +124,36 @@ const makeOrderReview = Effect.gen(function* () {
   const database = yield* Database
   const approvals = yield* ApprovalService
 
-  const load = ({ tenantId, orderId }: { readonly tenantId: string; readonly orderId: string }) =>
+  const load = (
+    { tenantId, orderId }: { readonly tenantId: string; readonly orderId: string },
+    hold = false,
+  ) =>
     database
-      .query(
-        (db) =>
-          db
-            .select({
-              status: orders.status,
-              amount: orders.total,
-              discountPercent: orders.discountPercent,
-              priceBasis: orders.priceBasis,
-              legalEntityId: orders.legalEntityId,
-              createdBy: orders.createdBy,
-            })
-            .from(orders)
-            .where(and(eq(orders.tenantId, tenantId), eq(orders.id, orderId))),
-        "sales.order.review",
-      )
+      .query((db) => {
+        const query = db
+          .select({
+            status: orders.status,
+            amount: orders.total,
+            currency: orders.currency,
+            discountPercent: orders.discountPercent,
+            priceBasis: orders.priceBasis,
+            legalEntityId: orders.legalEntityId,
+            createdBy: orders.createdBy,
+            changedBy: orders.draftChangedBy,
+          })
+          .from(orders)
+          .where(and(eq(orders.tenantId, tenantId), eq(orders.id, orderId)))
+
+        return hold ? query.for("update") : query
+      }, "sales.order.review")
       .pipe(Effect.map(([row]) => row && { ...row, amount: row.amount ?? "0.00" }))
 
   type Order = NonNullable<Effect.Success<ReturnType<typeof load>>>
 
-  const factsOf = ({ amount, discountPercent, priceBasis }: Order) => ({
+  const factsOf = ({ legalEntityId, amount, currency, discountPercent, priceBasis }: Order) => ({
+    legalEntityId,
     amount,
+    currency,
     measures: { discount_percent: discountPercent, price_basis: priceBasis },
   })
 
@@ -158,7 +169,7 @@ const makeOrderReview = Effect.gen(function* () {
           ...factsOf(order),
         })
 
-  return { load, factsOf, isAsked, approvals }
+  return { load, factsOf, isAsked, approvals, database }
 })
 
 const makeOrderApprovalCheck = Effect.gen(function* () {
@@ -193,7 +204,7 @@ export const OrderApprovalCheckLive = Layer.effect(OrderApprovalCheck, makeOrder
 /** Asks for the approval; confirming only reads it, so a refused confirmation leaves nothing behind. */
 export const makeRequestOrderApproval = Effect.gen(function* () {
   const reaching = reachingCommand(yield* AuthorizationService)
-  const { load, factsOf, isAsked, approvals } = yield* makeOrderReview
+  const { load, factsOf, isAsked, approvals, database } = yield* makeOrderReview
 
   return Effect.fn("SalesDocumentService.requestOrderApproval")(function* (
     input: Schema.Codec.Encoded<typeof RequestOrderApprovalInput>,
@@ -205,36 +216,42 @@ export const makeRequestOrderApproval = Effect.gen(function* () {
 
     const { principal, tenantId, orderId } = decoded
     const scope = { principal, tenantId }
-    const order = yield* load(decoded)
 
-    if (order === undefined)
-      return yield* Effect.fail(new SalesOrderNotFound({ tenantId, orderId }))
+    // The order is held, so that a change cannot slip between what is read here and the request.
+    return yield* database.withTransaction(
+      Effect.gen(function* () {
+        const order = yield* load(decoded, true)
 
-    yield* require(order.legalEntityId)
+        if (order === undefined)
+          return yield* Effect.fail(new SalesOrderNotFound({ tenantId, orderId }))
 
-    if (order.status !== "draft") {
-      return yield* Effect.fail(
-        new SalesOrderInvalidState({ tenantId, orderId, status: order.status }),
-      )
-    }
+        yield* require(order.legalEntityId)
 
-    const { amount, discountPercent, priceBasis, legalEntityId, createdBy } = order
-    const answer = { orderId, amount, discountPercent, priceBasis }
+        if (order.status !== "draft") {
+          return yield* Effect.fail(
+            new SalesOrderInvalidState({ tenantId, orderId, status: order.status }),
+          )
+        }
 
-    if (!(yield* isAsked(scope, order))) {
-      return { ...answer, status: null } satisfies OrderApproval
-    }
+        const { amount, currency, discountPercent, priceBasis } = order
+        const answer = { orderId, amount, currency, discountPercent, priceBasis }
 
-    const request = yield* approvals.submit({
-      ...scope,
-      subjectType: OrderApprovalSubject.subjectType,
-      subjectId: orderId,
-      ...factsOf(order),
-      contributors: createdBy === null ? [] : [createdBy],
-      legalEntityId,
-      reason: `Order with a discount of up to ${discountPercent}%`,
-    })
+        if (!(yield* isAsked(scope, order))) {
+          return { ...answer, status: null } satisfies OrderApproval
+        }
 
-    return { ...answer, status: request.status } satisfies OrderApproval
+        const request = yield* approvals.submit({
+          ...scope,
+          subjectType: OrderApprovalSubject.subjectType,
+          subjectId: orderId,
+          ...factsOf(order),
+          contributors: draftWriters(order),
+          reason: `Order with a discount of up to ${discountPercent}%`,
+        })
+
+        return { ...answer, status: request.status } satisfies OrderApproval
+      }),
+      "sales.order.approval.atomic",
+    )
   })
 })

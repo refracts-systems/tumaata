@@ -114,6 +114,7 @@ it.effect.skipIf(databaseUrl === undefined)(
                 subjectId: order.id,
                 legalEntityId,
                 amount,
+                currency: null,
                 reason: "approval amount under test",
               })
 

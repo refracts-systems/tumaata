@@ -11,10 +11,10 @@ import {
   PositiveQuantity,
   NonNegativeQuantity,
   TrimmedText,
-  LineDescription,
 } from "../../../../framework/foundation/mod.ts"
 import type {
   ApprovalLegalEntityMismatch,
+  ApprovalRateMissing,
   ApprovalRequest,
 } from "../../../../framework/modules/approvals/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
@@ -48,6 +48,7 @@ import type { ProductInactive, ProductNotFound } from "../../product/mod.ts"
 import type { TaxCodeNotFound } from "../../tax/mod.ts"
 import { PurchaseCurrency, PurchaseOrderStatus } from "./contract.ts"
 import { DocumentParty, PurchaseOrderDocumentPayload } from "./document.ts"
+import { PurchaseDraftLine, type PurchaseDraftOperations } from "./drafts-contract.ts"
 import type { PurchaseDateOperations } from "./order-dates-contract.ts"
 import type * as ProcurementErrors from "./errors.ts"
 
@@ -369,21 +370,11 @@ export const SetPurchaseOrderCurrencyInput = Schema.Struct({
 
 export const DraftPurchaseOrderInput = Schema.Struct({
   ...ScopedInput,
+  /** Chosen by the caller, so that sending the same order again returns it (ADR-0293). */
+  purchaseOrderId: Schema.optionalKey(Uuid),
   supplierAccountId: Uuid,
-
   currency: PurchaseCurrency,
-  lines: Schema.Array(
-    Schema.Struct({
-      productId: Uuid,
-      quantity: Quantity,
-      /** Overrides the supplier price. */
-      unitPrice: Schema.optionalKey(FinancialMajorAmount),
-      /** Overrides the product's default purchase tax code. */
-      taxCodeId: Schema.optionalKey(Schema.NullOr(Uuid)),
-      /** What this line is for, beyond the product: a stage of the work, a place, a period. */
-      description: Schema.optionalKey(LineDescription),
-    }),
-  )
+  lines: Schema.Array(Schema.Struct(PurchaseDraftLine))
     .check(Schema.isMinLength(1))
     .check(Schema.isMaxLength(200)),
 })
@@ -469,7 +460,7 @@ type ReceiptFailure =
  * with threshold approval, valued receipts at the purchase price, returns, and matching data for
  * supplier bills.
  */
-export interface PurchaseDocumentService extends PurchaseDateOperations {
+export interface PurchaseDocumentService extends PurchaseDateOperations, PurchaseDraftOperations {
   /**
    * Stops waiting for what was never received, for all lines or some. Before the first receipt an order
    * is cancelled instead. Repeatable: a line without a rest stays as it is.
@@ -503,6 +494,8 @@ export interface PurchaseDocumentService extends PurchaseDateOperations {
   ) => Effect.Effect<
     DraftedPurchaseOrder,
     | ApprovalLegalEntityMismatch
+    | ApprovalRateMissing
+    | ProcurementErrors.PurchaseDocumentIdInUse
     | TaxCodeNotFound
     | ProcurementErrors.SupplierAccountNotFound
     | ProcurementErrors.SupplierPriceNotFound
@@ -523,6 +516,7 @@ export interface PurchaseDocumentService extends PurchaseDateOperations {
   ) => Effect.Effect<
     PricedPurchaseOrder,
     | ApprovalLegalEntityMismatch
+    | ApprovalRateMissing
     | ProcurementErrors.PurchaseOrderNotFound
     | ProcurementErrors.PurchaseOrderInvalidState
     | ProcurementErrors.PurchaseOrderCurrencyRequired
@@ -547,6 +541,7 @@ export interface PurchaseDocumentService extends PurchaseDateOperations {
   ) => Effect.Effect<
     PurchaseMatching,
     | ApprovalLegalEntityMismatch
+    | ApprovalRateMissing
     | ProcurementErrors.PurchaseOrderApprovalRequired
     | ProcurementErrors.PurchaseOrderConfirmationIdempotencyConflict
     | ProcurementErrors.PurchaseOrderCurrencyRequired

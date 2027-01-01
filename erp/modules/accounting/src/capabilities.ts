@@ -27,4 +27,6 @@ export const AccountingCapabilities = {
   migrationSignOff: "accounting.migration.sign_off",
   exchangeRateConfigure: "accounting.exchange_rate.configure",
   exchangeRateRead: "accounting.exchange_rate.read",
+  /** Changes the views of a list that the company keeps for everybody or for a role. */
+  listViewConfigure: "accounting.list_view.configure",
 } as const

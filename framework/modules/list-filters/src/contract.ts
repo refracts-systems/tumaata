@@ -123,10 +123,18 @@ interface Declared {
 /** A field that the owner of a list declares, with the column it reads. An index has to serve it. */
 export type ListField = Declared &
   (
-    | { readonly kind: "money" | "date"; readonly column: SQLWrapper }
+    | { readonly kind: "money"; readonly column: SQLWrapper }
+    /** The day of an instant is the one in the time zone of the list. */
+    | { readonly kind: "date"; readonly column: SQLWrapper; readonly instant?: true }
     /** A `bigint` column is compared with whole numbers, because its index knows no others. */
     | { readonly kind: "number"; readonly column: SQLWrapper; readonly whole?: true }
-    | { readonly kind: "reference"; readonly column: SQLWrapper; readonly target: string }
+    | {
+        readonly kind: "reference"
+        readonly column: SQLWrapper
+        readonly target: string
+        /** For a column of a table beside the document: turns a condition on it into "it has such a row". */
+        readonly beside?: (reference: SQL) => SQL
+      }
     | {
         readonly kind: "choice"
         /** The rows of every code. A row can have several, or none when the field is nullable. */
@@ -134,6 +142,8 @@ export type ListField = Declared &
         /** For options that read a table beside the document: turns them into "it has such a row". */
         readonly beside?: (options: SQL) => SQL
       }
+    /** The values are what a company wrote, such as the category of a product; a ranked count names them. */
+    | { readonly kind: "choice"; readonly column: SQLWrapper }
   )
 
 export type ListFields = Readonly<Record<string, ListField>>

@@ -16,6 +16,12 @@ export const ListViewId = Schema.Union([
   Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9_]{0,39}$/)),
 ])
 
+const Columns = Schema.Array(ListFieldKey).check(
+  Schema.isMinLength(1),
+  Schema.isMaxLength(40),
+  Schema.isUnique(),
+)
+
 /** A view that the owner of a list declares; the screen names it in the reader's language. */
 export interface BuiltInListView {
   readonly id: string
@@ -51,6 +57,10 @@ export const ListViews = Schema.Struct({
   views: Schema.Array(ListView),
   /** Views above the list, in their order. */
   pinned: Schema.Array(ListViewId),
+  /** Every column that the list can show. */
+  available: Schema.Array(ListFieldKey),
+  /** What this person chose for a view without columns of its own; null for those of the list itself. */
+  columns: Schema.NullOr(Schema.Array(ListFieldKey)),
 })
 
 export type ListViews = Schema.Schema.Type<typeof ListViews>
@@ -63,13 +73,7 @@ export const SaveListViewPayload = Schema.Struct({
   roleId: Schema.optionalKey(Uuid),
   name: Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(60)),
   conditions: Schema.Array(ListCondition).check(Schema.isMaxLength(10)),
-  columns: Schema.optionalKey(
-    Schema.Array(ListFieldKey).check(
-      Schema.isMinLength(1),
-      Schema.isMaxLength(40),
-      Schema.isUnique(),
-    ),
-  ),
+  columns: Schema.optionalKey(Columns),
 }).check(
   Schema.makeFilter(({ audience, roleId }) => audience === "company" || roleId === undefined, {
     expected: "a role only on a view of the company",
@@ -79,3 +83,11 @@ export const SaveListViewPayload = Schema.Struct({
 export const PinListViewsPayload = Schema.Struct({
   viewIds: Schema.Array(ListViewId).check(Schema.isMaxLength(maxPinnedViews), Schema.isUnique()),
 })
+
+/** Null takes the columns of the list itself again. */
+export const ChooseColumnsPayload = Schema.Struct({ columns: Schema.NullOr(Columns) })
+
+/** A list by the document type that it shows, for example `billing.supplier_bill`. */
+export const ListName = Schema.String.check(
+  Schema.isPattern(/^[a-z][a-z0-9_]{0,39}(\.[a-z][a-z0-9_]{0,39})+$/),
+)

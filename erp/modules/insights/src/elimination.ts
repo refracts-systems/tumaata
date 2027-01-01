@@ -2,7 +2,7 @@ import {
   formatSignedMinor,
   requireSignedMajorToMinor,
 } from "../../../../framework/foundation/mod.ts"
-import { translateAmount } from "./consolidation.ts"
+import { translateAmount } from "../../accounting/mod.ts"
 
 const minor = (value: string) => requireSignedMajorToMinor(value, 2)
 const major = (value: bigint) => formatSignedMinor(value, 2)

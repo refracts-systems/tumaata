@@ -20,6 +20,7 @@ import {
 import { AuthService, type AuthServiceContract } from "../../framework/modules/auth/mod.ts"
 import { partial } from "./partial.ts"
 import { NumberingLive } from "../../framework/modules/numbering/mod.ts"
+import { ApprovalCurrenciesLive } from "../../erp/runtime/adapters/approval-currencies.ts"
 import { ApprovalDeadlinesLive } from "../../erp/runtime/adapters/approval-deadlines.ts"
 import { ApprovalMemberWorkLive, ApprovalsLive } from "../../framework/modules/approvals/mod.ts"
 import {
@@ -37,8 +38,9 @@ import {
   AccountingFiscalCalendarLive,
   AccountingLive,
   GeneralLedgerLive,
+  JournalListLive,
 } from "../../erp/modules/accounting/mod.ts"
-import { StockKeepingLive } from "../../erp/modules/inventory/mod.ts"
+import { StockKeepingLive, StockListsLive } from "../../erp/modules/inventory/mod.ts"
 import {
   BillingCreditExposureLive,
   BillingInvoiceLayoutLive,
@@ -49,10 +51,12 @@ import {
   BillFieldsLive,
   BillingOpeningLive,
   BillListLive,
-  BillViewsLive,
+  InvoiceListLive,
+  CreditNoteListsLive,
+  PartyBalancesLive,
   BillPayableTerms,
 } from "../../erp/modules/billing/mod.ts"
-import { DocumentsLive } from "../../erp/modules/documents/mod.ts"
+import { DocumentSearchLive, DocumentsLive } from "../../erp/modules/documents/mod.ts"
 import { GovernanceLive } from "../../extensions/governance/mod.ts"
 import {
   HelpdeskLive,
@@ -67,11 +71,16 @@ import {
   WorkingCalendarLive,
 } from "../../erp/modules/situations/mod.ts"
 import { InsightsLive } from "../../erp/modules/insights/mod.ts"
-import { ExchangeRatesLive, MigrationSignOffLive } from "../../erp/modules/accounting/mod.ts"
+import {
+  CurrencyReaderLive,
+  ExchangeRatesLive,
+  MigrationSignOffLive,
+} from "../../erp/modules/accounting/mod.ts"
 import {
   DocumentColorsLive,
   LegalEntityDaysLive,
   OrgUnitsLive,
+  SupplierListLive,
 } from "../../erp/modules/party/mod.ts"
 import {
   IndonesianChartTemplatesLive,
@@ -90,6 +99,8 @@ import {
   ProcessJobEnqueuerLive,
   ProcessJobTimesLive,
 } from "../../erp/modules/process/mod.ts"
+import { ListEntityLive } from "../../erp/runtime/adapters/list-entity.ts"
+import { ListViewsLive } from "../../erp/runtime/adapters/list-views.ts"
 import {
   CashAccountDaysLive,
   OrderAdvancesLive,
@@ -99,18 +110,21 @@ import {
   PayableTermsReaderLive,
   ReceivableTermsReader,
   ReceivableTermsReaderLive,
+  PaymentListLive,
   SettlementLive,
 } from "../../erp/modules/settlement/mod.ts"
 import {
   productReferenceTarget,
   ProductFieldsLive,
   ProductLive,
+  ProductListLive,
 } from "../../erp/modules/product/mod.ts"
 import {
   OrderReceiptsReaderLive,
   ProcurementLive,
   ProcurementModule,
   PurchaseDocumentsLive,
+  PurchaseListsLive,
   PurchaseOrderLayoutLive,
 } from "../../erp/modules/procurement/mod.ts"
 import {
@@ -123,6 +137,7 @@ import {
   OrderReceivableTerms,
   CustomerGroupsLive,
   SalesDocumentsLive,
+  SalesListsLive,
   OrderApprovalCheckLive,
   SalesLive,
 } from "../../erp/modules/sales/mod.ts"
@@ -226,10 +241,37 @@ export const erpChainLayers = (
 
   const tax = TaxLive.pipe(Layer.provide(platform))
 
-  const creditExposure = BillingCreditExposureLive.pipe(Layer.provide(platform))
+  // A tenant of a chain test has no row in Auth, so its days are those of UTC; fresh, because a test may bring its own.
+  const legalEntityDays = Layer.fresh(LegalEntityDaysLive).pipe(
+    Layer.provide(
+      Layer.merge(
+        platform,
+        Layer.succeed(
+          AuthService,
+          partial<AuthServiceContract>()({
+            currentTenantDay: () =>
+              Effect.map(Clock.currentTimeMillis, (now) => ({
+                date: new Date(now).toISOString().slice(0, 10),
+                timeZone: "UTC",
+              })),
+          }),
+        ),
+      ),
+    ),
+  )
+
+  const currencyRequirements = Layer.merge(
+    CurrencyReaderLive.pipe(Layer.provide(platform)),
+    legalEntityDays,
+  )
+
+  const creditExposure = BillingCreditExposureLive.pipe(
+    Layer.provide(Layer.merge(platform, currencyRequirements)),
+  )
 
   const approvals = ApprovalsLive.pipe(
     Layer.provide(platform),
+    Layer.provide(ApprovalCurrenciesLive.pipe(Layer.provide(currencyRequirements))),
     Layer.provide(
       ApprovalDeadlinesLive.pipe(Layer.provide(WorkingCalendarLive.pipe(Layer.provide(platform)))),
     ),
@@ -339,25 +381,6 @@ export const erpChainLayers = (
     Layer.provide(Layer.mergeAll(platform, printLayouts, printLayoutPoints, party, customerGroups)),
   )
 
-  // A tenant of a chain test has no row in Auth, so its days are those of UTC; fresh, because a test may bring its own.
-  const legalEntityDays = Layer.fresh(LegalEntityDaysLive).pipe(
-    Layer.provide(
-      Layer.merge(
-        platform,
-        Layer.succeed(
-          AuthService,
-          partial<AuthServiceContract>()({
-            currentTenantDay: () =>
-              Effect.map(Clock.currentTimeMillis, (now) => ({
-                date: new Date(now).toISOString().slice(0, 10),
-                timeZone: "UTC",
-              })),
-          }),
-        ),
-      ),
-    ),
-  )
-
   const billing = BillingLive.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -388,11 +411,36 @@ export const erpChainLayers = (
     Layer.provide(Layer.mergeAll(platform, customFields, customFieldReferences)),
   )
 
-  const billList = BillListLive.pipe(
-    Layer.provide(Layer.mergeAll(platform, customFields, ledger, legalEntityDays)),
+  const listRequirements = Layer.merge(
+    platform,
+    ListEntityLive.pipe(Layer.provide(Layer.merge(ledger, legalEntityDays))),
   )
 
-  const billViews = BillViewsLive.pipe(Layer.provide(Layer.merge(platform, billList)))
+  const billList = BillListLive.pipe(Layer.provide(Layer.merge(listRequirements, customFields)))
+
+  const documentLists = Layer.mergeAll(
+    SalesListsLive,
+    PurchaseListsLive,
+    InvoiceListLive,
+    CreditNoteListsLive,
+    PaymentListLive,
+    SupplierListLive,
+    ProductListLive,
+    JournalListLive,
+    StockListsLive,
+  ).pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        listRequirements,
+        customFields,
+        PartyBalancesLive.pipe(Layer.provide(platform)),
+      ),
+    ),
+  )
+
+  const listViews = ListViewsLive.pipe(
+    Layer.provide(Layer.mergeAll(platform, billList, documentLists)),
+  )
 
   const billingOpening = BillingOpeningLive.pipe(
     Layer.provide(Layer.mergeAll(platform, ledger, party)),
@@ -427,6 +475,10 @@ export const erpChainLayers = (
         exchangeRates,
       ),
     ),
+  )
+
+  const documentSearch = DocumentSearchLive.pipe(
+    Layer.provide(Layer.mergeAll(documents, billList, documentLists)),
   )
 
   const orgUnits = OrgUnitsLive.pipe(Layer.provide(platform))
@@ -583,13 +635,15 @@ export const erpChainLayers = (
     billing,
     billFields,
     billList,
-    billViews,
+    documentLists,
+    listViews,
     billingOpening,
     settlement,
     approvals,
     inventory,
     procurement,
     purchasing,
+    documentSearch,
     documents,
     jobEnqueuer,
     situations,

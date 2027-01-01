@@ -31,7 +31,7 @@ const operators: Readonly<Record<ListFieldKind, ReadonlyArray<ListOperator>>> = 
 export interface FieldRules {
   readonly kind: ListFieldKind
   readonly nullable: boolean
-  /** The codes of a choice. */
+  /** The codes of a choice; a choice without them takes any text. */
   readonly codes?: ReadonlyArray<string>
   /** The currency of an amount. */
   readonly currency?: string
@@ -52,12 +52,12 @@ type Values = Extract<ListCondition, { readonly values: ReadonlyArray<string> }>
 type Range = { readonly from: string; readonly to: string; readonly currency?: string | undefined }
 
 const wrongValues = (
-  { kind, codes = ["true", "false"] }: FieldRules,
+  { kind, codes = kind === "boolean" ? ["true", "false"] : undefined }: FieldRules,
   { values }: Values,
 ): ReadonlyArray<string> | undefined => {
   if (kind === "reference") return values.every(isUuid) ? undefined : ["an id"]
 
-  return values.every((value) => codes.includes(value)) ? undefined : codes
+  return codes === undefined || values.every((value) => codes.includes(value)) ? undefined : codes
 }
 
 const wrongDates = ({ from, to }: Range) =>
@@ -148,7 +148,7 @@ export const isNegative = ({ operator }: ListCondition) => operator === "none_of
 /** The condition on a column, as if it were not negated. `today` is that of the list's owner. */
 export const predicateOf = (
   column: SQLWrapper,
-  type: "uuid" | "numeric" | "bigint" | "date",
+  type: "uuid" | "numeric" | "bigint" | "date" | "text",
   condition: ListCondition,
   today: string,
 ): SQL => {
@@ -184,11 +184,38 @@ export const predicateOf = (
   }
 }
 
+/** The same for a moment in time: a day is the time from its midnight to the next one, in the zone of the list. */
+const instantPredicate = (
+  column: SQLWrapper,
+  condition: ListCondition,
+  { today, timeZone }: ListDay,
+): SQL => {
+  const startOf = (day: string) => sql`(${day}::date::timestamp at time zone ${timeZone}::text)`
+
+  const days = (from: string, to: string) =>
+    sql`(${column} >= ${startOf(from)} and ${column} < ${startOf(addDays(to, 1))})`
+
+  switch (condition.operator) {
+    case "after":
+      return sql`${column} >= ${startOf(addDays(condition.value, 1))}`
+    case "before":
+      return sql`${column} < ${startOf(condition.value)}`
+    case "between":
+      return days(condition.from, condition.to)
+    case "past":
+      return sql`${column} < ${startOf(today)}`
+    case "next_days":
+      return days(today, addDays(today, condition.days))
+    default:
+      return predicateOf(column, "date", condition, today)
+  }
+}
+
 /** Neither false nor unknown; `exists` is never unknown, and only a plain `not` lets its index be used. */
 const isNot = (holds: SQL, exists: boolean) =>
   exists ? sql`not ${holds}` : sql`(${holds}) is not true`
 
-type Choice = Extract<ListField, { readonly kind: "choice" }>
+type Choice = Extract<ListField, { readonly options: unknown }>
 
 const choicePredicate = ({ options, beside }: Choice, condition: ListCondition): SQL => {
   const codes =
@@ -205,22 +232,50 @@ const choicePredicate = ({ options, beside }: Choice, condition: ListCondition):
 const columnType = (field: Exclude<ListField, Choice>) => {
   if (field.kind === "reference") return "uuid"
 
+  if (field.kind === "choice") return "text"
+
   if (field.kind === "date") return "date"
 
   return field.kind === "number" && field.whole ? "bigint" : "numeric"
 }
 
-const predicate = (field: ListField, condition: ListCondition, today: string) =>
-  field.kind === "choice"
-    ? choicePredicate(field, condition)
-    : predicateOf(field.column, columnType(field), condition, today)
+/** The day of the list, and the time zone that decides it. */
+interface ListDay {
+  readonly today: string
+  readonly timeZone: string
+}
 
-const rulesOf = (field: ListField, currency: string | undefined): FieldRules => ({
-  kind: field.kind,
-  nullable: field.nullable === true,
-  ...(field.kind === "choice" && { codes: Object.keys(field.options) }),
-  ...(field.kind === "money" && currency !== undefined && { currency }),
-})
+const columnPredicate = (
+  field: Exclude<ListField, Choice>,
+  condition: ListCondition,
+  day: ListDay,
+) => {
+  if (field.kind === "date" && field.instant) return instantPredicate(field.column, condition, day)
+
+  const holds = predicateOf(field.column, columnType(field), condition, day.today)
+
+  return field.kind === "reference" && field.beside !== undefined ? field.beside(holds) : holds
+}
+
+const predicate = (field: ListField, condition: ListCondition, day: ListDay) =>
+  "options" in field ? choicePredicate(field, condition) : columnPredicate(field, condition, day)
+
+const isBeside = (field: ListField) => "beside" in field && field.beside !== undefined
+
+/** The codes of a choice, when its owner fixes them. */
+export const codesOf = (field: ListField | undefined) =>
+  field !== undefined && "options" in field ? Object.keys(field.options) : undefined
+
+const rulesOf = (field: ListField, currency: string | undefined): FieldRules => {
+  const codes = codesOf(field)
+
+  return {
+    kind: field.kind,
+    nullable: field.nullable === true,
+    ...(codes !== undefined && { codes }),
+    ...(field.kind === "money" && currency !== undefined && { currency }),
+  }
+}
 
 export const describeField = (
   key: string,
@@ -232,10 +287,7 @@ export const describeField = (
   kind: field.kind,
   operators: operatorsOf(rulesOf(field, currency)),
   label: null,
-  options:
-    field.kind === "choice"
-      ? Object.keys(field.options).map((code) => ({ code, label: null }))
-      : null,
+  options: codesOf(field)?.map((code) => ({ code, label: null })) ?? null,
   referenceTarget: field.kind === "reference" ? field.target : null,
   currency: field.kind === "money" ? (currency ?? null) : null,
 })
@@ -249,10 +301,11 @@ export const compileConditions = Effect.fnUntraced(function* (options: {
   readonly fields: ListFields
   readonly conditions: ReadonlyArray<ListCondition>
   readonly today: string
+  readonly timeZone: string
   readonly currency: string | undefined
   readonly onLine: (line: SQL) => SQL
 }) {
-  const { tenantId, fields, today, onLine } = options
+  const { tenantId, fields, onLine } = options
   const where: Array<SQL> = []
   const lines: Array<SQL> = []
 
@@ -264,15 +317,11 @@ export const compileConditions = Effect.fnUntraced(function* (options: {
     }
 
     yield* requireAllowed(tenantId, rulesOf(field, options.currency), condition)
-    const holds = predicate(field, condition, today)
+    const holds = predicate(field, condition, options)
 
     if (isNegative(condition)) {
       // A row without a value is not that value either.
-      where.push(
-        field.line
-          ? isNot(onLine(holds), true)
-          : isNot(holds, field.kind === "choice" && field.beside !== undefined),
-      )
+      where.push(field.line ? isNot(onLine(holds), true) : isNot(holds, isBeside(field)))
     } else if (field.line) lines.push(holds)
     else where.push(holds)
   }

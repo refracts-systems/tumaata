@@ -49,6 +49,7 @@ import {
   BaseApiErrorPolicy,
   NeedsStepUp,
   apiErrorMapping,
+  invalidRequest,
 } from "../../../framework/modules/http/mod.ts"
 import {
   IdentityCapabilities,
@@ -57,6 +58,7 @@ import {
   MembershipManagerService,
   UserAccountService,
 } from "../../../framework/modules/identity/mod.ts"
+import { ListViewsHttpHandlers } from "../../../framework/modules/list-views/mod.ts"
 import { IdentityProviderStatus } from "../authentication/oidc.ts"
 import type { OidcAuthenticationConfiguration, OidcIssuerConfiguration } from "../config.ts"
 import { ErpHttpHandlers } from "../modules.gen.ts"
@@ -92,6 +94,7 @@ const coreApiErrorPolicy = {
   ManagerNotActiveMember: "conflict",
   SelfManagerForbidden: "conflict",
   ApprovalPolicyInvalid: "conflict",
+  ApprovalRateMissing: "conflict",
   ApprovalPolicyNotFound: "conflict",
   DelegationAlreadyRevoked: "conflict",
   DelegationInvalid: "conflict",
@@ -289,7 +292,7 @@ const AuthenticationHandlers = HttpApiBuilder.group(TumaataApi, "Authentication"
                 ? error
                 : error instanceof DatabaseFailure
                   ? new ApiServiceUnavailable({ code: "service_unavailable" })
-                  : new ApiConflict({ code: "invalid_request" }),
+                  : invalidRequest(error),
           ),
         ),
       )
@@ -1707,6 +1710,25 @@ export const ApprovalHandlers = HttpApiBuilder.group(TumaataApi, "Approvals", (h
         }),
       )
       .handle(
+        "followGeneralApprovalPolicy",
+        Effect.fn("Http.Approvals.followGeneralApprovalPolicy")(function* ({
+          headers,
+          params,
+          payload,
+        }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            approvals.followGeneralPolicy({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ...params,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
         "setApprovalExceptionTeam",
         Effect.fn("Http.Approvals.setApprovalExceptionTeam")(function* ({
           headers,
@@ -2008,5 +2030,6 @@ export const ApiHandlers = Layer.mergeAll(
   MembershipManagerHandlers,
   ApprovalHandlers,
   DocumentTemplateHandlers,
+  ListViewsHttpHandlers,
   ...ErpHttpHandlers,
 )

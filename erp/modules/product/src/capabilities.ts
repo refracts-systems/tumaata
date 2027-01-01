@@ -4,4 +4,6 @@ export const ProductCapabilities = {
   productCreate: "product.product.create",
   productChange: "product.product.change",
   customFieldConfigure: "product.custom_field.configure",
+  /** Changes the views of a list that the company keeps for everybody or for a role. */
+  listViewConfigure: "product.list_view.configure",
 } as const

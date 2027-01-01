@@ -449,7 +449,6 @@ export const makeQualityService = Effect.gen(function* () {
       ...scope,
       ...facts,
       subjectId: inspection.decisions[0]!.id,
-      legalEntityId: inspection.legalEntityId,
       reason: `Release ${accepted(parts)} of ${inspection.quantity} units of ${inspection.number}`,
     })
 

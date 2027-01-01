@@ -16,7 +16,10 @@ import {
   requireExactMajorToMinor,
 } from "../../../../framework/foundation/mod.ts"
 import { changeRule, type RuleChangeNote } from "../../../../framework/modules/authorization/mod.ts"
-import type { ApprovalServiceContract } from "../../../../framework/modules/approvals/mod.ts"
+import {
+  type ApprovalServiceContract,
+  statedAmount,
+} from "../../../../framework/modules/approvals/mod.ts"
 import type { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { OrderReceiptsReader } from "../../procurement/mod.ts"
 import { chargesOrder, makeOrdersOfBills, ORDER } from "./bill-orders.ts"
@@ -68,7 +71,7 @@ const atStake = (hold: Reasons) =>
 type Approval = Effect.Success<ReturnType<ApprovalServiceContract["getForSubject"]>>
 
 const approves = (approval: Approval, hold: Reasons) =>
-  approval?.status === "approved" && minor(approval.amount) >= atStake(hold)
+  approval?.status === "approved" && minor(statedAmount(approval).amount) >= atStake(hold)
 
 /** Keeps a bill from being paid while it differs from its order, or looks like another (BIL-BILL-2). */
 export const makeBillHolds = (
@@ -165,7 +168,10 @@ export const makeBillHolds = (
       principal: scope.principal,
       tenantId: scope.tenantId,
       subjectType: BillVarianceSubject,
+      legalEntityId: hold.legalEntityId,
       amount: major(atStake(hold)),
+      // A bill is posted in the base currency (BIL-BILL-1).
+      currency: null,
     }
 
     if (!(yield* approvals.isRequired(subject))) return null
@@ -173,7 +179,6 @@ export const makeBillHolds = (
     return yield* approvals.submit({
       ...subject,
       subjectId: hold.invoiceId,
-      legalEntityId: hold.legalEntityId,
       reason: [hold.supplierReference ?? hold.number, reason].filter(Boolean).join(": "),
     })
   })

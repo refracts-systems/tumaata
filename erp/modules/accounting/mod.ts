@@ -284,6 +284,10 @@ export { GeneralLedgerLive, makeGeneralLedgerService } from "./src/layers.ts"
 
 export { AccountingModule } from "./manifest.ts"
 
+export { scaled, translateAmount } from "./src/conversion.ts"
+
+export { CurrencyReader, CurrencyReaderLive } from "./src/currency-reader.ts"
+
 export {
   ExchangeRate,
   ExchangeRateInvalid,
@@ -303,3 +307,7 @@ export {
   SignOffMigrationInput,
   WithdrawMigrationSignOffInput,
 } from "./src/migration-sign-off.ts"
+
+export { JournalList, JournalListLive, JournalPage } from "./src/journal-list.ts"
+
+export { accountingListViews } from "./src/list-views.ts"

@@ -13,4 +13,6 @@ export const ProcurementCapabilities = {
   documentTemplateDesign: "procurement.document_template.design",
   documentTemplatePublish: "procurement.document_template.publish",
   printLayoutConfigure: "procurement.print_layout.configure",
+  /** Changes the views of a list that the company keeps for everybody or for a role. */
+  listViewConfigure: "procurement.list_view.configure",
 } as const

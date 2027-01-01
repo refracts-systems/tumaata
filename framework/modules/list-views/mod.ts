@@ -1,5 +1,7 @@
 export {
   type BuiltInListView,
+  ChooseColumnsPayload,
+  ListName,
   ListView,
   ListViewId,
   ListViews,
@@ -9,8 +11,15 @@ export {
   SaveListViewPayload,
 } from "./src/contract.ts"
 
-export { ListViewNameTaken, ListViewNotFound, TooManyListViews } from "./src/errors.ts"
+export {
+  ListNotFound,
+  ListViewNameTaken,
+  ListViewNotFound,
+  TooManyListViews,
+} from "./src/errors.ts"
 
-export { listViewEndpoints, ListViewErrorPolicy, listViewOperations } from "./src/http.ts"
+export { ListViewsHttpGroup, ListViewsHttpHandlers } from "./src/http.ts"
 
-export { type OwnerListViews, ownerListViewsLayer } from "./src/owner.ts"
+export type { ListViewOwner, OwnerListViews } from "./src/owner.ts"
+
+export { ListViewService, listViewsLayer } from "./src/service.ts"

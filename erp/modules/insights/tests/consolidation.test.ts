@@ -1,6 +1,7 @@
 import { assert, describe, it } from "@effect/vitest"
 
-import { consolidate, translateAmount } from "../src/consolidation.ts"
+import { translateAmount } from "../../accounting/mod.ts"
+import { consolidate } from "../src/consolidation.ts"
 
 describe("consolidation", () => {
   it("translates exactly and rounds half away from zero to the cent", () => {
