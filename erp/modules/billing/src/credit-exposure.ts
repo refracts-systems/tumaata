@@ -5,7 +5,9 @@ import * as Layer from "effect/Layer"
 
 import { invoiceLines, invoices } from "../../../../db/schema/billing.ts"
 import { Database } from "../../../../framework/foundation/mod.ts"
-import { CreditExposure } from "../../sales/mod.ts"
+import { CurrencyReader, translateAmount } from "../../accounting/mod.ts"
+import { LegalEntityDayService, todayOf } from "../../party/mod.ts"
+import { CreditExposure, CreditRateMissing } from "../../sales/mod.ts"
 
 /**
  * What a customer owes in a legal entity: the open amount of their invoices less the open amount of
@@ -16,6 +18,50 @@ export const BillingCreditExposureLive = Layer.effect(
   CreditExposure,
   Effect.gen(function* () {
     const database = yield* Database
+    const currencies = yield* CurrencyReader
+    const days = yield* LegalEntityDayService
+
+    const inBaseCurrency: CreditExposure["inBaseCurrency"] = Effect.fnUntraced(function* ({
+      tenantId,
+      legalEntityId,
+      amounts,
+    }) {
+      const stated = new Set(amounts.flatMap(({ currency }) => currency ?? []))
+
+      if (stated.size === 0) return amounts.map(({ amount }) => amount)
+
+      const toCurrency = (yield* currencies.baseCurrencies(tenantId)).get(legalEntityId) ?? null
+
+      const rates = new Map<string, string>()
+
+      for (const fromCurrency of stated) {
+        if (fromCurrency === toCurrency) {
+          rates.set(fromCurrency, "1")
+          continue
+        }
+
+        const found =
+          toCurrency === null
+            ? null
+            : yield* currencies.latestRate({
+                tenantId,
+                fromCurrency,
+                toCurrency,
+                asOf: yield* todayOf(days, { tenantId, legalEntityId }),
+              })
+
+        if (found === null) {
+          return yield* Effect.fail(new CreditRateMissing({ tenantId, fromCurrency, toCurrency }))
+        }
+
+        rates.set(fromCurrency, found.rate)
+      }
+
+      return amounts.map(({ amount, currency }) =>
+        currency === null ? amount : translateAmount(amount, rates.get(currency)!),
+      )
+    })
+
     /** A return takes its units out of the order's value, so its credit leaves the invoiced net too. */
     const returnCredits = alias(invoices, "return_credits")
     const creditLines = alias(invoiceLines, "credit_lines")
@@ -23,6 +69,7 @@ export const BillingCreditExposureLive = Layer.effect(
     const orderId = sql<string>`coalesce(${invoiceLines.orderId}, ${invoices.sourceId})`
 
     return {
+      inBaseCurrency,
       receivableBalance: (input) =>
         database
           .query(

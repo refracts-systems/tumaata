@@ -4,6 +4,7 @@ import * as Schema from "effect/Schema"
 import type { AnyColumn, SQL } from "drizzle-orm"
 
 import { DatabaseFailure, requireExactMajorToMinor } from "../../../../framework/foundation/mod.ts"
+import type { ApprovalRateMissing } from "../../../../framework/modules/approvals/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
 import type { ProductInactive } from "../../product/mod.ts"
@@ -28,6 +29,7 @@ import type {
 import type { SalesOrderStatus } from "./contract.ts"
 import {
   CreditLimitExceeded,
+  CreditRateMissing,
   CustomerAlreadyExists,
   CustomerLegalEntityRequired,
   CustomerNotFound,
@@ -136,6 +138,8 @@ export const toSalesOrder = (
 export interface CreditContext {
   readonly status: SalesOrderStatus
   readonly total: string
+  /** Null is the base currency of the legal entity. */
+  readonly currency: string | null
   readonly customerId: string
   readonly creditLimit: string | null
   readonly partyId: string | null
@@ -144,7 +148,11 @@ export interface CreditContext {
   /** The one stored on the order, which decides who may confirm it (ADR-0187). */
   readonly orderLegalEntityId: string | null
   /** The customer's confirmed orders, which already commit part of the limit. */
-  readonly confirmedOrders: ReadonlyArray<{ readonly id: string; readonly total: string }>
+  readonly confirmedOrders: ReadonlyArray<{
+    readonly id: string
+    readonly total: string
+    readonly currency: string | null
+  }>
 }
 
 /** Refuses a caller whose grant does not reach the legal entity stored on a record (ADR-0187). */
@@ -161,7 +169,9 @@ export type CreditCheck = (
 ) => Effect.Effect<
   void,
   | AuthorizationDenied
+  | ApprovalRateMissing
   | CreditLimitExceeded
+  | CreditRateMissing
   | DatabaseFailure
   | SalesOrderApprovalRequired
   | SalesOrderLegalEntityMismatch
@@ -244,7 +254,9 @@ export interface SalesStore {
   ) => Effect.Effect<
     ConfirmationMutation,
     | AuthorizationDenied
+    | ApprovalRateMissing
     | CreditLimitExceeded
+    | CreditRateMissing
     | CustomerLegalEntityRequired
     | EventIdempotencyConflict
     | DatabaseFailure

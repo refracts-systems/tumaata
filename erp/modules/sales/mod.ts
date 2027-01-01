@@ -43,6 +43,7 @@ export type {
 
 export {
   CreditLimitExceeded,
+  CreditRateMissing,
   SalesOrderApprovalRequired,
   CustomerAlreadyExists,
   CustomerNotFound,

@@ -16,6 +16,7 @@ import {
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type {
   ApprovalLegalEntityMismatch,
+  ApprovalRateMissing,
   ApprovalSubject,
 } from "../../../../framework/modules/approvals/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
@@ -31,6 +32,7 @@ import type { InvoicingOperations } from "./invoicing-contract.ts"
 import type { ReturnOperations } from "./returns-contract.ts"
 import type {
   AdvanceOutstanding,
+  CreditRateMissing,
   CustomerAlreadyExists,
   CustomerLegalEntityRequired,
   CustomerNotFound,
@@ -621,11 +623,11 @@ export interface SalesDocumentService
   /** What the customer may owe, what they owe now, and what is left. */
   readonly getCreditStanding: (
     input: Schema.Codec.Encoded<typeof CreditStandingInput>,
-  ) => Effect.Effect<CreditStanding, CustomerNotFound | CommonFailure>
+  ) => Effect.Effect<CreditStanding, CreditRateMissing | CustomerNotFound | CommonFailure>
   /** Sets or removes the limit that gates confirming the customer's orders (ADR-0108). */
   readonly setCreditLimit: (
     input: Schema.Codec.Encoded<typeof SetCreditLimitInput>,
-  ) => Effect.Effect<CreditStanding, CustomerNotFound | CommonFailure>
+  ) => Effect.Effect<CreditStanding, CreditRateMissing | CustomerNotFound | CommonFailure>
   readonly createPriceList: (
     input: Schema.Codec.Encoded<typeof CreatePriceListInput>,
   ) => Effect.Effect<PriceList, PriceListAlreadyExists | CommonFailure>
@@ -685,6 +687,7 @@ export interface SalesDocumentService
   ) => Effect.Effect<
     SalesQuotation,
     | ApprovalLegalEntityMismatch
+    | ApprovalRateMissing
     | QuotationApprovalRequired
     | SalesDraftChanged
     | QuotationNotFound
@@ -699,7 +702,11 @@ export interface SalesDocumentService
     input: Schema.Codec.Encoded<typeof RequestOrderApprovalInput>,
   ) => Effect.Effect<
     OrderApproval,
-    ApprovalLegalEntityMismatch | SalesOrderInvalidState | SalesOrderNotFound | CommonFailure
+    | ApprovalLegalEntityMismatch
+    | ApprovalRateMissing
+    | SalesOrderInvalidState
+    | SalesOrderNotFound
+    | CommonFailure
   >
   readonly acceptQuotation: (
     input: Schema.Codec.Encoded<typeof AcceptQuotationInput>,

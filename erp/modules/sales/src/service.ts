@@ -275,10 +275,19 @@ export const makeSalesServiceFromStore = <R>(storeEffect: Effect.Effect<SalesSto
             return
           }
 
+          const customer = { tenantId: decoded.tenantId, legalEntityId: credit.legalEntityId }
+
           const receivableBalance = yield* exposure.receivableBalance({
-            tenantId: decoded.tenantId,
-            legalEntityId: credit.legalEntityId,
+            ...customer,
             partyId: credit.partyId,
+          })
+
+          const [orderTotal, ...confirmedTotals] = yield* exposure.inBaseCurrency({
+            ...customer,
+            amounts: [
+              { amount: credit.total, currency: credit.currency },
+              ...credit.confirmedOrders.map(({ total, currency }) => ({ amount: total, currency })),
+            ],
           })
 
           const invoiced = yield* exposure.invoicedNet({
@@ -286,16 +295,13 @@ export const makeSalesServiceFromStore = <R>(storeEffect: Effect.Effect<SalesSto
             orderIds: credit.confirmedOrders.map((order) => order.id),
           })
 
-          const confirmedNotInvoiced = committedAmount(
-            credit.confirmedOrders.map((order) => order.total),
-            invoiced,
-          )
+          const confirmedNotInvoiced = committedAmount(confirmedTotals, invoiced)
 
           if (
             exceedsCreditLimit(
               credit.creditLimit,
               { receivableBalance, confirmedNotInvoiced },
-              credit.total,
+              orderTotal!,
             )
           ) {
             return yield* Effect.fail(
@@ -305,7 +311,7 @@ export const makeSalesServiceFromStore = <R>(storeEffect: Effect.Effect<SalesSto
                 customerId: credit.customerId,
                 creditLimit: credit.creditLimit,
                 receivableBalance,
-                orderTotal: credit.total,
+                orderTotal: orderTotal!,
               }),
             )
           }

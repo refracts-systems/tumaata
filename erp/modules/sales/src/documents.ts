@@ -364,7 +364,9 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     const { subjectType } = QuotationApprovalSubject
 
     const facts = {
+      legalEntityId: quotation.legalEntityId,
       amount: quotation.total,
+      currency: quotation.currency ?? null,
       measures: { discount_percent: highestDiscount(quotation.lines) },
     }
 
@@ -400,7 +402,6 @@ export const makeSalesDocumentService = Effect.gen(function* () {
           ...subject,
           ...facts,
           contributors: draftWriters(held!),
-          legalEntityId: quotation.legalEntityId,
           reason: `Quotation with a discount of up to ${facts.measures.discount_percent}%`,
         })
       }),
@@ -457,7 +458,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     const confirmed = yield* database.query(
       (db) =>
         db
-          .select({ id: orders.id, total: orderValue })
+          .select({ id: orders.id, total: orderValue, currency: orders.currency })
           .from(orders)
           .where(
             and(
@@ -474,15 +475,18 @@ export const makeSalesDocumentService = Effect.gen(function* () {
       orderIds: confirmed.map((order) => order.id),
     })
 
-    return standingOf(
-      customerId,
-      customer.creditLimit,
-      balance,
-      committedAmount(
-        confirmed.map((order) => order.total),
-        invoiced,
-      ),
-    )
+    const amounts = confirmed.map(({ total, currency }) => ({ amount: total, currency }))
+
+    const totals =
+      customer.legalEntityId === null
+        ? confirmed.map((order) => order.total)
+        : yield* exposure.inBaseCurrency({
+            tenantId,
+            legalEntityId: customer.legalEntityId,
+            amounts,
+          })
+
+    return standingOf(customerId, customer.creditLimit, balance, committedAmount(totals, invoiced))
   })
 
   const getCreditStanding = Effect.fn("SalesDocumentService.getCreditStanding")(function* (

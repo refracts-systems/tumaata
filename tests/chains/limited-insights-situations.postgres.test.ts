@@ -315,6 +315,7 @@ it.effect.skipIf(databaseUrl === undefined)(
                 subjectId: uuidv7(),
                 legalEntityId,
                 amount: "100.00",
+                currency: null,
                 reason: "order",
               })
               .pipe(Effect.map(({ id }) => id))

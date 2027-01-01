@@ -7,6 +7,7 @@ import {
   requireExactMajorToMinor,
   LineDescription,
 } from "../../../../framework/foundation/mod.ts"
+import type { ApprovalRateMissing } from "../../../../framework/modules/approvals/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import {
   EventEnvelope,
@@ -15,6 +16,7 @@ import {
 import type { ProductInactive } from "../../product/mod.ts"
 import {
   CreditLimitExceeded,
+  CreditRateMissing,
   CustomerAlreadyExists,
   CustomerLegalEntityRequired,
   CustomerNotFound,
@@ -304,7 +306,9 @@ export interface SalesService {
     input: Schema.Codec.Encoded<typeof ConfirmOrderInput>,
   ) => Effect.Effect<
     SalesOrder,
+    | ApprovalRateMissing
     | CreditLimitExceeded
+    | CreditRateMissing
     | CustomerLegalEntityRequired
     | EventIdempotencyConflict
     | SalesOrderApprovalRequired
@@ -327,6 +331,7 @@ export interface SalesService {
 
 export {
   CreditLimitExceeded,
+  CreditRateMissing,
   CustomerAlreadyExists,
   CustomerLegalEntityRequired,
   CustomerNotFound,

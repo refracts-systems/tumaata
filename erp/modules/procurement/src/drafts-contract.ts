@@ -11,6 +11,7 @@ import {
 } from "../../../../framework/foundation/mod.ts"
 import type {
   ApprovalLegalEntityMismatch,
+  ApprovalRateMissing,
   ApprovalRequest,
 } from "../../../../framework/modules/approvals/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
@@ -114,6 +115,7 @@ export interface PurchaseDraftOperations {
     ChangedPurchaseDraft,
     | AccountingLegalEntityNotFound
     | ApprovalLegalEntityMismatch
+    | ApprovalRateMissing
     | DocumentCurrencyMismatch
     | PartyRelationshipNotFound
     | ProductInactive

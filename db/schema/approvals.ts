@@ -82,7 +82,11 @@ export const approvalPolicySteps = approvalsSchema.table(
   {
     tenantId: uuid("tenant_id").notNull(),
     subjectType: text("subject_type").notNull(),
+    // The entity whose own table this step is in; null for the general table (ADR-0302).
+    legalEntityId: uuid("legal_entity_id"),
     stepNumber: integer("step_number").notNull(),
+    // What `above` and `upTo` are in. Null where no currency was known when they were set (ADR-0302).
+    currency: text("currency"),
     // Null covers every amount (ADR-0195).
     above: numeric("above", { precision: 24, scale: 2 }),
     upTo: numeric("up_to", { precision: 24, scale: 2 }),
@@ -99,7 +103,13 @@ export const approvalPolicySteps = approvalsSchema.table(
     createdAt: createdAt(),
   },
   (table) => [
-    primaryKey({ columns: [table.tenantId, table.subjectType, table.stepNumber] }),
+    unique("approval_policy_steps_table_key")
+      .on(table.tenantId, table.subjectType, table.legalEntityId, table.stepNumber)
+      .nullsNotDistinct(),
+    check(
+      "approval_policy_steps_currency_check",
+      sql`${table.currency} is null or (${table.currency} ~ '^[A-Z]{3}$' and ${table.above} is not null)`,
+    ),
     check("approval_policy_steps_agreement_check", agreementCheck(table)),
     check("approval_policy_steps_within_days_check", sql`${table.withinDays} between 1 and 60`),
     check("approval_policy_steps_number_check", sql`${table.stepNumber} >= 1`),
@@ -126,6 +136,8 @@ export const approvalPolicyDrafts = approvalsSchema.table(
     id: id(),
     tenantId: uuid("tenant_id").notNull(),
     subjectType: text("subject_type").notNull(),
+    /** The entity whose own table this would become; null for the general table (ADR-0302). */
+    legalEntityId: uuid("legal_entity_id"),
     steps: jsonb("steps").notNull(),
     /** Null for a draft older than ADR-0277. */
     reason: text("reason"),
@@ -139,7 +151,10 @@ export const approvalPolicyDrafts = approvalsSchema.table(
     unique("approval_policy_drafts_tenant_id_id_key").on(table.tenantId, table.id),
     uniqueIndex("approval_policy_drafts_open_key")
       .on(table.tenantId, table.subjectType)
-      .where(sql`${table.closedAt} is null`),
+      .where(sql`${table.closedAt} is null and ${table.legalEntityId} is null`),
+    uniqueIndex("approval_policy_drafts_entity_open_key")
+      .on(table.tenantId, table.subjectType, table.legalEntityId)
+      .where(sql`${table.closedAt} is null and ${table.legalEntityId} is not null`),
     check(
       "approval_policy_drafts_close_check",
       sql`(${table.closedAt} is null) = (${table.closedBy} is null)`,
@@ -208,7 +223,15 @@ export const approvalRequests = approvalsSchema.table(
     subjectId: uuid("subject_id").notNull(),
     // The entity of the document. Null needs an approver with a tenant-wide grant (ADR-0187).
     legalEntityId: uuid("legal_entity_id"),
+    // In the currency of the limits it was compared with (ADR-0302).
     amount: money("amount"),
+    // Of `amount`; null where the owner stated none and none was known.
+    currency: text("currency"),
+    // What the document says, when that is in another currency, and the rate that turned it into `amount`.
+    documentAmount: numeric("document_amount", { precision: 24, scale: 2 }),
+    documentCurrency: text("document_currency"),
+    exchangeRate: numeric("exchange_rate", { precision: 28, scale: 10 }),
+    rateDate: date("rate_date", { mode: "string" }),
     // Who else took part in the document, as its owner named them; they decide nothing (ADR-0195).
     contributors: text("contributors").array().notNull().default([]),
     // The other measures the owner stated, frozen with the request (ADR-0195).
@@ -244,6 +267,14 @@ export const approvalRequests = approvalsSchema.table(
       sql`${table.actedOnAt} is null or ${table.decidedAt} is not null`,
     ),
     check("approval_requests_amount_check", sql`${table.amount} >= 0`),
+    check("approval_requests_currency_check", sql`${table.currency} ~ '^[A-Z]{3}$'`),
+    check(
+      "approval_requests_conversion_check",
+      sql`num_nulls(${table.documentAmount}, ${table.documentCurrency}, ${table.exchangeRate}, ${table.rateDate}) = 4 or
+      (num_nulls(${table.currency}, ${table.documentAmount}, ${table.documentCurrency}, ${table.exchangeRate}, ${table.rateDate}) = 0
+      and ${table.documentCurrency} ~ '^[A-Z]{3}$' and ${table.documentCurrency} <> ${table.currency}
+      and ${table.documentAmount} >= 0 and ${table.exchangeRate} > 0)`,
+    ),
     check(
       "approval_requests_decision_check",
       sql`(${table.status}::text in ('pending', 'withdrawn') and ${table.decidedBy} is null and ${table.decidedAt} is null) or

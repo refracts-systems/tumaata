@@ -247,6 +247,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             subjectId: uuidv7(),
             legalEntityId: null,
             amount: "300.00",
+            currency: null,
             reason: "order",
           })
 
@@ -770,6 +771,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             subjectId: uuidv7(),
             legalEntityId: null,
             amount: "300.00",
+            currency: null,
             reason: "order",
           })
 

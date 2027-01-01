@@ -23,6 +23,15 @@ export class ApprovalLegalEntityMismatch extends Schema.TaggedError<ApprovalLega
   { tenantId: Uuid, subjectType: Schema.String, subjectId: Uuid },
 ) {}
 
+/**
+ * An amount cannot be compared with a limit: no rate between the two currencies was entered, or
+ * `toCurrency` is null because neither the limit nor the legal entity has a currency (ADR-0302).
+ */
+export class ApprovalRateMissing extends Schema.TaggedError<ApprovalRateMissing>()(
+  "ApprovalRateMissing",
+  { tenantId: Uuid, fromCurrency: Schema.String, toCurrency: Schema.NullOr(Schema.String) },
+) {}
+
 /** Separation of duties: nobody who asked for a request or took part in its document decides it. */
 export class SelfApprovalForbidden extends Schema.TaggedError<SelfApprovalForbidden>()(
   "SelfApprovalForbidden",

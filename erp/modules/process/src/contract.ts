@@ -4,6 +4,7 @@ import * as Schema from "effect/Schema"
 import * as Match from "effect/Match"
 
 import { DatabaseFailure, LeaseGeneration } from "../../../../framework/foundation/mod.ts"
+import type { ApprovalRateMissing } from "../../../../framework/modules/approvals/mod.ts"
 import {
   AccountingPeriodNotOpen,
   FinancialEngineActivated,
@@ -34,6 +35,7 @@ import {
 } from "../../../../framework/modules/messaging/mod.ts"
 import {
   CreditLimitExceeded,
+  CreditRateMissing,
   SalesOrderApprovalRequired,
   CustomerLegalEntityRequired,
   SalesOrder,
@@ -369,7 +371,9 @@ export type OrderFulfillmentResult = Schema.Schema.Type<typeof OrderFulfillmentR
 
 type OrderConfirmationFailure =
   | AccountingPeriodNotOpen
+  | ApprovalRateMissing
   | CreditLimitExceeded
+  | CreditRateMissing
   | CustomerLegalEntityRequired
   | FinancialEngineActivated
   | AuthorizationDenied

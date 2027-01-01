@@ -494,6 +494,7 @@ export const SettlementHttpErrors = apiErrorMapping({
   JournalIdempotencyConflict: "conflict",
   MigrationSignedOff: "conflict",
   PayeeAccountRefused: "conflict",
+  ApprovalRateMissing: "conflict",
   PaymentApprovalRequired: "conflict",
   PaymentNotFound: "not_found",
   PaymentRequestChanged: "conflict",

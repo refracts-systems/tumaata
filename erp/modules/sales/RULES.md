@@ -55,7 +55,10 @@ has no list price in the currency of the order, since its discount is then unkno
 stored when the lines are written, so a new price list does not change what was approved, and a change of the
 draft reads them again and ends the approval (`SAL-DRAFT-2`).
 
-When a step covers them, `confirmOrder` fails with `SalesOrderApprovalRequired` until an approved request stands
+The total is stated in the currency of the order and compared with the limits at today's rate; without a rate, asking and
+confirming fail with `ApprovalRateMissing`
+([ADR-0302](../../../docs/decisions/0302-set-approval-levels-inside-the-approval-step.md)). A quotation (`SAL-QUOT-4`) and a
+return (`SAL-RET-2`) do the same. When a step covers them, `confirmOrder` fails with `SalesOrderApprovalRequired` until an approved request stands
 for exactly these facts. Confirming only reads the request; `requestOrderApproval` (`sales.order.create`) makes it.
 Nobody who drafted, changed, or asked for the order approves it. An order from a converted quotation has
 `price_basis` `quotation` and asks for nothing more (`SAL-QUOT-4`). Naming a quotation in an order with its own
@@ -149,11 +152,14 @@ Enforced by: `reachingCommand` in `src/service.ts` and `src/documents.ts`;
 A customer's credit limit is a non-negative amount (null means no limit) set by `setCreditLimit`
 behind `sales.credit_limit.configure`. Confirming a draft order fails with `CreditLimitExceeded`,
 before the order changes, when the customer's open receivables plus their confirmed orders not yet
-invoiced (never below zero) plus the order total exceed the limit. Billing answers the receivables
-and invoiced amounts through the `CreditExposure` port. A retried confirmation of a confirmed order
+invoiced (never below zero) plus the order total exceed the limit. The limit is in the base currency of
+the customer's legal entity, and orders in another currency count at their value with today's rate; without
+a rate the check fails with `CreditRateMissing`. Billing answers the receivables, the invoiced amounts, and
+those values through the `CreditExposure` port. A retried confirmation of a confirmed order
 is not checked again, delivery and invoicing are not gated, and a customer without a party role and
 legal entity is never gated.
 Why: [ADR-0108](../../../docs/decisions/0108-gate-order-confirmation-on-customer-credit-limit.md).
+Enforced by: `src/credit.ts`; `tests/chains/order-to-cash.postgres.test.ts`, `tests/chains/approval-currency.postgres.test.ts`.
 
 Phase 5 outcome (2026-11-24): this rule stays on its PostgreSQL transaction (ADR-0124). Its staged
 Alchemy model was removed on 2026-11-24; it is in git history at `f157dc5b`.

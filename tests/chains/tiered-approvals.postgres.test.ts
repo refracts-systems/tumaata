@@ -98,7 +98,13 @@ it.effect.skipIf(databaseUrl === undefined)(
           )
 
           const required = (amount: string) =>
-            approvals.isRequired({ ...scope, subjectType, amount })
+            approvals.isRequired({
+              ...scope,
+              subjectType,
+              legalEntityId: null,
+              currency: null,
+              amount,
+            })
 
           assert.isFalse(yield* required("100.00"))
           assert.isTrue(yield* required("100.01"))
@@ -111,6 +117,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               subjectId: uuidv7(),
               legalEntityId: null,
               amount,
+              currency: null,
               reason: "order",
             })
 
@@ -228,6 +235,7 @@ it.effect.skipIf(databaseUrl === undefined)(
                 subjectId: uuidv7(),
                 legalEntityId: null,
                 amount,
+                currency: null,
                 reason: "variance",
               })
               .pipe(Effect.map((request) => request.steps.map((step) => step.approverCapability)))
@@ -424,6 +432,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             subjectId: uuidv7(),
             legalEntityId: null,
             amount: "380.00",
+            currency: null,
             reason: "order",
           })
 

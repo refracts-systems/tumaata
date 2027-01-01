@@ -9,6 +9,7 @@ export {
   TakeBackApprovalQuestionInput,
   ApprovalPolicyDraft,
   ApprovalPolicyStep,
+  EntityApprovalPolicy,
   ApprovalDeadlines,
   ApprovalResolvers,
   ApprovalRequest,
@@ -28,8 +29,10 @@ export {
   PersonDayInput,
   PolicyDraftInput,
   SetExceptionTeamInput,
+  FollowGeneralPolicyInput,
   PolicySimulation,
   PolicyStepInput,
+  PolicyTableInput,
   RequestSubject,
   RequestSubjectsInput,
   RequirementInput,
@@ -55,7 +58,7 @@ export type {
   SubjectApproval,
 } from "./src/contract.ts"
 
-export { ApprovalMeasure, standsFor } from "./src/measures.ts"
+export { ApprovalMeasure, standsFor, statedAmount } from "./src/measures.ts"
 
 export {
   ApprovalAlreadyDecided,
@@ -64,6 +67,7 @@ export {
   ApprovalDraftNotFound,
   ApprovalReasonRequired,
   ApprovalLegalEntityMismatch,
+  ApprovalRateMissing,
   ApprovalSimulationRequired,
   ApproverNotDesignated,
   ApproversAlreadyResolved,
@@ -81,6 +85,8 @@ export {
   DistinctApproverRequired,
   SelfApprovalForbidden,
 } from "./src/errors.ts"
+
+export { ApprovalCurrencies } from "./src/valuation.ts"
 
 export { useApproval } from "./src/take-back.ts"
 

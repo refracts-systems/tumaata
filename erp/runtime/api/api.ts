@@ -17,6 +17,7 @@ import {
   PersonDay,
   QuestionText,
   PolicyStepInput,
+  PolicyTableInput,
   SubjectType,
   PolicySimulation,
 } from "../../../framework/modules/approvals/mod.ts"
@@ -831,11 +832,23 @@ const Approvals = HttpApiGroup.make("Approvals").add(
     headers: tenantHeaders,
     payload: Schema.Struct({
       steps: Schema.Array(PolicyStepInput).check(Schema.isMinLength(1), Schema.isMaxLength(10)),
+      ...PolicyTableInput,
       ...RuleChangeNote,
     }),
     success: ApprovalPolicy,
     error: errors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.post(
+    "followGeneralApprovalPolicy",
+    "/approvals/policies/:subjectType/legal-entities/:legalEntityId/follow-general",
+    {
+      params: { subjectType: SubjectType, legalEntityId: Uuid },
+      headers: tenantHeaders,
+      payload: Schema.Struct(RuleChangeNote),
+      success: ApprovalPolicy,
+      error: errors,
+    },
+  ).middleware(BearerAuth),
   HttpApiEndpoint.get("listApprovalResolvers", "/approvals/resolvers", {
     headers: tenantHeaders,
     success: Schema.Array(Schema.String),

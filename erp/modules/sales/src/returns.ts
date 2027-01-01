@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm"
+import { and, asc, desc, eq, getColumns, inArray, sql } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import type * as Schema from "effect/Schema"
 
@@ -100,8 +100,12 @@ const readReturns = async (
   which: { readonly returnId: string } | { readonly orderId: string },
 ): Promise<ReadonlyArray<CustomerReturn>> => {
   const headers = await tx
-    .select()
+    .select({ ...getColumns(customerReturns), currency: orders.currency })
     .from(customerReturns)
+    .innerJoin(
+      orders,
+      and(eq(orders.tenantId, customerReturns.tenantId), eq(orders.id, customerReturns.orderId)),
+    )
     .where(
       and(
         eq(customerReturns.tenantId, tenantId),
@@ -164,6 +168,7 @@ const readReturns = async (
       acceptedOn: header.acceptedOn,
       reason: header.reason,
       creditAmount: major(credited),
+      currency: header.currency,
       lines: own.map(({ orderLineId, productId, quantity, goodsBack, resolution }) => {
         const arrived = (arrivals.get(`${header.id}:${orderLineId}`) ?? []).reduce(
           (sum, row) => sum + BigInt(row.quantity),
@@ -304,8 +309,10 @@ const sameReturn = (recorded: CustomerReturn, asked: Request) => {
 }
 
 /** What the policy decides about, which the approval has to stand for (SAL-RET-2). */
-const factsOf = ({ creditAmount, lines }: CustomerReturn) => ({
+const factsOf = ({ legalEntityId, creditAmount, currency, lines }: CustomerReturn) => ({
+  legalEntityId,
   amount: creditAmount,
+  currency,
   measures: {
     credit_without_goods: lines.some((line) => line.resolution === "credit" && !line.goodsBack)
       ? "yes"
@@ -492,7 +499,6 @@ export const makeReturnOperations = Effect.gen(function* () {
         ...scope,
         ...subject,
         ...facts,
-        legalEntityId: asked.legalEntityId,
         reason: `${asked.number}: ${asked.reason}`,
       }))
 

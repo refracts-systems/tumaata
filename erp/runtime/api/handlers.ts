@@ -94,6 +94,7 @@ const coreApiErrorPolicy = {
   ManagerNotActiveMember: "conflict",
   SelfManagerForbidden: "conflict",
   ApprovalPolicyInvalid: "conflict",
+  ApprovalRateMissing: "conflict",
   ApprovalPolicyNotFound: "conflict",
   DelegationAlreadyRevoked: "conflict",
   DelegationInvalid: "conflict",
@@ -1703,6 +1704,25 @@ export const ApprovalHandlers = HttpApiBuilder.group(TumaataApi, "Approvals", (h
               principal,
               tenantId: headers["x-tenant-id"],
               subjectType: params.subjectType,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "followGeneralApprovalPolicy",
+        Effect.fn("Http.Approvals.followGeneralApprovalPolicy")(function* ({
+          headers,
+          params,
+          payload,
+        }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            approvals.followGeneralPolicy({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ...params,
               ...payload,
             }),
           )

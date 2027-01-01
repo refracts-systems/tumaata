@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, lte } from "drizzle-orm"
+import { and, eq, inArray } from "drizzle-orm"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
@@ -22,6 +22,7 @@ import {
   scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { AccountingCapabilities } from "./capabilities.ts"
+import { latestRate } from "./currency-reader.ts"
 
 const ScopedInput = { principal: Principal, tenantId: Uuid }
 const Currency = Schema.String.check(Schema.isPattern(/^[A-Z]{3}$/))
@@ -148,33 +149,10 @@ export const makeExchangeRateService = Effect.gen(function* () {
       AccountingCapabilities.exchangeRateRead,
     )(input)
 
-    const [row] = yield* database.query(
-      (db) =>
-        db
-          .select()
-          .from(exchangeRates)
-          .where(
-            and(
-              eq(exchangeRates.tenantId, decoded.tenantId),
-              eq(exchangeRates.fromCurrency, decoded.fromCurrency),
-              eq(exchangeRates.toCurrency, decoded.toCurrency),
-              lte(exchangeRates.rateDate, decoded.asOf),
-            ),
-          )
-          .orderBy(desc(exchangeRates.rateDate))
-          .limit(1),
-      "accounting.exchange_rate.find",
-    )
+    const { fromCurrency, toCurrency } = decoded
+    const found = yield* latestRate(database, decoded)
 
-    return row === undefined
-      ? null
-      : {
-          fromCurrency: row.fromCurrency,
-          toCurrency: row.toCurrency,
-          rateDate: row.rateDate,
-          // The column keeps ten decimals; the text drops trailing zeros for the contract.
-          rate: row.rate.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, ""),
-        }
+    return found === null ? null : { fromCurrency, toCurrency, ...found }
   })
 
   const legalEntityCurrencies = Effect.fn("ExchangeRateService.legalEntityCurrencies")(function* (

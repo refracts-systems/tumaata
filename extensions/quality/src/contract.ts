@@ -25,6 +25,7 @@ import {
 } from "../../../framework/foundation/mod.ts"
 import type {
   ApprovalLegalEntityMismatch,
+  ApprovalRateMissing,
   ApprovalSubject,
 } from "../../../framework/modules/approvals/mod.ts"
 import { Principal } from "../../../framework/modules/auth/mod.ts"
@@ -345,6 +346,7 @@ export interface QualityService {
   ) => Effect.Effect<
     Inspection,
     | ApprovalLegalEntityMismatch
+    | ApprovalRateMissing
     | InspectionDecisionInvalid
     | InspectionInvalidState
     | InspectionNotFound

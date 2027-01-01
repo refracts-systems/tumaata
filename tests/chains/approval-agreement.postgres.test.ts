@@ -107,6 +107,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               subjectId: uuidv7(),
               legalEntityId: null,
               amount: "500.00",
+              currency: null,
               contributors: [people.drafter],
               reason: "Diskon besar",
             })

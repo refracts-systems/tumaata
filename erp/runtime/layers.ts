@@ -111,6 +111,7 @@ import {
   financialStoreObservationLayer,
 } from "./adapters/financial-ledger.ts"
 import { RuleReadersLive } from "./adapters/rule-readers.ts"
+import { ApprovalCurrenciesLive } from "./adapters/approval-currencies.ts"
 import { ApprovalDeadlinesLive } from "./adapters/approval-deadlines.ts"
 import { ApprovalResolversLive } from "./adapters/approval-resolvers.ts"
 import { ManagedMemberWorkLive } from "./adapters/managed-member-work.ts"
@@ -193,7 +194,11 @@ import {
   ReminderLive,
 } from "../modules/communication/mod.ts"
 import { InsightsLive } from "../modules/insights/mod.ts"
-import { ExchangeRatesLive, MigrationSignOffLive } from "../modules/accounting/mod.ts"
+import {
+  CurrencyReaderLive,
+  ExchangeRatesLive,
+  MigrationSignOffLive,
+} from "../modules/accounting/mod.ts"
 import {
   DocumentColorsLive,
   LegalEntityDaysLive,
@@ -310,7 +315,18 @@ export const serviceLayers = (
 
   const PartyContactServiceLive = PartyContactsLive.pipe(Layer.provide(BusinessRequirements))
 
-  const CreditExposureLive = BillingCreditExposureLive.pipe(Layer.provide(BusinessRequirements))
+  const LegalEntityDayServiceLive = LegalEntityDaysLive.pipe(
+    Layer.provide(Layer.merge(BusinessRequirements, AuthLive)),
+  )
+
+  const CurrencyRequirements = Layer.merge(
+    CurrencyReaderLive.pipe(Layer.provide(BusinessRequirements)),
+    LegalEntityDayServiceLive,
+  )
+
+  const CreditExposureLive = BillingCreditExposureLive.pipe(
+    Layer.provide(Layer.merge(BusinessRequirements, CurrencyRequirements)),
+  )
 
   const NumberingServiceLive = NumberingLive.pipe(
     Layer.provide(
@@ -330,6 +346,7 @@ export const serviceLayers = (
         Layer.provide(WorkingCalendarLive.pipe(Layer.provide(BusinessRequirements))),
       ),
     ),
+    Layer.provide(ApprovalCurrenciesLive.pipe(Layer.provide(CurrencyRequirements))),
     Layer.provide(ApprovalResolversLive.pipe(Layer.provide(MembershipManagersLive))),
     Layer.provide(
       Layer.succeed(ApprovalSubjects, [
@@ -611,10 +628,6 @@ export const serviceLayers = (
         ExchangeRateServiceLive,
       ),
     ),
-  )
-
-  const LegalEntityDayServiceLive = LegalEntityDaysLive.pipe(
-    Layer.provide(Layer.merge(BusinessRequirements, AuthLive)),
   )
 
   const BillingServiceLive = BillingLive.pipe(

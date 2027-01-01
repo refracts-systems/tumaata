@@ -43,7 +43,7 @@ export const MeasureTest = Schema.Union([RangeTest, ChoiceTest])
 export type MeasureTest = Schema.Schema.Type<typeof MeasureTest>
 
 /** What a step asks of a request; without an amount range and tests it covers every request. */
-type Condition = {
+export type StepCondition = {
   readonly above: string | null
   readonly upTo: string | null
   readonly tests: ReadonlyArray<MeasureTest>
@@ -64,10 +64,16 @@ const holds = (test: MeasureTest, measures: MeasureValues) => {
   return "oneOf" in test ? test.oneOf.includes(value) : inRange(value, test.above, test.upTo)
 }
 
-/** Whether a step covers a request: its amount range and every one of its tests hold. */
-export const covers = (step: Condition, { amount, measures }: Facts) =>
-  (step.above === null || inRange(amount, step.above, step.upTo)) &&
+/** Whether every test of a step holds, whatever the amount. */
+export const meetsTests = (step: StepCondition, measures: MeasureValues) =>
   step.tests.every((test) => holds(test, measures))
+
+/**
+ * Whether a step covers a request: its amount range and every one of its tests hold. The amount is in the
+ * currency of the step.
+ */
+export const covers = (step: StepCondition, { amount, measures }: Facts) =>
+  (step.above === null || inRange(amount, step.above, step.upTo)) && meetsTests(step, measures)
 
 /** Why a test cannot be part of a policy for these measures, if it cannot. */
 export const testProblem = (
@@ -103,13 +109,34 @@ export const normalizeMeasures = (measures: MeasureValues): MeasureValues =>
     ]),
   )
 
-/** Whether an approval stands for exactly these facts, as ADR-0125 asks of the amount. */
-export const standsFor = (approved: Facts, facts: Facts) => {
+/** What a document says in its own currency; null is the base currency of its legal entity. */
+type StatedFacts = Facts & { readonly currency: string | null }
+
+/** A request as it keeps them: `converted` is what the document said when its limits were in another currency. */
+type KeptFacts = StatedFacts & {
+  readonly converted: { readonly amount: string; readonly currency: string } | null
+}
+
+/** What the document said when it was submitted, before any conversion. */
+export const statedAmount = ({
+  amount,
+  currency,
+  converted,
+}: Omit<KeptFacts, "measures">): { readonly amount: string; readonly currency: string | null } =>
+  converted ?? { amount, currency }
+
+/**
+ * Whether an approval stands for exactly these facts, as ADR-0125 asks of the amount. It looks at what the
+ * document says and never at the rate, so a rate of a later day takes no approval away (ADR-0302).
+ */
+export const standsFor = (approved: KeptFacts, facts: StatedFacts) => {
+  const stated = statedAmount(approved)
   const names = new Set([...Object.keys(approved.measures), ...Object.keys(facts.measures)])
   const measures = normalizeMeasures(facts.measures)
 
   return (
-    minor(approved.amount) === minor(facts.amount) &&
+    minor(stated.amount) === minor(facts.amount) &&
+    (stated.currency === null || facts.currency === null || stated.currency === facts.currency) &&
     [...names].every((name) => approved.measures[name] === measures[name])
   )
 }

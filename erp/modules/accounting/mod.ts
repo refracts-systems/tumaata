@@ -284,6 +284,10 @@ export { GeneralLedgerLive, makeGeneralLedgerService } from "./src/layers.ts"
 
 export { AccountingModule } from "./manifest.ts"
 
+export { scaled, translateAmount } from "./src/conversion.ts"
+
+export { CurrencyReader, CurrencyReaderLive } from "./src/currency-reader.ts"
+
 export {
   ExchangeRate,
   ExchangeRateInvalid,

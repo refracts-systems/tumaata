@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, sql } from "drizzle-orm"
+import type { AnyPgColumn } from "drizzle-orm/pg-core"
 import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
@@ -11,7 +12,7 @@ import {
   approvalPolicySteps,
   approvalRequests,
 } from "../../../../db/schema/approvals.ts"
-import type { DatabaseService } from "../../../foundation/mod.ts"
+import { type DatabaseService, omitUndefined } from "../../../foundation/mod.ts"
 import {
   type AuthorizationServiceContract,
   Capability,
@@ -29,6 +30,7 @@ import {
   type ApprovalResolver,
   type ApprovalSubject,
   ConfigurePolicyInput,
+  FollowGeneralPolicyInput,
   ListPoliciesInput,
   PolicyDraftInput,
   type PolicySimulation,
@@ -41,13 +43,52 @@ import {
   ApprovalPolicyInvalid,
   ApprovalSimulationRequired,
 } from "./errors.ts"
-import { type ApprovalMeasure, covers, type Facts, testProblem } from "./measures.ts"
+import { type ApprovalMeasure, type Facts, testProblem } from "./measures.ts"
+import { type ApprovalCurrencies, type ConvertedAmount, makeValuation } from "./valuation.ts"
 import { countsNow } from "./withdrawal.ts"
 
 const simulatedDays = 90
 const dayMillis = 86_400_000
 
 type PolicyKey = { readonly tenantId: string; readonly subjectType: string }
+
+/** One table of a policy: the general one, or that of one legal entity (ADR-0302). */
+type TableKey = PolicyKey & { readonly legalEntityId: string | null }
+
+/** The steps that count for documents of an entity: its own table when it has one, else the general one. */
+export const tableOf = <Step extends { readonly legalEntityId: string | null }>(
+  steps: ReadonlyArray<Step>,
+  legalEntityId: string | null,
+): ReadonlyArray<Step> => {
+  // An id of a caller may have capitals, and the stored ones have none.
+  const entity = legalEntityId?.toLowerCase()
+
+  const own = entity === undefined ? [] : steps.filter((step) => step.legalEntityId === entity)
+
+  return own.length > 0 ? own : steps.filter((step) => step.legalEntityId === null)
+}
+
+type Conversion = Pick<
+  typeof approvalRequests.$inferSelect,
+  "documentAmount" | "documentCurrency" | "exchangeRate" | "rateDate"
+>
+
+/** What a request says its document had, when that was in another currency than its limits. */
+export const conversionOf = ({
+  documentAmount,
+  documentCurrency,
+  exchangeRate,
+  rateDate,
+}: Conversion): (ConvertedAmount & { readonly currency: string }) | null =>
+  documentAmount === null || documentCurrency === null || exchangeRate === null || rateDate === null
+    ? null
+    : {
+        amount: normalize(documentAmount),
+        currency: documentCurrency,
+        // The column keeps ten decimals.
+        rate: exchangeRate.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, ""),
+        rateDate,
+      }
 
 type StepInput = Schema.Schema.Type<typeof PolicyStepInput>
 
@@ -56,9 +97,19 @@ type DraftRow = typeof approvalPolicyDrafts.$inferSelect
 type SimulationRow = typeof approvalPolicySimulations.$inferSelect
 
 /** A request of the past, as far as a policy looks at it. */
-type PastRequest = Facts & {
+type PastRequest = Facts &
+  Conversion & {
+    readonly requestedBy: string
+    readonly legalEntityId: string | null
+    readonly currency: string | null
+    readonly createdAt: Date
+  }
+
+/** A request of the past with the steps of a draft that would cover it. */
+type Replayed = {
   readonly requestedBy: string
   readonly legalEntityId: string | null
+  readonly covering: ReadonlyArray<ApprovalPolicyStep>
 }
 
 const decodeSteps = Schema.decodeUnknownEffect(Schema.Array(ApprovalPolicyStep))
@@ -66,6 +117,7 @@ const decodeSimulated = Schema.decodeUnknownEffect(Schema.Array(SimulatedStep))
 
 const toPolicyStep = (row: typeof approvalPolicySteps.$inferSelect): ApprovalPolicyStep => ({
   stepNumber: row.stepNumber,
+  currency: row.currency,
   above: row.above === null ? null : normalize(row.above),
   upTo: row.upTo === null ? null : normalize(row.upTo),
   tests: row.tests,
@@ -76,8 +128,9 @@ const toPolicyStep = (row: typeof approvalPolicySteps.$inferSelect): ApprovalPol
   withinDays: row.withinDays,
 })
 
-const numbered = (step: StepInput, index: number): ApprovalPolicyStep => ({
+const numbered = (step: StepInput, index: number, currency: string | null): ApprovalPolicyStep => ({
   stepNumber: index + 1,
+  currency: step.above === undefined ? null : currency,
   above: step.above === undefined ? null : normalize(step.above),
   upTo: step.upTo === undefined ? null : normalize(step.upTo),
   tests: step.tests ?? [],
@@ -87,6 +140,9 @@ const numbered = (step: StepInput, index: number): ApprovalPolicyStep => ({
   agreement: step.agreement ?? "one",
   withinDays: step.withinDays ?? defaultStepDays,
 })
+
+const ofEntity = (column: AnyPgColumn, legalEntityId: string | null) =>
+  legalEntityId === null ? isNull(column) : eq(column, legalEntityId)
 
 const toSimulation = (row: SimulationRow) =>
   Effect.map(decodeSimulated(row.steps), (steps): PolicySimulation => ({
@@ -143,6 +199,26 @@ const stepProblem = (
   )
 }
 
+type LimitCurrency = { readonly currency: string | null; readonly problem?: string }
+
+const known = (currency: string | null): LimitCurrency => ({ currency })
+const unknown = (problem: string): LimitCurrency => ({ currency: null, problem })
+
+/** The own table of a legal entity is in its base currency, and may say so. */
+const ownCurrency = (base: string | undefined, stated: string | undefined) => {
+  if (base === undefined) return unknown("the legal entity has no base currency")
+
+  return stated === undefined || stated === base
+    ? known(base)
+    : unknown("the limits of a legal entity are in its base currency")
+}
+
+/** The general table is in the currency that all entities share, or in the one that it states. */
+const generalCurrency = (bases: ReadonlyArray<string>, stated: string | undefined) =>
+  stated === undefined && bases.length > 1
+    ? unknown("the legal entities have different base currencies: state the one of the limits")
+    : known(stated ?? bases[0] ?? null)
+
 /** How often each member appears, most first. */
 const tally = (members: ReadonlyArray<string>) =>
   [...Map.groupBy(members, (member) => member)]
@@ -158,6 +234,7 @@ export const makePolicies = (
   approvers: Approvers,
   resolvers: ReadonlyArray<ApprovalResolver>,
   subjects: ReadonlyArray<ApprovalSubject> | null,
+  currencies: ApprovalCurrencies,
 ) => {
   const subjectOf = (subjectType: string) =>
     subjects?.find((subject) => subject.subjectType === subjectType)
@@ -290,6 +367,20 @@ export const makePolicies = (
     )
 
     // A stored type that is no longer known is shown too, so that it does not stay hidden.
+    const inTable =
+      (type: string, legalEntityId: string | null) =>
+      (row: { readonly subjectType: string; readonly legalEntityId: string | null }) =>
+        row.subjectType === type && row.legalEntityId === legalEntityId
+
+    const tableFor = Effect.fnUntraced(function* (type: string, legalEntityId: string | null) {
+      const draft = drafts.find(inTable(type, legalEntityId))
+
+      return {
+        steps: steps.filter(inTable(type, legalEntityId)).map(toPolicyStep),
+        draft: draft === undefined ? null : yield* toDraft(draft, simulations),
+      }
+    })
+
     const types =
       subjectType === undefined
         ? new Set([
@@ -301,14 +392,20 @@ export const makePolicies = (
 
     return yield* Effect.forEach([...types].toSorted(), (type) =>
       Effect.gen(function* () {
-        const draft = drafts.find((row) => row.subjectType === type)
+        const entities = new Set(
+          [...steps, ...drafts].flatMap((row) =>
+            row.subjectType === type && row.legalEntityId !== null ? [row.legalEntityId] : [],
+          ),
+        )
 
         return {
           tenantId,
           subjectType: type,
           measures: subjectOf(type)?.measures ?? [],
-          steps: steps.filter((row) => row.subjectType === type).map(toPolicyStep),
-          draft: draft === undefined ? null : yield* toDraft(draft, simulations),
+          ...(yield* tableFor(type, null)),
+          entityPolicies: yield* Effect.forEach([...entities].toSorted(), (legalEntityId) =>
+            Effect.map(tableFor(type, legalEntityId), (table) => ({ legalEntityId, ...table })),
+          ),
           exceptionTeamId: teams.get(type) ?? null,
         } satisfies ApprovalPolicy
       }),
@@ -329,7 +426,7 @@ export const makePolicies = (
       "approvals.policy.configure",
     )
 
-  const closeDraft = ({ tenantId, subjectType }: PolicyKey, closedBy: string) =>
+  const closeDraft = ({ tenantId, subjectType, legalEntityId }: TableKey, closedBy: string) =>
     database.query(
       (db) =>
         db
@@ -339,6 +436,7 @@ export const makePolicies = (
             and(
               eq(approvalPolicyDrafts.tenantId, tenantId),
               eq(approvalPolicyDrafts.subjectType, subjectType),
+              ofEntity(approvalPolicyDrafts.legalEntityId, legalEntityId),
               isNull(approvalPolicyDrafts.closedAt),
             ),
           ),
@@ -347,7 +445,7 @@ export const makePolicies = (
 
   /** Replaces the steps in use together; requests already submitted keep their own. */
   const replaceSteps = Effect.fnUntraced(function* (
-    { tenantId, subjectType }: PolicyKey,
+    { tenantId, subjectType, legalEntityId }: TableKey,
     steps: ReadonlyArray<ApprovalPolicyStep>,
   ) {
     yield* database.query(
@@ -358,31 +456,56 @@ export const makePolicies = (
             and(
               eq(approvalPolicySteps.tenantId, tenantId),
               eq(approvalPolicySteps.subjectType, subjectType),
+              ofEntity(approvalPolicySteps.legalEntityId, legalEntityId),
             ),
           ),
       "approvals.policy.steps.clear",
     )
 
+    if (steps.length === 0) return
+
     yield* database.query(
       (db) =>
         db
           .insert(approvalPolicySteps)
-          .values(steps.map((step) => ({ ...step, tenantId, subjectType }))),
+          .values(steps.map((step) => ({ ...step, tenantId, subjectType, legalEntityId }))),
       "approvals.policy.steps.insert",
     )
   })
 
   const stepsOf = (
-    { tenantId, subjectType }: PolicyKey,
+    { tenantId, subjectType, legalEntityId }: TableKey,
     { userAccountId }: { readonly userAccountId: string },
   ) => ({
     tenantId,
     changedBy: userAccountId,
     rule: "approvals.policy",
     subject: subjectType,
+    ...omitUndefined({ legalEntityId: legalEntityId ?? undefined }),
     read: activeSteps(tenantId, subjectType).pipe(
-      Effect.map((steps) => (steps.length === 0 ? null : steps.map(toPolicyStep))),
+      Effect.map((found) => {
+        const steps = found.filter((step) => step.legalEntityId === legalEntityId)
+
+        return steps.length === 0 ? null : steps.map(toPolicyStep)
+      }),
     ),
+  })
+
+  /** What the limits of a table are in, or why that cannot be said (ADR-0302). */
+  const limitCurrency = Effect.fnUntraced(function* (
+    { tenantId, legalEntityId }: TableKey,
+    steps: ReadonlyArray<StepInput>,
+    stated: string | undefined,
+  ) {
+    // An own table is looked at also without limits, so that none is kept for an entity that does not exist.
+    if (legalEntityId === null && steps.every((step) => step.above === undefined))
+      return known(null)
+
+    const bases = yield* currencies.baseCurrencies(tenantId)
+
+    return legalEntityId === null
+      ? generalCurrency([...new Set(bases.values())], stated)
+      : ownCurrency(bases.get(legalEntityId), stated)
   })
 
   const configurePolicy = Effect.fn("ApprovalService.configurePolicy")(function* (
@@ -394,6 +517,13 @@ export const makePolicies = (
     )(input)
 
     const { principal, tenantId, subjectType, reason, reference } = decoded
+
+    const table = {
+      tenantId,
+      subjectType,
+      legalEntityId: decoded.legalEntityId?.toLowerCase() ?? null,
+    }
+
     const invalid = (reason: string) => Effect.fail(new ApprovalPolicyInvalid({ tenantId, reason }))
 
     // A policy of a type nobody asks about would be stored and never apply.
@@ -415,20 +545,23 @@ export const makePolicies = (
 
     if (!(yield* teamsExist(tenantId, requested))) return yield* invalid("unknown team")
 
-    const steps = requested.map(numbered)
+    const limits = yield* limitCurrency(table, requested, decoded.currency)
+
+    if (limits.problem !== undefined) return yield* invalid(limits.problem)
+
+    const steps = requested.map((step, index) => numbered(step, index, limits.currency))
 
     yield* database.withTransaction(
       Effect.gen(function* () {
         yield* lockPolicy(decoded)
-        yield* closeDraft(decoded, principal.userAccountId)
+        yield* closeDraft(table, principal.userAccountId)
 
         // A resolver can leave requests without an approver, so its policy is simulated first.
         yield* steps.some((step) => step.resolver !== null)
           ? database.query(
               (db) =>
                 db.insert(approvalPolicyDrafts).values({
-                  tenantId,
-                  subjectType,
+                  ...table,
                   steps,
                   reason,
                   reference: reference ?? null,
@@ -437,12 +570,38 @@ export const makePolicies = (
               "approvals.policy.draft.create",
             )
           : changeRule(database, {
-              ...stepsOf(decoded, principal),
+              ...stepsOf(table, principal),
               note: decoded,
-              write: replaceSteps(decoded, steps),
+              write: replaceSteps(table, steps),
             })
       }),
       "approvals.policy.configure.atomic",
+    )
+
+    return (yield* read(tenantId, subjectType))[0]!
+  })
+
+  const followGeneralPolicy = Effect.fn("ApprovalService.followGeneralPolicy")(function* (
+    input: Schema.Codec.Encoded<typeof FollowGeneralPolicyInput>,
+  ) {
+    const { principal, tenantId, subjectType, legalEntityId, ...note } = yield* authorized(
+      FollowGeneralPolicyInput,
+      ApprovalCapabilities.policyConfigure,
+    )(input)
+
+    const table = { tenantId, subjectType, legalEntityId: legalEntityId.toLowerCase() }
+
+    yield* database.withTransaction(
+      Effect.gen(function* () {
+        yield* lockPolicy(table)
+        yield* closeDraft(table, principal.userAccountId)
+        yield* changeRule(database, {
+          ...stepsOf(table, principal),
+          note,
+          write: replaceSteps(table, []),
+        })
+      }),
+      "approvals.policy.follow_general.atomic",
     )
 
     return (yield* read(tenantId, subjectType))[0]!
@@ -517,7 +676,7 @@ export const makePolicies = (
   const answersFor = Effect.fnUntraced(function* (
     tenantId: string,
     steps: ReadonlyArray<ApprovalPolicyStep>,
-    past: ReadonlyArray<PastRequest>,
+    past: ReadonlyArray<Replayed>,
   ) {
     const answers = new Map<string, ReadonlyArray<string>>()
 
@@ -538,8 +697,25 @@ export const makePolicies = (
   const replay = Effect.fnUntraced(function* (
     tenantId: string,
     steps: ReadonlyArray<ApprovalPolicyStep>,
-    past: ReadonlyArray<PastRequest>,
+    requests: ReadonlyArray<PastRequest>,
   ) {
+    const valuation = yield* makeValuation(currencies, tenantId)
+
+    // The limits of a draft may be in another currency than those the request met, so its document is
+    // compared again, with the rate of the day it was submitted.
+    const past = yield* Effect.forEach(requests, (request) => {
+      const { measures, requestedBy, legalEntityId, createdAt } = request
+      const { amount, currency } = conversionOf(request) ?? request
+
+      return valuation
+        .match(
+          steps,
+          { amount, currency, measures, legalEntityId },
+          createdAt.toISOString().slice(0, 10),
+        )
+        .pipe(Effect.map(({ covering }): Replayed => ({ requestedBy, legalEntityId, covering })))
+    })
+
     const answers = yield* answersFor(tenantId, steps, past)
 
     const holders = yield* approvers.holdersOf(
@@ -550,13 +726,10 @@ export const makePolicies = (
     )
 
     /** Who could have decided each step that covers the request, in order. */
-    const decidersOf = (request: PastRequest) => {
-      const { requestedBy, legalEntityId } = request
+    const decidersOf = ({ requestedBy, legalEntityId, covering }: Replayed) => {
       const excluded = new Set([requestedBy])
 
-      return steps.flatMap((step) => {
-        if (!covers(step, request)) return []
-
+      return covering.map((step) => {
         const holding = holders({ legalEntityId, approverCapability: step.approverCapability })
         const answer = answers.get(`${step.resolver}:${requestedBy}`) ?? []
         const asked = step.resolver === null ? [...holding] : answer
@@ -567,13 +740,11 @@ export const makePolicies = (
         // Whoever has to decide this step cannot decide a later one of the same request.
         if (everyone || able.length === 1) for (const member of able) excluded.add(member)
 
-        return [
-          {
-            stepNumber: step.stepNumber,
-            able,
-            stuck: able.length === 0 || (everyone && missing),
-          },
-        ]
+        return {
+          stepNumber: step.stepNumber,
+          able,
+          stuck: able.length === 0 || (everyone && missing),
+        }
       })
     }
 
@@ -603,14 +774,20 @@ export const makePolicies = (
     const clock = yield* Clock.Clock
     const since = new Date(clock.currentTimeMillisUnsafe() - simulatedDays * dayMillis)
 
-    const past = yield* database.query(
+    const requests = yield* database.query(
       (db) =>
         db
           .select({
             amount: approvalRequests.amount,
+            currency: approvalRequests.currency,
+            documentAmount: approvalRequests.documentAmount,
+            documentCurrency: approvalRequests.documentCurrency,
+            exchangeRate: approvalRequests.exchangeRate,
+            rateDate: approvalRequests.rateDate,
             measures: approvalRequests.measures,
             requestedBy: approvalRequests.requestedBy,
             legalEntityId: approvalRequests.legalEntityId,
+            createdAt: approvalRequests.createdAt,
           })
           .from(approvalRequests)
           .where(
@@ -623,6 +800,16 @@ export const makePolicies = (
             ),
           ),
       "approvals.policy.simulation.requests",
+    )
+
+    const active = yield* activeSteps(tenantId, draft.subjectType)
+    const own = new Set(active.map((step) => step.legalEntityId))
+
+    // Only the requests that this table would decide: those of its entity, or of every entity without one.
+    const past = requests.filter(({ legalEntityId }) =>
+      draft.legalEntityId === null
+        ? legalEntityId === null || !own.has(legalEntityId)
+        : legalEntityId === draft.legalEntityId,
     )
 
     const steps = yield* replay(tenantId, yield* decodeSteps(draft.steps), past)
@@ -677,7 +864,7 @@ export const makePolicies = (
         }
 
         yield* changeRule(database, {
-          ...stepsOf({ tenantId, subjectType }, principal),
+          ...stepsOf(draft, principal),
           note: { reason: draft.reason, reference: draft.reference },
           write: replaceSteps(draft, yield* decodeSteps(draft.steps)),
         })
@@ -704,6 +891,7 @@ export const makePolicies = (
     exceptionTeams,
     setExceptionTeam,
     configurePolicy,
+    followGeneralPolicy,
     listPolicies,
     listResolvers,
     simulatePolicy,

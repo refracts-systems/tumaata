@@ -20,6 +20,7 @@ import {
 import { AuthService, type AuthServiceContract } from "../../framework/modules/auth/mod.ts"
 import { partial } from "./partial.ts"
 import { NumberingLive } from "../../framework/modules/numbering/mod.ts"
+import { ApprovalCurrenciesLive } from "../../erp/runtime/adapters/approval-currencies.ts"
 import { ApprovalDeadlinesLive } from "../../erp/runtime/adapters/approval-deadlines.ts"
 import { ApprovalMemberWorkLive, ApprovalsLive } from "../../framework/modules/approvals/mod.ts"
 import {
@@ -70,7 +71,11 @@ import {
   WorkingCalendarLive,
 } from "../../erp/modules/situations/mod.ts"
 import { InsightsLive } from "../../erp/modules/insights/mod.ts"
-import { ExchangeRatesLive, MigrationSignOffLive } from "../../erp/modules/accounting/mod.ts"
+import {
+  CurrencyReaderLive,
+  ExchangeRatesLive,
+  MigrationSignOffLive,
+} from "../../erp/modules/accounting/mod.ts"
 import {
   DocumentColorsLive,
   LegalEntityDaysLive,
@@ -236,10 +241,37 @@ export const erpChainLayers = (
 
   const tax = TaxLive.pipe(Layer.provide(platform))
 
-  const creditExposure = BillingCreditExposureLive.pipe(Layer.provide(platform))
+  // A tenant of a chain test has no row in Auth, so its days are those of UTC; fresh, because a test may bring its own.
+  const legalEntityDays = Layer.fresh(LegalEntityDaysLive).pipe(
+    Layer.provide(
+      Layer.merge(
+        platform,
+        Layer.succeed(
+          AuthService,
+          partial<AuthServiceContract>()({
+            currentTenantDay: () =>
+              Effect.map(Clock.currentTimeMillis, (now) => ({
+                date: new Date(now).toISOString().slice(0, 10),
+                timeZone: "UTC",
+              })),
+          }),
+        ),
+      ),
+    ),
+  )
+
+  const currencyRequirements = Layer.merge(
+    CurrencyReaderLive.pipe(Layer.provide(platform)),
+    legalEntityDays,
+  )
+
+  const creditExposure = BillingCreditExposureLive.pipe(
+    Layer.provide(Layer.merge(platform, currencyRequirements)),
+  )
 
   const approvals = ApprovalsLive.pipe(
     Layer.provide(platform),
+    Layer.provide(ApprovalCurrenciesLive.pipe(Layer.provide(currencyRequirements))),
     Layer.provide(
       ApprovalDeadlinesLive.pipe(Layer.provide(WorkingCalendarLive.pipe(Layer.provide(platform)))),
     ),
@@ -347,25 +379,6 @@ export const erpChainLayers = (
 
   const invoiceLayout = BillingInvoiceLayoutLive.pipe(
     Layer.provide(Layer.mergeAll(platform, printLayouts, printLayoutPoints, party, customerGroups)),
-  )
-
-  // A tenant of a chain test has no row in Auth, so its days are those of UTC; fresh, because a test may bring its own.
-  const legalEntityDays = Layer.fresh(LegalEntityDaysLive).pipe(
-    Layer.provide(
-      Layer.merge(
-        platform,
-        Layer.succeed(
-          AuthService,
-          partial<AuthServiceContract>()({
-            currentTenantDay: () =>
-              Effect.map(Clock.currentTimeMillis, (now) => ({
-                date: new Date(now).toISOString().slice(0, 10),
-                timeZone: "UTC",
-              })),
-          }),
-        ),
-      ),
-    ),
   )
 
   const billing = BillingLive.pipe(

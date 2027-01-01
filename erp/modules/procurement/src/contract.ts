@@ -10,7 +10,10 @@ import {
   requireExactMajorToMinor,
   LineDescription,
 } from "../../../../framework/foundation/mod.ts"
-import type { ApprovalLegalEntityMismatch } from "../../../../framework/modules/approvals/mod.ts"
+import type {
+  ApprovalLegalEntityMismatch,
+  ApprovalRateMissing,
+} from "../../../../framework/modules/approvals/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type {
   AccountingLegalEntityNotFound,
@@ -344,6 +347,7 @@ export interface ProcurementService {
   ) => Effect.Effect<
     PurchaseOrder,
     | ApprovalLegalEntityMismatch
+    | ApprovalRateMissing
     | PurchaseOrderApprovalRequired
     | PurchaseOrderConfirmationIdempotencyConflict
     | PurchaseOrderCurrencyRequired

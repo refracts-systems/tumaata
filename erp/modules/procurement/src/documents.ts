@@ -76,6 +76,7 @@ import { makeArrivalPunctuality } from "./punctuality.ts"
 import { closedUnits, closeRestOf, restOf } from "./order-rest.ts"
 import { loadOrderProducts } from "./order-facts.ts"
 import {
+  grantOf,
   checkBaseCurrency,
   lineOrder,
   lineTermsJoin,
@@ -498,7 +499,10 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
     const required = yield* approvals.isRequired({
       ...scope,
       subjectType: PurchaseApprovalSubject,
+      legalEntityId: matching.legalEntityId,
       amount: total,
+      // An order is in the base currency of its legal entity (PRC-CUR-1).
+      currency: null,
     })
 
     if (required) {
@@ -510,7 +514,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
 
       // Release checks that the approval is at least the total; confirmPurchaseOrder, which runs
       // next, refuses one for more (ADR-0125).
-      const passes = ApprovalCover.$match(decideApprovalCover(approval, total), {
+      const passes = ApprovalCover.$match(decideApprovalCover(grantOf(approval), total), {
         Covered: () => true,
         Missing: () => false,
         NotCovered: ({ excess }) => excess,

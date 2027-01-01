@@ -269,6 +269,7 @@ export const makeSalesMemoryStore = (): SalesStore => {
     yield* checkCredit({
       status: order.status,
       total: order.total,
+      currency: order.currency ?? null,
       customerId: order.customerId,
       creditLimit: null,
       partyId: null,

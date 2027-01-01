@@ -125,8 +125,9 @@ export const makePaymentApprovals = (
 ) => {
   /** What the policy asks of a payment; undefined when no step covers it. */
   const needed = Effect.fnUntraced(function* (money: OutgoingMoney) {
-    const { principal, tenantId, amount } = money
-    const subject = { principal, tenantId, subjectType, amount }
+    const { principal, tenantId, legalEntityId, amount } = money
+    // A payment is recorded in the base currency.
+    const subject = { principal, tenantId, subjectType, legalEntityId, amount, currency: null }
 
     // A measure that is left out counts as met, so this spares the reads where no step could apply.
     if (!(yield* approvals.isRequired(subject))) return undefined
@@ -221,7 +222,6 @@ export const makePaymentApprovals = (
       .submit({
         ...need.subject,
         subjectId: paymentId,
-        legalEntityId,
         measures: need.facts,
         // The second look at an account is not the first one again (SET-PAYEE-1).
         contributors: need.accounts.flatMap(({ createdBy, confirmedAt }) =>

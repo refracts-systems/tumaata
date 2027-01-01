@@ -64,6 +64,8 @@ const request: ApprovalRequestType = {
   subjectId,
   legalEntityId: null,
   amount: "600.00",
+  currency: null,
+  converted: null,
   measures: {},
   contributors: [],
   reason: "Purchase order above the approval limit",

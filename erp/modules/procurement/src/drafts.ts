@@ -238,7 +238,14 @@ export const makePurchaseDrafts = Effect.fnUntraced(function* (
     legalEntityId: string | null,
     total: string,
   ) {
-    const subject = { ...scope, subjectType: PurchaseApprovalSubject, amount: total }
+    const subject = {
+      ...scope,
+      subjectType: PurchaseApprovalSubject,
+      legalEntityId,
+      amount: total,
+      // An order is in the base currency of its legal entity (PRC-CUR-1).
+      currency: null,
+    }
 
     const writers = database.query(
       (db) =>
@@ -257,7 +264,6 @@ export const makePurchaseDrafts = Effect.fnUntraced(function* (
           ...subject,
           contributors: (yield* writers).flatMap(draftWriters),
           subjectId: purchaseOrderId,
-          legalEntityId,
           reason: "Purchase order total exceeds the approval threshold",
         })
       : null

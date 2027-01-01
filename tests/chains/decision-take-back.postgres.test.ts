@@ -78,6 +78,7 @@ it.live.skipIf(databaseUrl === undefined)(
               subjectId,
               legalEntityId: null,
               amount: "100.00",
+              currency: null,
               reason: "order",
             })
 

@@ -134,6 +134,7 @@ export {
   LegalEntityDayService,
   makeLegalEntityDayService,
   SetLegalEntityTimeZoneInput,
+  todayOf,
 } from "./src/legal-entity-day.ts"
 
 export {

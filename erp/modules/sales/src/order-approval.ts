@@ -13,6 +13,7 @@ import {
   Uuid,
 } from "../../../../framework/foundation/mod.ts"
 import {
+  type ApprovalRateMissing,
   ApprovalService,
   type ApprovalSubject,
   standsFor,
@@ -89,7 +90,7 @@ export interface OrderApprovalCheck {
     readonly principal: Schema.Schema.Type<typeof Principal>
     readonly tenantId: string
     readonly orderId: string
-  }) => Effect.Effect<string | null, CommonFailure>
+  }) => Effect.Effect<string | null, ApprovalRateMissing | CommonFailure>
 }
 
 export const OrderApprovalCheck = Context.Service<OrderApprovalCheck>("tumaata/OrderApprovalCheck")
@@ -108,6 +109,8 @@ export const RequestOrderApprovalInput = Schema.Struct({
 export const OrderApproval = Schema.Struct({
   orderId: Uuid,
   amount: FinancialMajorAmount,
+  /** Of the amount; null is the base currency of the legal entity. */
+  currency: Schema.NullOr(Schema.String),
   discountPercent: Schema.String,
   /** An order from a quotation was reviewed before its quotation was sent. */
   priceBasis: Schema.Literals(["quotation", "listed", "unlisted"]),
@@ -131,6 +134,7 @@ const makeOrderReview = Effect.gen(function* () {
           .select({
             status: orders.status,
             amount: orders.total,
+            currency: orders.currency,
             discountPercent: orders.discountPercent,
             priceBasis: orders.priceBasis,
             legalEntityId: orders.legalEntityId,
@@ -146,8 +150,10 @@ const makeOrderReview = Effect.gen(function* () {
 
   type Order = NonNullable<Effect.Success<ReturnType<typeof load>>>
 
-  const factsOf = ({ amount, discountPercent, priceBasis }: Order) => ({
+  const factsOf = ({ legalEntityId, amount, currency, discountPercent, priceBasis }: Order) => ({
+    legalEntityId,
     amount,
+    currency,
     measures: { discount_percent: discountPercent, price_basis: priceBasis },
   })
 
@@ -227,8 +233,8 @@ export const makeRequestOrderApproval = Effect.gen(function* () {
           )
         }
 
-        const { amount, discountPercent, priceBasis, legalEntityId } = order
-        const answer = { orderId, amount, discountPercent, priceBasis }
+        const { amount, currency, discountPercent, priceBasis } = order
+        const answer = { orderId, amount, currency, discountPercent, priceBasis }
 
         if (!(yield* isAsked(scope, order))) {
           return { ...answer, status: null } satisfies OrderApproval
@@ -240,7 +246,6 @@ export const makeRequestOrderApproval = Effect.gen(function* () {
           subjectId: orderId,
           ...factsOf(order),
           contributors: draftWriters(order),
-          legalEntityId,
           reason: `Order with a discount of up to ${discountPercent}%`,
         })
 

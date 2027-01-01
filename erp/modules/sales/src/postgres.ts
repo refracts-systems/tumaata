@@ -571,6 +571,7 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
               .select({
                 status: orders.status,
                 total: orders.total,
+                currency: orders.currency,
                 customerId: orders.customerId,
                 creditLimit: customers.creditLimit,
                 invoiceBasis: customers.invoiceBasis,
@@ -589,7 +590,7 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
             if (row === undefined) return undefined
 
             const confirmedOrders = await tx
-              .select({ id: orders.id, total: orderValue })
+              .select({ id: orders.id, total: orderValue, currency: orders.currency })
               .from(orders)
               .where(
                 and(

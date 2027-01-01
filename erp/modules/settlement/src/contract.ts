@@ -14,6 +14,7 @@ import {
 } from "../../../../framework/foundation/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import {
+  type ApprovalRateMissing,
   ApprovalRequest,
   type ApprovalSubject,
 } from "../../../../framework/modules/approvals/mod.ts"
@@ -816,6 +817,7 @@ export type PaymentFailure =
   | SettlementErrors.PaymentAlreadyAllocated
   | SettlementErrors.PaymentNotFound
   | SettlementErrors.PayeeAccountRefused
+  | ApprovalRateMissing
   | SettlementErrors.PaymentApprovalRequired
   | SettlementErrors.PaymentRequestChanged
   | SettlementErrors.RefundExceedsClaim

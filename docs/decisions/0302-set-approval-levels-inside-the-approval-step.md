@@ -47,9 +47,11 @@ Approval policies already hold up to ten ranges, freeze the matching steps on a 
    step is late, the next level with another role may decide too, and is told then. The policy gives this right, and the author can turn
    it off. One person still decides at most one step of a document, so where two steps can apply, the role that steps in needs two
    people. The last level has nobody above it, and the checks warn when one person holds it.
-9. **Levels are in the base currency of the legal entity.** A document in another currency is converted with the rate of the day it is
-   submitted, and the request keeps the rate and the converted amount. Without a rate it cannot be submitted. The number of a foreign
-   amount is never compared with a limit.
+9. **A table says the currency of its levels.** The own table of a legal entity is in its base currency. The general table is in the
+   currency that all entities share, or in the one it names where they differ. A document in another currency is converted with the
+   rate of the day it is submitted, and the request keeps the amount and currency of the document, the rate, and its date. Without a
+   rate it cannot be submitted. The number of a foreign amount is never compared with a limit. An approval stands for the amount that
+   the document says, so a rate of a later day takes no approval away.
 10. **A legal entity may have its own table.** An entity without one follows the general table. Only the table differs; the choices of
     decision 2 and 8 are the same for all.
 11. **A fact of the document may add one approver, whatever the amount.** For an order this is a discount above a percent (ADR-0214), and for
@@ -65,6 +67,8 @@ Approval policies already hold up to ten ranges, freeze the matching steps on a 
 - **Levels only in the settings.** The flow would show an approval without saying who decides, and its trial could not include a change.
 - **Leave a late step to escalation only.** ADR-0218 tells a supervisor, who then cannot decide. With one CFO, every order that the CFO
   drafts would wait for a new policy.
+- **The number of the general table in the base currency of each entity.** Rp 500 million would be read as S$500 million for an entity in
+  Singapore.
 - **Limits for each currency.** Each new currency would need a new table, and one that is missing would open a gap.
 - **A flow for each legal entity.** The steps would drift apart, although only the limits differ.
 - **Two of the people in a role.** It needs a count in the frozen step, and nobody asked for it. It can be added without a change here.
@@ -95,8 +99,9 @@ Approval policies already hold up to ten ranges, freeze the matching steps on a 
 - [x] One or everybody, days to decide, the discount of an order, and the bank account of a payment (ADR-0195, ADR-0218, ADR-0214,
       ADR-0258)
 - [ ] The level above decides when nobody can or the step is late
-- [ ] The amount in the base currency, with the rate kept on the request. Today a sales order in another currency is compared by its number
-- [ ] A table for one legal entity. Today a policy covers the whole tenant
+- [x] The amount in the currency of the levels, with the rate kept on the request. Sales orders, quotations, and returns may be in another
+      currency; purchase orders, bills, and payments are in the base currency and are converted where the table is in another one
+- [x] A table for one legal entity, with its own draft, simulation, and history, and the way back to the general table
 - [ ] The total of a customer or supplier in 1, 7, or 30 days as a measure, read and written in one transaction
 - [ ] Editing the policy from a draft version and activating it on publishing
 - [ ] The application

@@ -447,6 +447,7 @@ it.live.skipIf(databaseUrl === undefined)(
             ...MissingGoodsSubject,
             steps: [],
             draft: null,
+            entityPolicies: [],
             exceptionTeamId: null,
           },
           {
@@ -454,6 +455,7 @@ it.live.skipIf(databaseUrl === undefined)(
             subjectType: BillVarianceSubject,
             steps: [],
             draft: null,
+            entityPolicies: [],
             measures: [],
             exceptionTeamId: null,
           },
@@ -463,6 +465,7 @@ it.live.skipIf(databaseUrl === undefined)(
             ...InspectionReleaseSubject,
             steps: [],
             draft: null,
+            entityPolicies: [],
             exceptionTeamId: null,
           },
           {
@@ -470,6 +473,7 @@ it.live.skipIf(databaseUrl === undefined)(
             ...ReturnApprovalSubject,
             steps: [],
             draft: null,
+            entityPolicies: [],
             exceptionTeamId: null,
           },
           {
@@ -477,6 +481,7 @@ it.live.skipIf(databaseUrl === undefined)(
             ...OrderApprovalSubject,
             steps: [],
             draft: null,
+            entityPolicies: [],
             exceptionTeamId: null,
           },
           {
@@ -484,6 +489,7 @@ it.live.skipIf(databaseUrl === undefined)(
             ...QuotationApprovalSubject,
             steps: [],
             draft: null,
+            entityPolicies: [],
             exceptionTeamId: null,
           },
           {
@@ -491,6 +497,7 @@ it.live.skipIf(databaseUrl === undefined)(
             ...PaymentApprovalSubject,
             steps: [],
             draft: null,
+            entityPolicies: [],
             exceptionTeamId: null,
           },
         ])

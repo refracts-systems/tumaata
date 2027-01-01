@@ -82,6 +82,8 @@ Enforced by: `src/journal-list.ts`; `tests/chains/master-lists.postgres.test.ts`
 
 Another module learns a legal entity's base currency through
 `ExchangeRateService.legalEntityCurrencies`, under `accounting.legal_entity.read`; it does not read
-Accounting's tables. A legal entity without accounting configuration has no base currency. Procurement
+Accounting's tables. A rule that runs for a caller who need not read the books, such as an approval
+limit or a credit limit, uses `CurrencyReader`, which checks no capability and answers only base currencies and the
+latest rate on or before a day. A legal entity without accounting configuration has no base currency. Procurement
 uses it to refuse another currency on a purchase order
 ([`PRC-CUR-1`](../procurement/RULES.md#prc-cur-1-a-purchase-order-is-stated-in-its-legal-entitys-base-currency)).

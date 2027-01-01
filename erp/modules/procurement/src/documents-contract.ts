@@ -14,6 +14,7 @@ import {
 } from "../../../../framework/foundation/mod.ts"
 import type {
   ApprovalLegalEntityMismatch,
+  ApprovalRateMissing,
   ApprovalRequest,
 } from "../../../../framework/modules/approvals/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
@@ -493,6 +494,7 @@ export interface PurchaseDocumentService extends PurchaseDateOperations, Purchas
   ) => Effect.Effect<
     DraftedPurchaseOrder,
     | ApprovalLegalEntityMismatch
+    | ApprovalRateMissing
     | ProcurementErrors.PurchaseDocumentIdInUse
     | TaxCodeNotFound
     | ProcurementErrors.SupplierAccountNotFound
@@ -514,6 +516,7 @@ export interface PurchaseDocumentService extends PurchaseDateOperations, Purchas
   ) => Effect.Effect<
     PricedPurchaseOrder,
     | ApprovalLegalEntityMismatch
+    | ApprovalRateMissing
     | ProcurementErrors.PurchaseOrderNotFound
     | ProcurementErrors.PurchaseOrderInvalidState
     | ProcurementErrors.PurchaseOrderCurrencyRequired
@@ -538,6 +541,7 @@ export interface PurchaseDocumentService extends PurchaseDateOperations, Purchas
   ) => Effect.Effect<
     PurchaseMatching,
     | ApprovalLegalEntityMismatch
+    | ApprovalRateMissing
     | ProcurementErrors.PurchaseOrderApprovalRequired
     | ProcurementErrors.PurchaseOrderConfirmationIdempotencyConflict
     | ProcurementErrors.PurchaseOrderCurrencyRequired

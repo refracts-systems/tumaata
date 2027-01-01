@@ -389,6 +389,7 @@ const billingErrorPolicy = {
   BillOrdersOfOneSupplier: "conflict",
   BillPaymentHeld: "conflict",
   ApprovalLegalEntityMismatch: "conflict",
+  ApprovalRateMissing: "conflict",
   BillVariancePolicyMissing: "conflict",
   BillDueBeforeItsDate: "conflict",
   BillExceptionPeriodInvalid: "conflict",

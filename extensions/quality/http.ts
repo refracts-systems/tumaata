@@ -274,6 +274,7 @@ const QualityHttpApi = moduleApi(QualityHttpGroup)
 export const QualityHttpErrors = apiErrorMapping({
   ...BaseApiErrorPolicy,
   ApprovalLegalEntityMismatch: "conflict",
+  ApprovalRateMissing: "conflict",
   InspectionCategoryUnknown: "not_found",
   InspectionDecisionInvalid: "conflict",
   InspectionInvalidState: "conflict",
