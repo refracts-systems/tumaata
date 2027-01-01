@@ -4,6 +4,7 @@
 - Implementation: Implemented
 - Date: 2027-01-01
 - Amends: ADR-0094 (the composition of an extension is generated too)
+- Amended by: ADR-0310 (an extension declares its capabilities, roles, and situations)
 - Compatible with: ADR-0091, ADR-0136, ADR-0164, ADR-0172, ADR-0285
 - Supersedes: None
 - Superseded by: None
@@ -52,8 +53,8 @@ had to ship Indonesian rules, and a developer of an extension had to change a fi
 ## Consequences
 
 - A build holds only what it needs, which also matters for Cloudflare Workers (ADR-0164).
-- The closed lists of capabilities, role templates, and kinds of situations still name what the four extensions of tumaata use. Without the
-  extension these names have no effect. An extension of somebody else still adds its capabilities and kinds of situations to them.
+- Capabilities, role templates, and kinds of situations of an extension come from its manifest
+  ([ADR-0310](./0310-let-an-extension-declare-its-capabilities-roles-and-situations.md)).
 - The tests of an extension in `tests/` need its folder. A build without it runs without them.
 
 ## Validation

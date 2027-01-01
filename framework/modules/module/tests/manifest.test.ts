@@ -177,4 +177,44 @@ describe("module registry", () => {
     assert.lengthOf(feature("orders.split", "2027-08-01", "2027-08-01"), 1)
     assert.lengthOf(feature("orders.split", "2027-02-30", "2027-08-01"), 1)
   })
+
+  it("takes the additions of an extension under its own name, and none of the core", () => {
+    const royalty = defineModule({
+      ...empty,
+      layer: "extensions",
+      name: "royalty",
+      capabilities: { read: "royalty.statement.read" },
+      release: { version: "1.0.0", tumaata: { from: "0.0.0", before: "99.0.0" } },
+      adds: {
+        capabilityLimits: { "royalty.statement.read": ["legal_entity"] },
+        roles: [
+          { key: "royalty_clerk", scope: "legal_entity", versions: [["royalty.statement.read"]] },
+        ],
+      },
+    })
+
+    const withLimits = (
+      capabilityLimits: NonNullable<ModuleManifest["adds"]>["capabilityLimits"],
+    ) => failuresOf([{ ...royalty, adds: { ...royalty.adds, capabilityLimits } }])
+
+    assert.deepStrictEqual(failuresOf([royalty]), [])
+
+    assert.match(failuresOf([{ ...empty, name: "royalty", adds: {} }])[0] ?? "", /is part of/)
+    assert.match(withLimits({ "royalty.other.read": ["legal_entity"] })[0] ?? "", /undeclared/)
+    assert.match(withLimits({ "royalty.statement.read": ["warehouse"] })[0] ?? "", /legal entity/)
+
+    const clerk = { key: "clerk", scope: "tenant", versions: [[]] } as const
+    assert.match(
+      failuresOf([{ ...royalty, adds: { roles: [clerk] } }])[0] ?? "",
+      /royalty_some_name/,
+    )
+
+    assert.match(
+      failuresOf([
+        { ...empty, layer: "extensions", name: "a", adds: { roles: [clerk] } },
+        { ...empty, layer: "extensions", name: "b", adds: { roles: [clerk] } },
+      ])[0] ?? "",
+      /role clerk is declared by both a and b/,
+    )
+  })
 })

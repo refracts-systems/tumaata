@@ -2,8 +2,8 @@ import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
 import {
-  allowanceSeverity,
   contributeSituations,
+  type Finding,
   type Found,
   type SituationScope,
   type SituationSource,
@@ -19,6 +19,16 @@ import { HelpdeskCapabilities } from "./capabilities.ts"
 import { runningClocks } from "./clocks.ts"
 import { usedAllowances } from "./ticket-time.ts"
 import type { ClockMetric } from "./contract.ts"
+
+/** Four fifths of the time an agreement includes is a warning, and all of it is high (ADR-0233). */
+const allowanceSeverity = (
+  usedMinutes: number,
+  included: number,
+): Finding["severity"] | undefined => {
+  if (usedMinutes >= included) return "high"
+
+  return usedMinutes * 5 >= included * 4 ? "medium" : undefined
+}
 
 const ScopeInput = Schema.Struct({ principal: Principal, tenantId: Uuid, legalEntityId: Uuid })
 

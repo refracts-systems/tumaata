@@ -13,6 +13,12 @@ import {
   LegacyCapabilityIds,
   tenantOnlyCapabilities,
 } from "../mod.ts"
+import { ExtensionCapabilityIds } from "../src/extensions.gen.ts"
+
+const added = new Set<string>(ExtensionCapabilityIds)
+
+/** An extension says in its manifest how far its own can be limited (ADR-0310). */
+const coreIds = CapabilityIds.filter((id) => !added.has(id))
 
 describe("capability naming contract", () => {
   it("keeps the catalog unique and metadata-aligned", () => {
@@ -41,7 +47,7 @@ describe("capability naming contract", () => {
   it("limits to a warehouse only what its checks name the warehouse for", () => {
     const beyond = new Set<string>(beyondWarehouseCapabilities(CapabilityIds))
     assert.deepStrictEqual(
-      new Set(CapabilityIds.filter((id) => !beyond.has(id))),
+      new Set(coreIds.filter((id) => !beyond.has(id))),
       new Set<string>([
         "inventory.warehouse.read",
         "inventory.stock.read",
@@ -59,8 +65,6 @@ describe("capability naming contract", () => {
         "inventory.stock_condition.release",
         "inventory.stock_condition.inspect",
         "procurement.purchase_receipt.receive",
-        "quality.inspection.read",
-        "quality.inspection.perform",
         "sales.delivery.record",
         "sales.delivery_proof.record",
         "sales.customer_return.receive",
@@ -72,7 +76,7 @@ describe("capability naming contract", () => {
   it("limits only the capabilities whose checks name the legal entity", () => {
     const tenantOnly = new Set<string>(tenantOnlyCapabilities(CapabilityIds))
     assert.deepStrictEqual(
-      CapabilityIds.filter((id) => !tenantOnly.has(id)),
+      coreIds.filter((id) => !tenantOnly.has(id)),
       [
         "sales.customer.create",
         "sales.customer.read",
@@ -163,19 +167,6 @@ describe("capability naming contract", () => {
         "situations.flow.supervise",
         "situations.calendar.configure",
         "insights.kpi_target.set",
-        "helpdesk.ticket.create",
-        "helpdesk.ticket.read",
-        "helpdesk.ticket.assign",
-        "helpdesk.ticket.resolve",
-        "helpdesk.target.configure",
-        "helpdesk.service_agreement.configure",
-        "quality.inspection.read",
-        "quality.inspection.perform",
-        "quality.inspection.release",
-        "localization_id.tax_invoice.read",
-        "localization_id.tax_invoice.export",
-        "localization_id.withholding.read",
-        "localization_id.withholding.record",
         "communication.reminder.read",
         "communication.reminder_run.start",
         "communication.reminder_hold.set",

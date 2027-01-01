@@ -12,4 +12,24 @@ export const LocalizationIdModule = defineModule({
   consumes: [],
   http: ["LocalizationId"],
   pages: [],
+  adds: {
+    capabilityLimits: {
+      "localization_id.tax_invoice.read": ["legal_entity"],
+      "localization_id.tax_invoice.export": ["legal_entity"],
+      "localization_id.withholding.read": ["legal_entity"],
+      "localization_id.withholding.record": ["legal_entity"],
+    },
+    roleCapabilities: [
+      {
+        role: "receivables",
+        version: 2,
+        capabilities: ["localization_id.tax_invoice.export", "localization_id.tax_invoice.read"],
+      },
+      {
+        role: "payables",
+        version: 2,
+        capabilities: ["localization_id.withholding.read", "localization_id.withholding.record"],
+      },
+    ],
+  },
 })

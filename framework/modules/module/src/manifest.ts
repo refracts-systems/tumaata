@@ -36,6 +36,50 @@ export interface ModuleManifest {
   readonly features?: ReadonlyArray<Feature>
   /** Only for an extension that is not released with tumaata: its own version, and where it fits. */
   readonly release?: ExtensionRelease
+  /** Only for an extension: what it adds to lists that the core keeps (ADR-0310). */
+  readonly adds?: ExtensionAdditions
+}
+
+/** Written into the core by `pnpm run tumaata gen`, so that the core names no extension by hand. */
+export interface ExtensionAdditions {
+  /**
+   * How far a grant of a capability can be limited, for those that are not for the whole tenant only.
+   * List one when its checks name that place (ADR-0187, ADR-0199).
+   */
+  readonly capabilityLimits?: Readonly<Record<string, ReadonlyArray<"legal_entity" | "warehouse">>>
+  /** Roles that a tenant can copy. */
+  readonly roles?: ReadonlyArray<ProposedRole>
+  /** What it adds to a role that the core proposes, from a version of that role on. */
+  readonly roleCapabilities?: ReadonlyArray<{
+    readonly role: string
+    readonly version: number
+    readonly capabilities: ReadonlyArray<string>
+  }>
+  /** Kinds of situations that it detects (ADR-0202). */
+  readonly situations?: ReadonlyArray<SituationKind>
+}
+
+export type ProposedRole = {
+  readonly key: string
+  /** The narrowest place that a grant of it can be limited to. */
+  readonly scope: "tenant" | "legal_entity" | "warehouse"
+  /** The capabilities that came with each version, the first version first. */
+  readonly versions: ReadonlyArray<ReadonlyArray<string>>
+}
+
+export type SituationKind = {
+  readonly type: string
+  /** Whether it belongs to one legal entity or to the whole tenant. */
+  readonly scope: "legal_entity" | "tenant"
+  readonly flow: string
+  /** The one step that a person is offered (ADR-0178), or null while there is no screen for it. */
+  readonly nextStep: {
+    readonly targetType: string
+    readonly readCapability: string
+    readonly messageCode: string
+  } | null
+  /** Its name in every language of the interface, and what it means (ADR-0180). */
+  readonly words: LocalizedText & { readonly definition: string }
 }
 
 /** A change that comes turned off. Its id, `<module>.<name>`, is never used again for something else. */
@@ -321,6 +365,37 @@ const releaseFailures = ({ name, layer, release }: ModuleManifest, product: stri
   return fits ? [] : [`${name} ${version} fits tumaata ${range}; this is ${product}`]
 }
 
+const snakeName = /^[a-z][a-z0-9_]*$/
+
+/** What an extension that is not released with tumaata adds carries its name, so that two never collide. */
+const additionFailures = ({ name, layer, capabilities, release, adds }: ModuleManifest) => {
+  if (adds === undefined) return []
+
+  if (layer !== "extensions") return [`${name} is part of the core and adds to its lists there`]
+
+  const declared = new Set(Object.values(capabilities))
+  const prefix = release === undefined ? "" : `${name}_`
+
+  const names = [
+    ...(adds.roles ?? []).map(({ key }) => key),
+    ...(adds.situations ?? []).map(({ type }) => type),
+  ]
+
+  return [
+    ...Object.entries(adds.capabilityLimits ?? {}).flatMap(([capability, limits]) => [
+      ...(declared.has(capability) ? [] : [`${name} limits undeclared capability ${capability}`]),
+      ...(limits.includes("warehouse") && !limits.includes("legal_entity")
+        ? [`${name} limits ${capability} to a warehouse but not to its legal entity`]
+        : []),
+    ]),
+    ...names.flatMap((added) =>
+      snakeName.test(added) && added.startsWith(prefix)
+        ? []
+        : [`${name} adds ${JSON.stringify(added)}, which must look like ${name}_some_name`],
+    ),
+  ]
+}
+
 const consumptionFailures = ({ name, dependsOn, consumes }: ModuleManifest, modules: Modules) =>
   consumes
     .filter(
@@ -336,9 +411,12 @@ const claimKinds = {
   capability: (manifest: ModuleManifest) => Object.values(manifest.capabilities),
   http: (manifest: ModuleManifest) => manifest.http,
   page: (manifest: ModuleManifest) => manifest.pages,
+  role: (manifest: ModuleManifest) => (manifest.adds?.roles ?? []).map(({ key }) => key),
+  situation: (manifest: ModuleManifest) =>
+    (manifest.adds?.situations ?? []).map(({ type }) => type),
 } as const
 
-/** Schemas, capabilities, HTTP groups, and pages each have exactly one owning module. */
+/** Schemas, capabilities, HTTP groups, pages, roles, and kinds of situations each have exactly one owning module. */
 const ownershipFailures = (manifests: ReadonlyArray<ModuleManifest>) =>
   Object.entries(claimKinds).flatMap(([kind, values]) => {
     const owners = new Map<string, string>()
@@ -372,6 +450,7 @@ export const validateModuleRegistry = (
       ...consumptionFailures(manifest, modules),
       ...featureFailures(manifest),
       ...releaseFailures(manifest, product),
+      ...additionFailures(manifest),
     ]),
     ...ownershipFailures(manifests),
     ...(cycle === undefined ? [] : [`module dependency cycle: ${cycle.join(" -> ")}`]),

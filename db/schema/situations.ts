@@ -134,10 +134,14 @@ export const situations = situationsSchema.table(
     index("situations_escalation_due_idx")
       .on(table.tenantId, table.escalationDueAt)
       .where(sql`${table.resolvedAt} is null and ${table.escalationDueAt} is not null`),
+    // The kinds of the core say where they belong; any other kind is one of an extension (ADR-0310).
     check(
       "situations_type_check",
-      sql`(${table.type} in ('receivable_overdue', 'bill_mismatch', 'approval_waiting', 'ticket_response_deadline', 'ticket_resolution_deadline', 'payee_account_unconfirmed', 'delivery_difference', 'return_waiting', 'payment_promise_broken', 'delivery_late', 'arrival_late', 'lot_date_near', 'allowance_used', 'recall_quiet') and ${table.legalEntityId} is not null) or
-      (${table.type} in ('duty_exception_ending', 'access_review_due', 'access_review_unanswered', 'access_request_waiting', 'emergency_access_asked', 'emergency_access_ended', 'emergency_sign_in', 'sign_in_failures', 'upkeep_due') and ${table.legalEntityId} is null)`,
+      sql`case
+        when ${table.type} in ('receivable_overdue', 'bill_mismatch', 'approval_waiting', 'payee_account_unconfirmed', 'delivery_difference', 'return_waiting', 'payment_promise_broken', 'delivery_late', 'arrival_late', 'lot_date_near') then ${table.legalEntityId} is not null
+        when ${table.type} in ('duty_exception_ending', 'access_review_due', 'access_review_unanswered', 'access_request_waiting', 'emergency_access_asked', 'emergency_access_ended', 'emergency_sign_in', 'sign_in_failures', 'upkeep_due') then ${table.legalEntityId} is null
+        else ${table.type} ~ '^[a-z][a-z0-9_]{0,99}$'
+      end`,
     ),
     check(
       "situations_flow_check",

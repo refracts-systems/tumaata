@@ -2,11 +2,7 @@ import { and, eq, isNull, max } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
-import {
-  contributeSituations,
-  type Finding,
-  quietRecallSeverity,
-} from "../../../erp/modules/situations/mod.ts"
+import { contributeSituations, type Finding } from "../../../erp/modules/situations/mod.ts"
 import { Database, Uuid } from "../../../framework/foundation/mod.ts"
 import { Principal } from "../../../framework/modules/auth/mod.ts"
 import {
@@ -15,6 +11,13 @@ import {
 } from "../../../framework/modules/authorization/mod.ts"
 import { recallContacts, recalls } from "../db/schema.ts"
 import { QualityCapabilities } from "./capabilities.ts"
+
+/** A recall that nobody worked on for a week is medium, and high after two (ADR-0233). */
+const quietRecallSeverity = (days: number): Finding["severity"] | undefined => {
+  if (days >= 14) return "high"
+
+  return days >= 7 ? "medium" : undefined
+}
 
 const ScopeInput = Schema.Struct({ principal: Principal, tenantId: Uuid, legalEntityId: Uuid })
 
