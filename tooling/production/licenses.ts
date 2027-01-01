@@ -4,6 +4,9 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { join, resolve } from "node:path"
 
+import * as Schema from "effect/Schema"
+import * as SchemaTransformation from "effect/SchemaTransformation"
+
 import { isMain } from "../entrypoint.ts"
 
 /**
@@ -82,19 +85,34 @@ const describe = (packages: ReadonlyArray<Package>) => {
     .join("\n")
 }
 
+const PackageFile = Schema.fromJsonString(
+  Schema.Struct({
+    name: Schema.String,
+    version: Schema.String,
+    license: Schema.String,
+    author: Schema.optionalKey(
+      Schema.Union([
+        Schema.Struct({ name: Schema.String }),
+        Schema.String.pipe(
+          Schema.decodeTo(
+            Schema.Struct({ name: Schema.String }),
+            SchemaTransformation.transform({
+              decode: (name) => ({ name }),
+              encode: ({ name }) => name,
+            }),
+          ),
+        ),
+      ]),
+    ),
+  }),
+)
+
 const readPackage = (folder: string): Package => {
-  const { name, version, license, author } = JSON.parse(
+  const { name, version, license, author } = Schema.decodeUnknownSync(PackageFile)(
     readFileSync(join(folder, "package.json"), "utf8"),
   )
 
-  if (typeof license !== "string") throw new Error(`${name} names no license`)
-
-  return {
-    name: `${name} ${version}`,
-    license,
-    author: (typeof author === "string" ? author : author?.name) ?? "",
-    folder,
-  }
+  return { name: `${name} ${version}`, license, author: author?.name ?? "", folder }
 }
 
 /** The package that a bundled file belongs to, or nothing for a file of tumaata. */
