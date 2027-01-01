@@ -151,7 +151,8 @@ Compared with the code on 2026-12-25.
 
 ### Trial of 2027-01-01
 
-Outside the repository, the current API ran unchanged in `workerd` 2026-12-17, the runtime of Workers, against
+Outside the repository, the routes of the current API ran in `workerd` 2026-12-17, the runtime of Workers, behind a
+small entry point and without the page with the API reference. They used
 PostgreSQL 19.0 over a direct TCP connection. It signed in, created and read a party, and one pass of the event
 delivery committed. The first answer came 0.4 seconds after the start, and a request took 30 to 60 ms. Hyperdrive was
 not part of the trial.
