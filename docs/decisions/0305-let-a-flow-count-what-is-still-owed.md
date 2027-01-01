@@ -78,9 +78,10 @@ The format is costly to change after the first flow runs. No flow runs yet (ADR-
 
 ## Implementation status
 
-- [x] The experiment `EX-Janji-alur` on the canvas, in three forms. The owner chose the numbers on the flow, with the table of goods and
-      the map of documents one click away
+- [x] The experiment `EX-Janji-alur` on the canvas, in three forms. The owner chose the numbers on the flow
 - [x] The mockups `E2-dokumen` (the stages of a sales order), `E3-pantau-alur` (the open value of each stage), and `E4-atur-alur` (when a
       step runs)
+- [x] The page of one sales order keeps three questions apart: the numbers of the stages at the top, the goods always in the body with
+      what was ordered, shipped, and billed, and the related documents at the side, where their map opens
 - [ ] The same numbers for orders with production, projects, and purchases
 - [ ] The catalog, the format, and the engine
