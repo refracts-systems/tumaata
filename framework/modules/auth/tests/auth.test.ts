@@ -46,6 +46,7 @@ describe("auth contract", () => {
         assert.deepStrictEqual(yield* auth.currentTenantDay(jakarta.id), {
           date: "2027-01-11",
           timeZone: "Asia/Jakarta",
+          startedOn: "1970-01-01",
         })
         assert.strictEqual(yield* auth.currentTenantDate(utc.id), "2027-01-10")
         assert.isUndefined(yield* auth.currentTenantDate("missing-tenant"))

@@ -5,7 +5,7 @@ import * as Effect from "effect/Effect"
 import postgres, { type Sql } from "postgres"
 
 import { DatabaseFailure } from "../../../framework/foundation/mod.ts"
-import { isMain } from "../../../tooling/entrypoint.ts"
+import { isMain, requiredDatabaseUrl } from "../../../tooling/entrypoint.ts"
 
 /** The migrations that install PgQue, in order. An upgrade adds its own. */
 const installers = ["db/migrations/20261223114221_install_pgque/migration.sql"]
@@ -29,12 +29,7 @@ export const rebuildEventDelivery = (client: Sql) =>
   })
 
 if (isMain(import.meta.url)) {
-  const url = process.env["DATABASE_URL"]
-
-  if (url === undefined || url.trim() === "") {
-    console.error("DATABASE_URL is required")
-    process.exit(1)
-  }
+  const url = requiredDatabaseUrl()
 
   Effect.scoped(
     Effect.gen(function* () {

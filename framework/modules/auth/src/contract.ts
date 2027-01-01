@@ -73,6 +73,8 @@ export interface AuthService {
     | {
         readonly date: import("../../../foundation/mod.ts").CalendarDate
         readonly timeZone: string
+        /** The day the tenant was made, in the same time zone. */
+        readonly startedOn: import("../../../foundation/mod.ts").CalendarDate
       }
     | undefined,
     | import("./errors.ts").TenantTimeZoneUnknown

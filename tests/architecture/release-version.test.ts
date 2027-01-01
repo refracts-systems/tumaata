@@ -4,6 +4,7 @@ import {
   compareReleaseVersions,
   isPreRelease,
   lastCandidate,
+  lineProblem,
   parseReleaseVersion,
   previousRelease,
   releaseOrderProblem,
@@ -84,5 +85,15 @@ describe("product versions", () => {
     assert.isUndefined(lastCandidate(version("v0.5.0-rc.3"), existing))
     assert.isUndefined(lastCandidate(version("v0.5.1"), existing))
     assert.strictEqual(previousRelease(version("v0.5.0-alpha.1"), existing)?.tag, "v0.4.0")
+  })
+
+  it("gives an older line patches of its own only", () => {
+    const branch = "refs/remotes/origin/release/0.5"
+
+    assert.isUndefined(lineProblem(version("v0.5.1"), branch))
+    assert.isUndefined(lineProblem(version("v0.5.2-rc.1"), branch))
+    assert.isDefined(lineProblem(version("v0.5.0"), branch))
+    assert.isDefined(lineProblem(version("v0.6.1"), branch))
+    assert.isUndefined(lineProblem(version("v0.6.0"), "refs/remotes/origin/main"))
   })
 })

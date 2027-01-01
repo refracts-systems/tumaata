@@ -97,3 +97,15 @@ export const releaseOrderProblem = (
     ? undefined
     : `${version.tag} would come after ${newer.tag}, which is higher`
 }
+
+/** The line that a branch keeps alive: `0.5` for `release/0.5`, and nothing for `main`. */
+const lineOf = (branch: string) => /(?:^|\/)release\/(\d+\.\d+)$/u.exec(branch)?.[1]
+
+/** An older line gets fixes only, and only its own. */
+export const lineProblem = (version: ReleaseVersion, branch: string): string | undefined => {
+  const line = lineOf(branch)
+
+  return line === undefined || (line === `${version.major}.${version.minor}` && version.patch > 0)
+    ? undefined
+    : `${branch} publishes patches of ${line} only, such as v${line}.1`
+}

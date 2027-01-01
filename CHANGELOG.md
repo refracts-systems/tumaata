@@ -6,13 +6,36 @@ major version is 0, a minor version may break what came before.
 
 ## 0.5.0, in preparation
 
-- Goods can be followed by lot and serial from supplier to customer, held, and recalled.
-- Supplier bills that differ or repeat, goods that never come, returns, and advances can be handled.
-- Approvals run in steps, and access is given by role for one legal entity or warehouse.
-- Indonesian tax invoices are exported for Coretax, and income tax is withheld.
-- Companies design and print their own documents.
-- Helpdesk, quality, governance, and the Indonesian localization ship as extensions.
-- **Breaking:** the former product name is gone from variables, headers, and packages.
+**Added**
+
+- Stock: lots and serials from supplier to customer, holds, repeated tests, recalls, expiry, and closed stock days.
+- Sales and procurement: numbered quotations and orders, dated price lists, promised days and punctuality, returns, one
+  delivery or receipt for several orders, and services without stock.
+- Billing: one invoice for the deliveries of a month, one bill for several orders, rules for bills that differ or look
+  alike, and goods that were billed and never came.
+- Payments: advances, undoing a payment, approval before paying, more bank statement formats, and daily cash counts.
+- Indonesian tax: tax invoices for Coretax, withheld income tax, and a tax number for each place of business.
+- Approvals in steps, by measure, manager, or committee, with deadlines, delegation, and questions to the requester.
+- Situations that find their owner, suggest a next step, and escalate by working hours and e-mail.
+- Access by role for one legal entity or warehouse, conflicting duties, access requests, reviews, and emergency access.
+- Sign-in through ZITADEL with a second factor, pauses after failures, and a way in when the provider is down.
+- Companies design and print their own documents, also in Arabic, Japanese, Korean, and Chinese.
+- E-mail for purchase orders, reminders, and escalations. Customer invoices are not sent in production yet.
+- Eighteen lists with filters, saved views, and own columns, one search, and custom fields that point to other records.
+- Group figures with key figures, targets, and intercompany elimination.
+- Imports of products, prices, addresses, payment terms, and opening stock, with a sign-off of the cutover.
+- Helpdesk, quality, governance, and the Indonesian localization as extensions.
+- Changes that a company turns on itself, upgrades rehearsed on a copy, and a build in every release.
+
+**Fixed**
+
+- Revenue that could be posted twice, amounts compared in the wrong currency, documents that could reuse an id, and more.
+
+**Breaking**
+
+- The former product name is gone from variables, headers, and packages.
+- The entry profile signs in through ZITADEL, and events need a worker of their own.
+- A change of a credit limit, payment term, or another rule needs a reason.
 
 [Full notes](./.github/release-notes/v0.5.0.md)
 

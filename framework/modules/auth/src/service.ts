@@ -76,7 +76,11 @@ export const makeAuthService = Effect.gen(function* () {
     if (tenant === undefined) return undefined
     const now = yield* Clock.currentTimeMillis
 
-    return { date: yield* tenantDate(tenant, now), timeZone: tenant.timezone }
+    return {
+      date: yield* tenantDate(tenant, now),
+      timeZone: tenant.timezone,
+      startedOn: yield* tenantDate(tenant, tenant.createdAt.getTime()),
+    }
   })
 
   const currentTenantDate = (tenantId: string) =>

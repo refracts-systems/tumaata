@@ -1,6 +1,7 @@
 # Publishes one product version: alpha, beta, release candidate, or final (ADR-0307). Start it from the
 # Actions page with a version, or push an annotated tag. Without "publish" it only rehearses: it checks
-# and builds everything, and makes no tag and no release.
+# and builds everything, and makes no tag and no release. A patch of an older line, such as a change of tax
+# rules, runs from its branch release/X.Y.
 name: Release tumaata
 
 on:
@@ -36,6 +37,8 @@ jobs:
       prerelease: ${{ steps.check.outputs.prerelease }}
       previous: ${{ steps.check.outputs.previous }}
       notes: ${{ steps.check.outputs.notes }}
+    env:
+      LINE: ${{ startsWith(github.ref, 'refs/heads/release/') && github.ref_name || github.event.repository.default_branch }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -48,23 +51,21 @@ jobs:
           node-version: 24
 
       # The checkout of a tag can leave a plain reference where the annotated tag belongs.
-      - name: Fetch the tags and the default branch
-        env:
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      - name: Fetch the tags and the branch
         run: |
           set -euo pipefail
           git fetch --force --tags origin
-          git fetch --force --no-tags origin "refs/heads/$DEFAULT_BRANCH:refs/remotes/origin/$DEFAULT_BRANCH"
+          git fetch --force --no-tags origin "refs/heads/$LINE:refs/remotes/origin/$LINE"
 
-      # Only what is on the default branch is published. A rehearsal may run on any branch.
+      # Only what is on the default branch, or on the branch of an older line, is published. A rehearsal may run on any branch.
       - name: Check the version
         id: check
         env:
           RELEASE_TAG: ${{ inputs.version || github.ref_name }}
           RELEASE_PLANNED_TARGET: ${{ github.event_name == 'workflow_dispatch' && github.sha || '' }}
           RELEASE_EXPECTED_TARGET: ${{ github.event_name == 'push' && github.sha || '' }}
-          RELEASE_BASE_REF: ${{ (github.event_name == 'push' || inputs.publish) && format('refs/remotes/origin/{0}', github.event.repository.default_branch) || '' }}
-          RELEASE_NOTES_REF: ${{ (github.event_name == 'push' || inputs.publish) && format('refs/remotes/origin/{0}', github.event.repository.default_branch) || '' }}
+          RELEASE_BASE_REF: ${{ (github.event_name == 'push' || inputs.publish) && format('refs/remotes/origin/{0}', env.LINE) || '' }}
+          RELEASE_NOTES_REF: ${{ (github.event_name == 'push' || inputs.publish) && format('refs/remotes/origin/{0}', env.LINE) || '' }}
         run: node tooling/release-check.ts
 
   checks:
@@ -158,7 +159,7 @@ jobs:
       - name: Checkout the release notes
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.repository.default_branch }}
+          ref: ${{ startsWith(github.ref, 'refs/heads/release/') && github.ref_name || github.event.repository.default_branch }}
           fetch-depth: 0
 
       - name: Fetch the archive

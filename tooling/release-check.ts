@@ -8,6 +8,7 @@ import {
   finalTagOf,
   isPreRelease,
   lastCandidate,
+  lineProblem,
   parseReleaseVersion,
   previousRelease,
   releaseOrderProblem,
@@ -70,6 +71,14 @@ if (tagType === undefined) {
   const problem = releaseOrderProblem(version, existing)
 
   if (problem !== undefined) throw new Error(problem)
+
+  // Extensions compare themselves with the version in the source, so it must be the one of the tag.
+  const source = tryGit("show", `${target}:framework/modules/module/src/product-version.ts`)
+  const inSource = source?.match(/productVersion = "([^"]+)"/)?.[1]
+
+  if (finalTagOf(version) !== `v${inSource}`) {
+    throw new Error(`${tag} does not match productVersion ${inSource} of ${target}`)
+  }
 }
 
 const expectedTarget = env("RELEASE_EXPECTED_TARGET")
@@ -83,6 +92,10 @@ const baseRef = env("RELEASE_BASE_REF")
 if (baseRef !== undefined && tryGit("merge-base", "--is-ancestor", target, baseRef) === undefined) {
   throw new Error(`${tag} target ${target} is not contained in ${baseRef}`)
 }
+
+const wrongLine = baseRef === undefined ? undefined : lineProblem(version, baseRef)
+
+if (wrongLine !== undefined) throw new Error(wrongLine)
 
 // Supported production use starts with 1.0.0, so its evidence must be there first.
 const evidence = "docs/operations/production-profile-evidence.json"

@@ -56,16 +56,20 @@ const extended = (
  * capability that version.
  */
 export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
-  first("shared_records", "tenant", [
-    "accounting.account.read",
-    "inventory.item.read",
-    "party.party_relationship.read",
-    "party.read",
-    "product.product.read",
-    "sales.price_list.read",
-    "settlement.payment_term.read",
-    "tax.tax_code.read",
-  ]),
+  extended(
+    first("shared_records", "tenant", [
+      "accounting.account.read",
+      "inventory.item.read",
+      "party.party_relationship.read",
+      "party.read",
+      "product.product.read",
+      "sales.price_list.read",
+      "settlement.payment_term.read",
+      "tax.tax_code.read",
+    ]),
+    // ADR-0308: every screen asks which features its company has on.
+    ["features.feature.read"],
+  ),
   extended(
     first("sales", "legal_entity", [
       "sales.customer.read",
@@ -325,7 +329,7 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
       "identity.user_account.create",
       "identity.user_account.read",
     ]),
-    ["communication.email_requirement.configure"],
+    ["communication.email_requirement.configure", "features.feature.configure"],
   ),
 ]
 

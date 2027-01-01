@@ -14,6 +14,7 @@
 > - Capability release governance:
 >   [`../decisions/0020-adopt-capability-release-and-runtime-governance.md`](../decisions/archive/0020-adopt-capability-release-and-runtime-governance.md)
 > - Commit-message standard: [`./commit-message-guidelines.md`](./commit-message-guidelines.md)
+> - Upgrading an installation: [`../operations/upgrading.md`](../operations/upgrading.md)
 > - Roadmap index: [`../roadmap/README.md`](../roadmap/README.md)
 > - Artifact evidence: [`../operations/release-artifact-evidence.json`](../operations/release-artifact-evidence.json)
 
@@ -36,7 +37,7 @@ Everything before `1.0.0` is a pre-release, with or without a channel.
 | `v0.4.0` | `dc293c018eb757a468edeecc475c007235aa393b` | November 24, 2026 |
 | `v0.5.0` | in preparation                             |                   |
 
-The first four are source only. From `v0.5.0` on, a release carries a build.
+The first four are source-only snapshots without a supported upgrade path. From `v0.5.0` on, a release carries a build.
 
 ## Release a version
 
@@ -56,9 +57,28 @@ The first four are source only. From `v0.5.0` on, a release carries a build.
 | candidate to final | 0.5.0         | that of the last candidate, always |
 | a fix afterwards   | 0.5.1         | the newest of `main`               |
 
+The version in
+[`product-version.ts`](../../framework/modules/module/src/product-version.ts) has to be the same, without the channel. Raise it with
+the notes of the next version.
+
 Pushing an annotated tag by hand starts the same workflow and publishes when the checks pass.
 
 Do not move or reuse a tag. Correct a mistaken release with the next version.
+
+## Fix an older line
+
+A change of tax rules cannot wait for the next version, and a company on the older one should not get new features with it.
+
+1. A new tax rate needs no release. Rates have dates: the company enters the new one with its first day.
+2. For a new form or rule, make the branch `release/0.5` from the tag `v0.5.0` the first time it is needed.
+3. Merge the fix to `main`, then bring it to the branch, with `product-version.ts` at `0.5.1` and its notes.
+4. Run the workflow from that branch with the version `0.5.1`. The branch publishes patches of 0.5 only.
+
+## Deliver a change of existing work
+
+Declare it under `features` in the manifest of its module, so that a company turns it on when it is ready
+([ADR-0308](../decisions/0308-turn-changes-on-by-company-and-rehearse-upgrades.md)). Name it in the notes with the day on which it is on for
+all. After that day, remove the old way and the declaration.
 
 ## What the workflow checks
 
@@ -101,7 +121,7 @@ A release is not a promise that a database can be upgraded. Before using a relea
 data or an existing deployment:
 
 - review the migration graph and required PostgreSQL version;
-- rehearse migrations and rollback/manual-recovery procedures on a copy of the target data;
+- rehearse the upgrade on a copy of the data, as [Upgrading](../operations/upgrading.md) says;
 - verify package, API, capability, and Process Studio compatibility separately;
 - preserve backups and reconciliation evidence for invariant-sensitive data;
 - treat missing deployment manifests and documented upgrade automation as a reason to stop rather than infer support.

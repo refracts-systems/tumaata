@@ -12,6 +12,7 @@ export const RuleReadersLive = Layer.succeed(RuleReaders, {
   "billing.bill_lookalikes": "billing.document.read",
   "billing.bill_tolerance": "billing.document.read",
   "communication.reminder_policy": "communication.reminder.read",
+  "features.feature": "features.feature.read",
   "helpdesk.service_target": "helpdesk.ticket.read",
   "quality.category_inspection_rule": "quality.inspection.read",
   "quality.inspection_rule": "quality.inspection.read",

@@ -29,6 +29,8 @@ import {
   RolesLive as RolesServiceLayer,
   TeamsLive as TeamsServiceLayer,
 } from "../../framework/modules/authorization/mod.ts"
+import { featuresLayer } from "../../framework/modules/features/mod.ts"
+import type { ModuleManifest } from "../../framework/modules/module/mod.ts"
 import {
   IdentityEventPublisherLive,
   IdentityLive as IdentityServiceLayer,
@@ -691,6 +693,10 @@ export const serviceLayers = (
     ),
   )
 
+  const FeatureServiceLive = featuresLayer(
+    ErpModules.flatMap((module: ModuleManifest) => module.features ?? []),
+  ).pipe(Layer.provide(Layer.merge(BusinessRequirements, AuthLive)))
+
   const ListViewsServiceLive = ListViewsLive.pipe(
     Layer.provide(Layer.mergeAll(BusinessRequirements, BillListServiceLive, DocumentListsLive)),
   )
@@ -1021,6 +1027,7 @@ export const serviceLayers = (
     BillListServiceLive,
     DocumentListsLive,
     ListViewsServiceLive,
+    FeatureServiceLive,
     BillingServiceLive,
     BillingOpeningServiceLive,
     BillingInvoiceLayoutServiceLive,

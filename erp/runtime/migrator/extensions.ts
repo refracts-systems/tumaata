@@ -3,7 +3,8 @@ import { stat } from "node:fs/promises"
 import * as Effect from "effect/Effect"
 import type { Sql } from "postgres"
 
-import { runMigrations } from "../../../framework/platform/mod.ts"
+import { validateModuleRegistry } from "../../../framework/modules/module/mod.ts"
+import { MigrationFailure, runMigrations } from "../../../framework/platform/mod.ts"
 import { ErpModules } from "../modules.gen.ts"
 
 type Extension = { readonly name: string; readonly dependsOn: ReadonlyArray<string> }
@@ -40,19 +41,40 @@ const hasChain = (directory: string) =>
     () => false,
   )
 
+/** The chain of each installed extension that has one, in the order in which they run. */
+export const extensionChains = Effect.promise(async () => {
+  const names = orderExtensions(ErpModules.filter((module) => module.layer === "extensions"))
+
+  const chains = names.map((name) => ({
+    directory: `extensions/${name}/db/migrations`,
+    journal: journalOf(name),
+  }))
+
+  const present = await Promise.all(chains.map(({ directory }) => hasChain(directory)))
+
+  return chains.filter((_, index) => present[index])
+})
+
 /** Runs each installed extension's own chain, after the core chain (ADR-0136). */
 export const runExtensionMigrations = (client: Sql) =>
-  Effect.gen(function* () {
-    const extensions = ErpModules.filter((module) => module.layer === "extensions")
+  Effect.flatMap(
+    extensionChains,
+    Effect.forEach(({ directory, journal }) => runMigrations(client, directory, journal), {
+      discard: true,
+    }),
+  )
 
-    for (const name of orderExtensions(extensions)) {
-      const directory = `extensions/${name}/db/migrations`
+/** Modules that do not fit together, or not this version of tumaata, are refused before any change. */
+const requireFittingModules = Effect.suspend(() => {
+  const problems = validateModuleRegistry(ErpModules)
 
-      if (yield* Effect.promise(() => hasChain(directory))) {
-        yield* runMigrations(client, directory, journalOf(name))
-      }
-    }
-  })
+  return problems.length === 0
+    ? Effect.void
+    : Effect.fail(new MigrationFailure({ filename: "modules", cause: problems.join("; ") }))
+})
 
 export const runAllMigrations = (client: Sql) =>
-  runMigrations(client).pipe(Effect.andThen(runExtensionMigrations(client)))
+  requireFittingModules.pipe(
+    Effect.andThen(runMigrations(client)),
+    Effect.andThen(runExtensionMigrations(client)),
+  )

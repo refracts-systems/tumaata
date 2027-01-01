@@ -2,6 +2,6 @@ export { makePostgresReadYourWrites, PostgresReadYourWritesLive } from "./consis
 
 export { PostgresDatabaseLive } from "./layers.ts"
 
-export { MigrationFailure, runMigrations } from "./migrations.ts"
+export { MigrationFailure, readMigrationState, runMigrations } from "./migrations.ts"
 
 export { asPostgresClient, makePostgresDatabase, validatePostgresVersion } from "./postgres.ts"

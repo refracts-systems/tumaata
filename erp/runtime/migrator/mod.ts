@@ -1,28 +1,30 @@
 import "../../../tooling/load-env.ts"
 import * as Effect from "effect/Effect"
 import * as Exit from "effect/Exit"
-import postgres from "postgres"
+import postgres, { type Sql } from "postgres"
 
 import { runAllMigrations } from "./extensions.ts"
-import { isMain } from "../../../tooling/entrypoint.ts"
+import { requireRehearsal } from "./rehearsal.ts"
+import { isMain, requiredDatabaseUrl } from "../../../tooling/entrypoint.ts"
+
+/** `rehearsed` asks for the report of a rehearsal before an upgrade of a database with companies. */
+const beforeUpgrade = (client: Sql) =>
+  process.env["TUMAATA_UPGRADE_POLICY"] === "rehearsed"
+    ? requireRehearsal(client, process.env["TUMAATA_REHEARSAL_REPORT"] ?? "")
+    : Effect.void
 
 export const migrate = (url: string) => {
   const client = postgres(url)
 
   return Effect.acquireUseRelease(
     Effect.succeed(client),
-    (connection) => runAllMigrations(connection),
+    (connection) => beforeUpgrade(connection).pipe(Effect.andThen(runAllMigrations(connection))),
     (connection) => Effect.promise(() => connection.end()),
   )
 }
 
 if (isMain(import.meta.url)) {
-  const url = process.env["DATABASE_URL"]
-
-  if (url === undefined || url.trim() === "") {
-    console.error("DATABASE_URL is required")
-    process.exit(1)
-  }
+  const url = requiredDatabaseUrl()
 
   const result = await Effect.runPromiseExit(migrate(url))
 

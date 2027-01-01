@@ -51,6 +51,7 @@ const bundles = [
   ["upkeep", "erp/runtime/worker/upkeep-main.ts"],
   ["bootstrap", "erp/runtime/auth/bootstrap.ts"],
   ["migrator", "erp/runtime/migrator/mod.ts"],
+  ["rehearse", "erp/runtime/migrator/rehearse.ts"],
 ] as const
 
 const requireBanner =
@@ -84,7 +85,15 @@ for (const folder of migrationFolders) await copyMigrations(folder, `${outputPat
 
 // What the programs read at run time: the schema of their settings with the tool that loads it, the
 // layout engine, and its fonts.
-await copyFile(".env.schema", `${outputPath}/.env.schema`)
+const settings = await readFile(".env.schema", "utf8")
+
+if (!settings.includes("TUMAATA_UPGRADE_POLICY=direct")) throw new Error("no upgrade policy")
+
+// Development upgrades directly; a build may hold the data of a company, so it asks for a rehearsal.
+await writeFile(
+  `${outputPath}/.env.schema`,
+  settings.replace("TUMAATA_UPGRADE_POLICY=direct", "TUMAATA_UPGRADE_POLICY=rehearsed"),
+)
 
 await copyFile("LICENSE", `${outputPath}/LICENSE`)
 

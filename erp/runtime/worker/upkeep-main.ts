@@ -6,7 +6,7 @@ import postgres from "postgres"
 
 import { UpkeepRecorderLive } from "../../../framework/modules/authorization/mod.ts"
 import { PostgresDatabaseLive } from "../../../framework/platform/mod.ts"
-import { isMain } from "../../../tooling/entrypoint.ts"
+import { isMain, requiredDatabaseUrl } from "../../../tooling/entrypoint.ts"
 import type { RuntimeEnvironment } from "../config.ts"
 import { checkUpkeepOnce, imageVersion, parseSecretDates, type UpkeepSettings } from "./upkeep.ts"
 
@@ -42,12 +42,7 @@ export const readUpkeepSettings = (environment: RuntimeEnvironment): UpkeepSetti
  * (ADR-0243). It has no secret but the address of the database, because it alone asks an outside service.
  */
 if (isMain(import.meta.url)) {
-  const url = process.env["DATABASE_URL"]
-
-  if (!url) {
-    console.error("DATABASE_URL is required")
-    process.exit(1)
-  }
+  const url = requiredDatabaseUrl()
 
   const settings = readUpkeepSettings({ get: (name) => process.env[name] })
   const client = postgres(url, { max: 1 })

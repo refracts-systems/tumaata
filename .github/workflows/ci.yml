@@ -1,9 +1,10 @@
 name: CI
 
-# Pull requests run once on the pull_request event; branch pushes other than main are covered by it.
+# Pull requests run once on the pull_request event; branch pushes other than main and release lines
+# are covered by it.
 on:
   push:
-    branches: [main]
+    branches: [main, "release/**"]
   pull_request:
   # The release workflow runs the same checks on the commit that it is about to publish.
   workflow_call:

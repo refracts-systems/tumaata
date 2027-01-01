@@ -1,7 +1,7 @@
 # ADR-0307: Publish One Version in Channels with Its Build
 
 - Status: Accepted
-- Implementation: Partial (decisions 1 to 7)
+- Implementation: Implemented
 - Date: 2027-01-01
 - Amends: ADR-0066 (versions with a channel, notes shared by the channels of one version, and the build that a release carries)
 - Compatible with: ADR-0136, ADR-0164, ADR-0285
@@ -55,7 +55,12 @@ turned off with a date on which they turn on, and Dynamics 365 applies an update
    that is pushed by hand goes through the same checks.
 
 8. **An extension from someone else has its own version** and names the range of tumaata versions it works with. The migrator refuses a
-   combination outside that range before it touches the database.
+   combination outside that range before it touches the database. The source says which version it becomes, and a tag must agree.
+
+9. **An older line gets fixes from its own branch,** `release/X.Y`, and only patches of that line. So a company that stays on 0.5 gets a
+   change of tax rules without the features of 0.6. A new rate needs no release at all: rates have dates, and a company enters them.
+
+10. **No support period is promised before 1.0.0.** Then one is chosen that the maintainers can keep, and it is written in `SECURITY.md`.
 
 ## Alternatives Considered
 
@@ -68,16 +73,9 @@ turned off with a date on which they turn on, and Dynamics 365 applies an update
 ## Consequences
 
 - A fault in one module makes a new version of everything. A change of tax law is a patch version and need not wait.
-- A fix for an older line, such as 0.5.1 after 0.6.0-alpha.1, needs a branch of its own; the workflow publishes only from `main`
-  until the first time this is needed.
-- Nothing about support periods is promised. That is decided with 1.0.0.
+- A fix for an older line is made twice: on `main`, and on the branch of the line.
 
 ## Validation
 
 `tests/architecture/release-version.test.ts` covers the order of versions. `tests/production/build.postgres.test.ts` migrates
-an empty database and starts the API from the unpacked archive, and the invoice test expects the same bytes from its renderer.
-
-## Implementation status
-
-- [x] Versions, channels, notes, and the workflow (decisions 1 to 7)
-- [ ] The version range of an extension from someone else (decision 8)
+an empty database and starts the API from the unpacked archive, and the invoice test expects the same bytes from its renderer. The tests of the module manifest cover the range of an extension.

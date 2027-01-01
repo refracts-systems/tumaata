@@ -51,7 +51,12 @@ export const makePostgresAuthStore = Effect.gen(function* () {
       .query(
         (db) =>
           db
-            .select({ id: tenants.id, slug: tenants.slug, timezone: tenants.timezone })
+            .select({
+              id: tenants.id,
+              slug: tenants.slug,
+              timezone: tenants.timezone,
+              createdAt: tenants.createdAt,
+            })
             .from(tenants)
             .where(eq(tenants.id, tenantId)),
         "tenant.find-by-id",

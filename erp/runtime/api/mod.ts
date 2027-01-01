@@ -10,7 +10,7 @@ import postgres, { type Sql } from "postgres"
 
 import { EventDeliveryService } from "../../../framework/modules/messaging/mod.ts"
 import { asPostgresClient, validatePostgresVersion } from "../../../framework/platform/mod.ts"
-import { isMain } from "../../../tooling/entrypoint.ts"
+import { isMain, requiredDatabaseUrl } from "../../../tooling/entrypoint.ts"
 import { EmailSending } from "../../modules/communication/mod.ts"
 import { createNodeServer } from "../adapters/node-server.ts"
 import { readRuntimeConfiguration, type TumaataRuntimeConfiguration } from "../config.ts"
@@ -92,12 +92,7 @@ export const startApi = (url: string, port = 8000) =>
   )
 
 if (isMain(import.meta.url)) {
-  const url = process.env["DATABASE_URL"]
-
-  if (url === undefined || url.trim() === "") {
-    console.error("DATABASE_URL is required")
-    process.exit(1)
-  }
+  const url = requiredDatabaseUrl()
 
   const port = Number.parseInt(process.env["PORT"] ?? "8000", 10)
   startApi(url, port).pipe(NodeRuntime.runMain)
