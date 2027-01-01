@@ -16,7 +16,7 @@
 > - Decision map: [`./decision-map.md`](./decision-map.md)
 > - Design system: [`../architecture/design-system.md`](../architecture/design-system.md)
 > - Frontend architecture: [`../architecture/frontend.md`](../architecture/frontend.md)
->
+
 ## Context
 
 tumaata is a dense enterprise application. Icons should reduce scanning time and clarify actions,
@@ -91,7 +91,7 @@ combine icon, text, and color.
 
 - The semantic icon component, registry, provider adapter, and token scale typecheck.
 - Registry tests preserve stable semantic names and default variants.
-- Storybook exposes Regular, Fill, and Duotone examples for human review.
+- Storybook exposed Regular, Fill, and Duotone examples for human review, until it was removed on 2027-01-01.
 - Phosphor's MIT license is checked in under `licenses/icons/`.
 - No direct provider import exists in feature code.
 

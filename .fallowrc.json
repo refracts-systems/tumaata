@@ -40,6 +40,7 @@
     ".auto/**",
     "tooling/oxlint/anti-slop/**"
   ],
+  "ignoreDependencyOverrides": [{ "package": "typescript" }],
   "ignoreDependencies": [
     "@expo-google-fonts/noto-sans",
     "@expo-google-fonts/noto-sans-arabic",

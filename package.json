@@ -96,7 +96,6 @@
     "oxlint": "1.88.0",
     "playwright": "1.63.0",
     "tsx": "4.23.15",
-    "typescript": "npm:@typescript/typescript6@6.0.2",
     "unpdf": "3.1.0",
     "vite": "8.2.2",
     "vitest": "5.0.2"
@@ -106,8 +105,7 @@
   },
   "packageManager": "pnpm@12.14.0",
   "//dependencies": {
-    "@typescript/native": "ADR-0087: `tsc`, which checks the types. TypeScript 7 is the same checker as a native program, and five times as fast.",
-    "typescript": "ADR-0087: the JavaScript API of TypeScript 6, which the tools of this repository and Storybook read code with. It checks no types.",
+    "@typescript/native": "ADR-0087: `tsc`, which checks the types. The tools of this repository also read code with its parser (`tooling/typescript.ts`). The only TypeScript version here: `pnpm-workspace.yaml` holds other packages to it.",
     "csv-parse": "ADR-0183: reads the CSV files operators import, bank statements included; replaces two hand-written parsers.",
     "read-excel-file": "ADR-0183: reads the XLSX files operators import, only inside the isolated worker of erp/runtime/spreadsheet.",
     "fflate": "ADR-0183: sums the declared unpacked size of an XLSX file before read-excel-file unpacks it; must be the version read-excel-file resolves to.",
