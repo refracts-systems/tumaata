@@ -29,12 +29,14 @@ Since ADR-0299 every list already finds its rows by the start of their words, th
 ## Decision
 
 1. **One question asks every list of the legal entity:** `GET /documents/search`. It has customers, suppliers, products, the documents of
-   selling and buying, payments, and journals.
+   selling and buying, payments, journals, and the serials of units (since 1 January 2027).
 2. **Each list gives at most five results and says whether there are more.** The rest is in the list itself, with the same words.
    The lists stay apart. There is no common ranking, because a customer and an invoice cannot be compared.
 3. **Every list checks its own rights.** One that the caller may not read is left out. Only a caller who may read none is refused.
 4. **A document with exactly that number is added when no list found it,** from every legal entity the caller may read. This finds short numbers,
    which have no word of three letters, and documents of another company.
+   A serial is found by any part of it, as it can still be read on a torn label, and is never corrected (`INV-TRK-13`). This needs a
+   trigram index (`pg_trgm`), since a word index finds only the start of a word.
 5. **It copies nothing and has no index of its own.** A new document is found at once.
 6. **A projection stays possible** when the measurement below no longer holds, or when texts of attachments are searched. It would
    answer the same contract.
@@ -43,6 +45,9 @@ Since ADR-0299 every list already finds its rows by the start of their words, th
 
 With the data of ADR-0299, 16 lists, and four questions at a time, after a vacuum: a number took 26 ms, a name 18 ms, and "2026", which is in
 nearly every number, 116 ms.
+
+With 1,000,000 serials of two tenants the trigram index has 22 MB. A part of four digits took 3 ms, one of six digits 0.6 ms, and
+one that 120,000 units share 2 ms, because only 200 of them are compared; sorting all of them took 206 ms.
 
 ## Alternatives Considered
 
@@ -66,5 +71,6 @@ nearly every number, 116 ms.
 ## Implementation status
 
 - [x] The question over 16 lists (`erp/modules/documents/src/search.ts`)
+- [x] Serials by a part of them (`erp/modules/inventory/src/find-serials.ts`)
 - [ ] The palette in the application, from January 2027
 - [ ] Text of attachments

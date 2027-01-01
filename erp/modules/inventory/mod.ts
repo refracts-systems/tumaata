@@ -122,6 +122,8 @@ export {
   ItemTracking,
   ListLotsInput,
   LookupSerialInput,
+  FindSerialsInput,
+  type FoundSerials,
   CorrectedLot,
   CorrectLotInput,
   RenewLotInput,

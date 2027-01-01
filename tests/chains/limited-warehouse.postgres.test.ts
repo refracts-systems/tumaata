@@ -387,6 +387,12 @@ it.effect.skipIf(databaseUrl === undefined)(
             ),
             [1, 0],
           )
+          assert.deepStrictEqual(
+            (yield* stock.findSerials({ ...clerk, text: "sn-s", limit: 5 })).units.map(
+              ({ serial }) => serial,
+            ),
+            ["SN-SINI"],
+          )
 
           // [INV-TRK-8] A lot in two warehouses: the clerk follows one, and is told that it is not all.
           const milk = yield* itemCalled("SUSU")

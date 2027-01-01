@@ -478,7 +478,7 @@ export const erpChainLayers = (
   )
 
   const documentSearch = DocumentSearchLive.pipe(
-    Layer.provide(Layer.mergeAll(documents, billList, documentLists)),
+    Layer.provide(Layer.mergeAll(documents, billList, documentLists, stock)),
   )
 
   const orgUnits = OrgUnitsLive.pipe(Layer.provide(platform))

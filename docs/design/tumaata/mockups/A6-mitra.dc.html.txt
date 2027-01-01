@@ -771,7 +771,7 @@ class Component extends DCLogic {
       { code: 'SO-D-9014', what: T('40 unit kipas angin', '40 fans'), amount: 'Rp 11.200.000', steps: ST(s.done.b ? 4 : 3) },
       { code: 'SO-D-8990', what: T('25 unit setrika', '25 irons'), amount: 'Rp 6.250.000', steps: ST(4) }
     ].map((o) => (money ? o : Object.assign({}, o, { amount: '' })));
-    const prods = [['p1', T('Rice cooker RC-18', 'Rice cooker RC-18')], ['p2', T('Kipas angin KA-40', 'Fan KA-40')], ['p3', T('Setrika ST-12', 'Iron ST-12')]].map((p) => ({ v: p[0], n: p[1] }));
+    const prods = [['p1', T('Rice cooker RC-18', 'Rice cooker RC-18')], ['p2', T('Kompresor udara KA-40', 'Air compressor KA-40')], ['p3', T('Setrika ST-12', 'Iron ST-12')]].map((p) => ({ v: p[0], n: p[1] }));
     // One shape for every data-built section, so each screen only names its facts, people, and actions.
     const kv = s.kx || {};
     const kx = (o) => set({ kx: Object.assign({}, s.kx || {}, o) });

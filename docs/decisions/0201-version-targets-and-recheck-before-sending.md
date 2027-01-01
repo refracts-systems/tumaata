@@ -8,7 +8,8 @@
 - Compatible with: ADR-0130, ADR-0139, ADR-0141, ADR-0155, ADR-0189, ADR-0194
 - Supersedes: None
 - Superseded by: None
-- Amended by: ADR-0204 (a route starts a reminder run), ADR-0212 (what follows a promise to pay)
+- Amended by: ADR-0204 (a route starts a reminder run), ADR-0212 (what follows a promise to pay),
+  ADR-0306 (spelling mistakes are met)
 - Changes: `docs/architecture/communication.md`, `docs/architecture/search-architecture.md`
 
 > **Related documents**

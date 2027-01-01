@@ -90,8 +90,16 @@ export const SetItemTrackingInput = Schema.Struct({
 
 export const LookupSerialInput = Schema.Struct({ ...ScopedInput, serial: TrackingCode })
 
+/** A serial, or a part of one as it can still be read on a torn label. */
+export const FindSerialsInput = Schema.Struct({
+  ...ScopedInput,
+  text: TrackingCode,
+  limit: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 50 })),
+})
+
 /** Where a serial unit is and what issued it; the document's owner says who it went to. */
 export const SerialRecord = Schema.Struct({
+  id: Uuid,
   itemId: Uuid,
   sku: Schema.String,
   itemName: Schema.String,
@@ -101,6 +109,8 @@ export const SerialRecord = Schema.Struct({
   condition: StockCondition,
   warehouseId: Schema.NullOr(Uuid),
   warehouseName: Schema.NullOr(Schema.String),
+  /** The document that last brought the unit into stock. */
+  receivedBy: StockSource,
   issuedBy: Schema.NullOr(StockSource),
   issuedAt: Schema.NullOr(InstantString),
   /**
@@ -119,6 +129,15 @@ export const SerialRecord = Schema.Struct({
 })
 
 export type SerialRecord = Schema.Schema.Type<typeof SerialRecord>
+
+export interface FoundSerials {
+  /** The same number first, then those that start with the text, then the others. */
+  readonly units: ReadonlyArray<
+    Pick<SerialRecord, "id" | "itemId" | "itemName" | "serial" | "status" | "issuedBy">
+  >
+  /** More units fit: only a longer part tells them apart. */
+  readonly more: boolean
+}
 
 /** "expiring" is still in date and expires within this many days of the business date. */
 export const expiringWithinDays = 60
@@ -628,6 +647,10 @@ export interface StockKeepingService {
   readonly lookupSerial: (
     input: Schema.Codec.Encoded<typeof LookupSerialInput>,
   ) => Effect.Effect<ReadonlyArray<SerialRecord>, CommonFailure>
+  /** The units with this text in their serial, of every item, for the same readers as `lookupSerial`. */
+  readonly findSerials: (
+    input: Schema.Codec.Encoded<typeof FindSerialsInput>,
+  ) => Effect.Effect<FoundSerials, CommonFailure>
   /** Lots in stock, the first to expire first; lots without an expiry come last. */
   readonly listLots: (
     input: Schema.Codec.Encoded<typeof ListLotsInput>,

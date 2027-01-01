@@ -87,28 +87,6 @@ export const SerialLookupInput = Schema.Struct({
   ),
 })
 
-/**
- * Where a serial went: its item, its state, and, for a unit issued by a delivery, that delivery and
- * its customer. `delivery` is "denied" when Sales would not show the caller the delivery.
- */
-export const SerialTrace = Schema.Struct({
-  itemId: Uuid,
-  sku: Schema.String,
-  itemName: Schema.String,
-  serial: Schema.String,
-  status: Schema.Literals(["in_stock", "issued", "returned_to_supplier", "missing", "renamed"]),
-  warehouseId: Schema.NullOr(Uuid),
-  warehouseName: Schema.NullOr(Schema.String),
-  issuedBy: Schema.NullOr(Schema.Struct({ type: Schema.String, id: Uuid })),
-  delivery: Schema.Literals(["none", "shown", "denied"]),
-  deliveryNumber: Schema.NullOr(Schema.String),
-  deliveryDate: Schema.NullOr(CalendarDate),
-  customerId: Schema.NullOr(Uuid),
-  customerName: Schema.NullOr(Schema.String),
-})
-
-export type SerialTrace = Schema.Schema.Type<typeof SerialTrace>
-
 export const LotTraceInput = Schema.Struct({
   principal: Principal,
   tenantId: Uuid,
@@ -242,6 +220,32 @@ export const DocumentReference = Schema.Struct({
 })
 
 export type DocumentReference = Schema.Schema.Type<typeof DocumentReference>
+
+/**
+ * Where a serial went: its item, its state, and, for a unit issued by a delivery, that delivery and
+ * its customer. `delivery` is "denied" when Sales would not show the caller the delivery.
+ */
+export const SerialTrace = Schema.Struct({
+  /** The unit, as the search of Ctrl K gives it: two items can have the same serial. */
+  id: Uuid,
+  itemId: Uuid,
+  sku: Schema.String,
+  itemName: Schema.String,
+  serial: Schema.String,
+  status: Schema.Literals(["in_stock", "issued", "returned_to_supplier", "missing", "renamed"]),
+  warehouseId: Schema.NullOr(Uuid),
+  warehouseName: Schema.NullOr(Schema.String),
+  /** What last brought it into stock, with its number, its supplier, and its date where the caller may read them. */
+  received: DocumentReference,
+  issuedBy: Schema.NullOr(Schema.Struct({ type: Schema.String, id: Uuid })),
+  delivery: Schema.Literals(["none", "shown", "denied"]),
+  deliveryNumber: Schema.NullOr(Schema.String),
+  deliveryDate: Schema.NullOr(CalendarDate),
+  customerId: Schema.NullOr(Uuid),
+  customerName: Schema.NullOr(Schema.String),
+})
+
+export type SerialTrace = Schema.Schema.Type<typeof SerialTrace>
 
 export const PipelineInput = Schema.Struct({
   principal: Principal,

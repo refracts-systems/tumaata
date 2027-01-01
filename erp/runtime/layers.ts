@@ -735,7 +735,14 @@ export const serviceLayers = (
   )
 
   const DocumentSearchServiceLive = DocumentSearchLive.pipe(
-    Layer.provide(Layer.mergeAll(DocumentsServiceLive, BillListServiceLive, DocumentListsLive)),
+    Layer.provide(
+      Layer.mergeAll(
+        DocumentsServiceLive,
+        BillListServiceLive,
+        DocumentListsLive,
+        StockKeepingServiceLive,
+      ),
+    ),
   )
 
   const OrgUnitServiceLive = OrgUnitsLive.pipe(Layer.provide(BusinessRequirements))

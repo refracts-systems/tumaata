@@ -8,6 +8,7 @@
 - Compatible with: ADR-0027, ADR-0091, ADR-0164, ADR-0166
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0306 (Typesense is the default of a self-hosted deployment)
 - Changes: `docs/architecture/search-architecture.md`, `docs/deployment/README.md`
 
 ## Context
