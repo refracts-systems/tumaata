@@ -97,8 +97,9 @@ RELEASE_PLANNED_TARGET=HEAD pnpm run release:metadata 0.5.0-alpha.1
 ## The build
 
 `tumaata-<version>.tar.gz` holds the API, the workers, the migrator, the migrations of the core and the extensions, the web
-application, and the fonts and layout engine for documents. Its `manifest.json` lists every file with its hash. Anyone can check
-where it was built:
+application, and the fonts and layout engine for documents. Its `manifest.json` lists every file with its hash, and
+`THIRD-PARTY-LICENSES.txt` holds the license texts of the packages, fonts, and crates of others. After a change of the crates of the
+document engine, run `node tooling/production/licenses.ts` on a machine with Rust. Anyone can check where the archive was built:
 
 ```sh
 sha256sum --check tumaata-0.5.0-alpha.1.tar.gz.sha256

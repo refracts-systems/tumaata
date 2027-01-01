@@ -189,4 +189,5 @@ Both read their environment through Varlock, so set `DATABASE_URL` in
 
 ## License
 
-Licensed under the [Apache License 2.0](./LICENSE).
+Licensed under the [Apache License 2.0](./LICENSE). The copies in [`packages/`](./packages) keep the license of their authors, and each
+build lists the licenses of the work of others that it contains. The license does not cover the tumaata name and logo.

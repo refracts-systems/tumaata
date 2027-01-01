@@ -1,8 +1,20 @@
 import { spawnSync } from "node:child_process"
 import { existsSync } from "node:fs"
-import { copyFile, mkdir, readdir, readFile, realpath, rm, stat, writeFile } from "node:fs/promises"
-import { dirname, resolve } from "node:path"
+import {
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  realpath,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { dirname, join, resolve } from "node:path"
 
+import { thirdPartyLicenses } from "./licenses.ts"
 import { allFontFiles } from "../../framework/platform/document-engine/src/fonts.ts"
 
 // Keep gate comparisons portable: Windows `realpath` returns backslash-separated paths.
@@ -57,7 +69,13 @@ const bundles = [
 const requireBanner =
   'import { createRequire as createBundleRequire } from "node:module"; const require = createBundleRequire(import.meta.url);'
 
+const bundledFiles: string[] = []
+
+const temporary = await mkdtemp(join(tmpdir(), "tumaata-build-"))
+
 for (const [name, entrypoint] of bundles) {
+  const metafile = join(temporary, `${name}.json`)
+
   await run("pnpm", [
     "exec",
     "esbuild",
@@ -67,8 +85,11 @@ for (const [name, entrypoint] of bundles) {
     "--format=esm",
     // Packages in CommonJS form load Node's own modules with `require`, which an ES module lacks.
     `--banner:js=${requireBanner}`,
+    `--metafile=${metafile}`,
     `--outfile=${outputPath}/runtime/${name}.js`,
   ])
+
+  bundledFiles.push(...Object.keys(JSON.parse(await readFile(metafile, "utf8")).inputs))
 }
 
 const extensions = (await readdir("extensions", { withFileTypes: true }))
@@ -96,6 +117,22 @@ await writeFile(
 )
 
 await copyFile("LICENSE", `${outputPath}/LICENSE`)
+
+const webPackages: Record<
+  string,
+  ReadonlyArray<{ readonly paths: ReadonlyArray<string> }>
+> = JSON.parse(
+  await run("pnpm", ["--filter", "@tumaata/web", "licenses", "list", "--prod", "--json"]),
+)
+
+await writeFile(
+  `${outputPath}/THIRD-PARTY-LICENSES.txt`,
+  thirdPartyLicenses(bundledFiles, [
+    ...Object.values(webPackages).flatMap((found) => found.flatMap(({ paths }) => paths)),
+    "node_modules/varlock",
+    ...new Set(allFontFiles.map((file) => `node_modules/@expo-google-fonts/${file.split("/")[0]}`)),
+  ]),
+)
 
 await mkdir(`${outputPath}/document-engine`)
 

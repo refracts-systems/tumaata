@@ -96,6 +96,7 @@ it.effect.skipIf(notGiven)("migrates an empty database and starts the API from a
 
       assert.strictEqual(health?.status, 200)
       assert.isTrue(existsSync(`${folder}/frontend/index.html`))
+      assert.isTrue(existsSync(`${folder}/THIRD-PARTY-LICENSES.txt`))
     }),
   ),
 )
