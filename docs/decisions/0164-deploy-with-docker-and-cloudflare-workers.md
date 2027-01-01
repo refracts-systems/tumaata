@@ -148,3 +148,23 @@ Compared with the code on 2026-12-25.
 - [x] The Docker target with Compose
 - [ ] Its production gates P0 to P2 in the [production track](../roadmap/production.md)
 - [ ] The Cloudflare Workers target (decisions 4 to 7)
+
+### Trial of 2027-01-01
+
+Outside the repository, the current API ran unchanged in `workerd` 2026-12-17, the runtime of Workers, against
+PostgreSQL 19.0 over a direct TCP connection. It signed in, created and read a party, and one pass of the event
+delivery committed. The first answer came 0.4 seconds after the start, and a request took 30 to 60 ms. Hyperdrive was
+not part of the trial.
+
+What the trial and a reading of the code found:
+
+- The API bundle is 8.2 MB, of which 5.2 MB is the page with the API reference. Without it, it is 3.0 MB (0.8 MB compressed).
+- `makeApiRoutes` shares a file with the Node.js server, so a Workers entry point loads both.
+- The document engine cannot start from bytes: Workers refuse to compile WebAssembly at run time. One render needs 268 MB
+  or more (ADR-0287), and an isolate has 128 MB. Rendering therefore needs the container of decision 5.
+- Reading an XLSX file starts a child process, which Workers do not have. It belongs in the same container.
+- The locks are transaction-level, and settings are local to a transaction, as connection pooling requires.
+- The job, situation, and e-mail passes serve one tenant from `WORKER_TENANT_ID`. A schedule that serves every tenant has
+  to go through them.
+- The Compose profile starts the financial worker and no event, situations, or e-mail worker, and no web application.
+  Without the event worker, committed events wait (ADR-0182).
