@@ -404,10 +404,11 @@ nav.nv3 details>.stg{display:none}nav.nv3 details::details-content{content-visib
 </style>
 <style>.tkt{flex:1 1 280px;min-width:240px;max-width:420px}.tkt h2{margin:4px 0 10px;font:600 17px/1.3 'Rubik',Arial,sans-serif}.tkt ul{list-style:none;margin:0;padding:6px;border-radius:14px;background:#F7F7F9}.tkt a{display:block;padding:10px 12px;border-radius:14px;color:#1C1C1E;text-decoration:none}.tkt a:hover{background:#ECECF0}.tkt a:hover b{text-decoration:underline;text-underline-offset:3px}.tkt a:focus-visible{outline:3px solid #3E574F}.tkt b{display:block;font-size:15px;line-height:20px;font-weight:600}.tkt a span{font-size:13px;line-height:18px;color:#5F5F67}.tkt b span{font:inherit;color:inherit}</style>
 <style>.jx{container:janji/inline-size;padding:16px 26px;border-bottom:1px solid #E4E4E8}
-.jxg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;list-style:none;margin:0;padding:0}.jxg li{min-width:0;font:400 14px/1.4 'Golos Text',Arial,sans-serif;color:#1C1C1E}.jxg i{display:block;height:6px;margin:0 0 8px;border-radius:3px;background:#D5D5DB;overflow:hidden}.jxg u{display:block;height:100%;border-radius:3px;background:#3E574F}.jxn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;font-weight:600}.jxn em{font-style:normal;font-weight:400;font-size:13px;color:#4A4A52}.jxg b{display:block;font:600 18px/1.3 'Rubik',Arial,sans-serif;font-variant-numeric:tabular-nums}.jxg small{display:block;font-size:13px;color:#5F5F67;overflow-wrap:anywhere}
-.brs{container:barang/inline-size;padding:18px 26px;border-bottom:1px solid #E4E4E8;font-variant-numeric:tabular-nums}.brs h3{margin:0 0 10px;font:600 17px/1.3 'Rubik',Arial,sans-serif}.brs .bb{display:grid;grid-template-columns:minmax(150px,2fr) repeat(3,minmax(58px,.6fr)) minmax(118px,1.1fr) minmax(118px,1.1fr);gap:12px;padding:11px 0;border-top:1px solid #E4E4E8;font-size:15px;line-height:1.4}.brs .bb.kp{border:0;padding:0 0 8px;font-size:13px;color:#5F5F67}.brs .bb>div{text-align:end;min-width:0;white-space:nowrap}.brs .bb>div:first-child{text-align:start;overflow-wrap:anywhere;white-space:normal}.brs .bb b{font-weight:500}.brs .bb small{display:block;font-size:13px;color:#5F5F67}.brs .bb em{display:none;font-style:normal;font-size:13px;color:#5F5F67}.brs .bb .ku{font-weight:600}.brs .bb.tt{display:flex;justify-content:space-between;font-weight:600}
-@container janji (max-width:560px){.jxg{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px}}
-@container barang (max-width:600px){.brs .bb{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px}.brs .bb.kp{display:none}.brs .bb>div{text-align:start}.brs .bb>div:first-child{grid-column:1/-1}.brs .bb em{display:block}.brs .bb>.hg,.brs .bb>.hg+div{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px}.brs .bb>.hg+div{margin-top:-6px}.brs .bb.tt{flex-wrap:wrap}}
+.jxg{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:18px;list-style:none;margin:0;padding:0}.jxg li{min-width:0;font:400 14px/1.4 'Golos Text',Arial,sans-serif;color:#1C1C1E}.jxg i{display:block;height:6px;margin:0 0 8px;border-radius:3px;background:#D5D5DB;overflow:hidden}.jxg u{display:block;height:100%;border-radius:3px;background:#3E574F}.jxn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;font-weight:600}.jxn em{font-style:normal;font-weight:400;font-size:13px;color:#4A4A52}.jxg b{display:block;font:600 18px/1.3 'Rubik',Arial,sans-serif;font-variant-numeric:tabular-nums}.jxg small{display:block;font-size:13px;color:#5F5F67;overflow-wrap:anywhere}
+.brs{container:barang/inline-size;padding:18px 26px;border-bottom:1px solid #E4E4E8;font-variant-numeric:tabular-nums}.brs h3{margin:0 0 10px;font:600 17px/1.3 'Rubik',Arial,sans-serif}.brs .bb{display:grid;grid-template-columns:minmax(150px,2fr) var(--k);gap:12px;padding:11px 0;border-top:1px solid #E4E4E8;font-size:15px;line-height:1.4}.brs .bb.kp{border:0;padding:0 0 8px;font-size:13px;color:#5F5F67}.brs .bs{text-align:end;min-width:0;white-space:nowrap}.brs .bn{min-width:0;overflow-wrap:anywhere}.brs .bn b{font-weight:500}.brs .bn small{display:block;font-size:13px;color:#5F5F67}.brs .bs em{display:none;font-style:normal;font-size:13px;font-weight:400;color:#5F5F67}.brs .ku{font-weight:600}.brs .bb.tt{display:flex;flex-wrap:wrap;justify-content:space-between;font-weight:600}
+@container barang (max-width:640px){.brs .bb{display:flex;flex-wrap:wrap;gap:8px}.brs .bb.kp{display:none}.brs .bn{flex:1 1 100%}.brs .bs{flex:1 1 46px;text-align:start}.brs .bs em{display:block}.brs .uu{flex:1 1 100%;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;margin-top:-4px}.brs .ksg{display:none}}
+@container janji (max-width:560px){.jxg{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px}.jxg b{font-size:16px}}
+.act .asl{color:#1C1C1E;font-weight:600;white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
 .tkt .hbb{display:block;width:100%;min-height:44px;margin-top:8px;padding:0 12px;border:0;border-radius:12px;background:#E9E9EC;color:#1C1C1E;font:600 15px 'Golos Text',Arial,sans-serif;text-align:start;cursor:pointer}.tkt .hbb:hover{background:#DEDEE3}.tkt .hbb:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
 .hbd{width:fit-content;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);box-sizing:border-box;margin:auto;padding:22px 24px;border:0;border-radius:16px;background:#fff;color:#1C1C1E;overflow:auto}.hbd::backdrop{background:rgba(20,20,30,.38)}.hbd h2{margin:0 0 4px;font:600 20px/1.3 'Rubik',Arial,sans-serif}.hbd h2:focus{outline:0}.hbd p{margin:0 0 18px;font-size:14px;line-height:1.5;color:#5F5F67}.hbd .b{margin-top:20px}.hbd ul{display:none;list-style:none;margin:0;padding:0}.hbd li{padding:10px 0;border-top:1px solid #E4E4E8;font-size:15px;line-height:1.5}.hbd li b{display:block;font-weight:600}
 .jxp{position:relative;width:752px}.jxp svg{position:absolute;inset:0;overflow:visible}.jxp .kdk{position:absolute;width:140px;height:58px;box-sizing:border-box;border-radius:10px;background:#F3F3F5;padding:9px 10px;font-size:13px;line-height:20px;color:#4A4A52}.jxp .kdk.on{background:#DCE8E3}.jxp .kdk b{display:block;font-size:13px;font-weight:600;color:#1C1C1E;white-space:nowrap}.jxp .gr{position:absolute;transform:translate(-50%,-50%);padding:0 3px;background:#fff;font-size:12px;color:#4A4A52;white-space:nowrap}
@@ -621,7 +622,7 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 <main data-skullet="{{ k7.sk }}" style="max-width:1280px;margin:0;padding:32px 28px 56px">
 <div class="rv" role="group" aria-label="Kontrol peninjau">
 <div class="protos" role="group" aria-label="Bentuk bisnis, untuk peninjau"><span class="mono">Bisnis</span><sc-for list="{{profs}}" as="pp" hint-placeholder-count="8"><button class="pchip {{pp.cls}}" type="button" aria-pressed="{{ pp.on }}" onClick="{{ pp.pick }}">{{pp.name}}</button></sc-for></div>
-<sc-if value="{{ hasPols }}" hint-placeholder-val="{{ true }}"><div class="protos" role="group" aria-label="Kebijakan faktur, untuk peninjau"><span class="mono">Faktur</span><sc-for list="{{policies}}" as="p" hint-placeholder-count="3"><button class="pchip {{p.cls}}" type="button" aria-pressed="{{ p.on }}" onClick="{{ p.pick }}">{{p.label}}</button></sc-for></div></sc-if>
+<sc-if value="{{ hasPols }}" hint-placeholder-val="{{ true }}"><div class="protos" role="group" aria-label="Kapan ditagih, untuk peninjau"><span class="mono">Kapan ditagih</span><sc-for list="{{policies}}" as="p" hint-placeholder-count="3"><button class="pchip {{p.cls}}" type="button" aria-pressed="{{ p.on }}" onClick="{{ p.pick }}">{{p.label}}</button></sc-for></div></sc-if>
 <div class="protos" role="group" aria-label="Peran, untuk peninjau"><span class="mono">Peran</span><sc-for list="{{roles}}" as="r" hint-placeholder-count="2"><button class="pchip {{r.cls}}" type="button" aria-pressed="{{ r.on }}" onClick="{{ r.pick }}">{{r.label}}</button></sc-for></div>
 </div>
 <div class="eyebrow">{{eyebrow}}</div>
@@ -635,10 +636,8 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 <div class="hf"><sc-for list="{{fields}}" as="f" hint-placeholder-count="6"><div><div class="mono k">{{f.k}}</div><div class="v">{{f.v}}</div></div></sc-for></div>
 </div>
 
-<sc-if value="{{ jx.tanpa }}" hint-placeholder-val="{{ false }}"><div data-sb="1" data-sk="ok" class="rdw"><div class="rd6" role="group" aria-label="Rantai dokumen"><sc-for list="{{chain}}" as="c" hint-placeholder-count="4"><button class="{{c.cls}}" type="button" aria-pressed="{{ c.sel }}" onClick="{{ c.pick }}"><i aria-hidden="true"></i><span><b>{{c.code}}</b><em>{{c.state}}</em></span></button></sc-for></div></div></sc-if>
-<sc-if value="{{ jx.ada }}" hint-placeholder-val="{{ true }}"><div data-sb="11" data-sk="adj" class="jx"><ol class="jxg" aria-label="Kemajuan order, nilai sebelum PPN"><sc-for list="{{jx.tahap}}" as="t" hint-placeholder-count="4"><li><i aria-hidden="true"><u style="{{t.w}}"></u></i><span class="jxn">{{t.n}}<em>{{t.s}}</em></span><b>{{t.a}}</b><small>{{t.k}}</small></li></sc-for></ol></div></sc-if>
-<sc-if value="{{ jx.tanpa }}" hint-placeholder-val="{{ false }}"><div class="land" style="padding:16px 26px;background:#F3F3F5;border-bottom:1px solid #E4E4E8;font-size:16px;line-height:1.5"><b class="mono" style="font-size:14px">{{pick.code}}</b> · {{pick.text}}</div></sc-if>
-<sc-if value="{{ act.show }}" hint-placeholder-val="{{ true }}"><div class="act"><div class="t"><b>{{act.title}}<sc-if value="{{ act.notYet }}" hint-placeholder-val="{{ false }}"><span class="nb" style="display:inline-block;margin-top:0">belum ada di sistem</span></sc-if></b><span>{{act.text}}</span></div>
+<div data-sb="11" data-sk="adj" class="jx"><ol class="jxg" aria-label="Kemajuan, nilai sebelum PPN"><sc-for list="{{jx.tahap}}" as="t" hint-placeholder-count="4"><li><i aria-hidden="true"><u style="{{t.w}}"></u></i><span class="jxn">{{t.n}}<em>{{t.s}}</em></span><b>{{t.a}}</b><small>{{t.k}}</small></li></sc-for></ol></div>
+<sc-if value="{{ act.show }}" hint-placeholder-val="{{ true }}"><div class="act"><div class="t"><b>{{act.title}}<sc-if value="{{ act.notYet }}" hint-placeholder-val="{{ false }}"><span class="nb" style="display:inline-block;margin-top:0">belum ada di sistem</span></sc-if></b><span data-sb="12" data-sk="adj">{{act.text}}<sc-if value="{{ act.asal }}" hint-placeholder-val="{{ false }}"> <a class="asl" href="{{act.asalH}}">{{act.asal}}</a></sc-if></span></div>
 
 <div class="btns"><sc-if value="{{ act.hasBtn }}" hint-placeholder-val="{{ true }}"><button class="b {{act.btnCls}}" type="button" aria-expanded="{{ act.exp }}" onClick="{{ act.go }}">{{act.btn}}</button></sc-if></div></div></sc-if>
 <sc-if value="{{ lk.ada }}" hint-placeholder-val="{{ false }}"><section data-sb="10" data-sk="new" class="dt2 kcs" aria-label="Langkah khusus untuk order ini">
@@ -673,7 +672,7 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 <div class="warn">{{pv.warn}}</div>
 </section></sc-if>
 
-<sc-if value="{{ jx.ada }}" hint-placeholder-val="{{ true }}"><section class="brs" aria-labelledby="brs-h"><h3 id="brs-h">Barang yang dipesan</h3><div role="table" aria-labelledby="brs-h"><div class="bb kp" role="row"><div role="columnheader">Barang</div><div role="columnheader">Dipesan</div><div role="columnheader">Dikirim</div><div role="columnheader">Ditagih</div><div role="columnheader">Harga</div><div role="columnheader">Jumlah</div></div><sc-for list="{{jx.baris}}" as="q" hint-placeholder-count="2"><div class="bb" role="row"><div role="cell"><b>{{q.n}}</b><small>{{q.c}}</small></div><div role="cell"><em>Dipesan</em>{{q.p}}</div><div role="cell" class="{{q.kk}}"><em>Dikirim</em>{{q.k}}</div><div role="cell" class="{{q.kt}}"><em>Ditagih</em>{{q.t}}</div><div role="cell" class="hg"><em>Harga</em>{{q.h}}</div><div role="cell"><em>Jumlah</em>{{q.j}}</div></div></sc-for><div class="bb tt" role="row"><div role="cell">Jumlah sebelum PPN</div><div role="cell">{{jx.total}}</div></div></div></section></sc-if>
+<section class="brs" data-sb="1" data-sk="{{jx.sk}}" aria-labelledby="brs-h"><h3 id="brs-h">{{jx.judul}}</h3><div role="table" aria-labelledby="brs-h" style="{{jx.kolom}}"><div class="bb kp" role="row"><div class="bn" role="columnheader">{{jx.k0}}</div><sc-for list="{{jx.kep}}" as="h" hint-placeholder-count="5"><div class="bs" role="columnheader">{{h.t}}</div></sc-for></div><sc-for list="{{jx.baris}}" as="q" hint-placeholder-count="2"><div class="bb" role="row"><div class="bn" role="cell"><b>{{q.n}}</b><small>{{q.c}}</small></div><sc-for list="{{q.s}}" as="x" hint-placeholder-count="5"><div class="bs {{x.c}}" role="cell"><em>{{x.l}}</em>{{x.v}}</div></sc-for></div></sc-for><div class="bb tt" role="row"><div role="cell">{{jx.totalL}}</div><div role="cell">{{jx.total}}</div></div></div></section>
 <div style="padding:18px 26px">
 <div data-sb="6" data-sk="adj" class="mono" style="font-size:12px;color:#6B6B73;margin-bottom:8px">Timeline terpadu</div>
 <sc-for list="{{timeline}}" as="t" hint-placeholder-count="3">
@@ -686,7 +685,7 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 </div>
 </main>
 </div>
-<dialog id="hb-d" class="hbd" aria-labelledby="hb-h" onClick="{{ jx.luar }}"><h2 id="hb-h" tabindex="-1">Hubungan dokumen {{code}}</h2><p>Angka di garis adalah nilai yang diteruskan, sebelum PPN. Dokumen berikutnya muncul setelah dibuat.</p><div class="jxp" style="{{jx.tinggi}}"><svg width="752" height="100%" aria-hidden="true"><path d="{{jx.garis}}" fill="none" stroke="#8E8E96" stroke-width="1.5"></path></svg><sc-for list="{{jx.dok}}" as="d" hint-placeholder-count="2"><div class="kdk {{d.c}}" style="{{d.p}}"><b>{{d.n}}</b><span>{{d.t}}</span></div></sc-for><sc-for list="{{jx.label}}" as="l" hint-placeholder-count="0"><span class="gr" style="{{l.p}}">{{l.t}}</span></sc-for></div><ul><sc-for list="{{jx.hubung}}" as="h" hint-placeholder-count="2"><li><b>{{h.ke}}</b>dari {{h.dari}}{{h.n}}</li></sc-for></ul><button type="button" class="b g" onClick="{{ jx.tutup }}">Tutup</button></dialog>
+<dialog id="hb-d" class="hbd" aria-labelledby="hb-h" onClick="{{ jx.luar }}"><h2 id="hb-h" tabindex="-1">Hubungan dokumen {{code}}</h2><p>Angka di garis adalah nilai yang diteruskan, sebelum pajak. Dokumen berikutnya muncul setelah dibuat.</p><div class="jxp" style="{{jx.tinggi}}"><svg width="100%" height="100%" aria-hidden="true"><path d="{{jx.garis}}" fill="none" stroke="#8E8E96" stroke-width="1.5"></path></svg><sc-for list="{{jx.dok}}" as="d" hint-placeholder-count="2"><div class="kdk {{d.c}}" style="{{d.p}}"><b>{{d.n}}</b><span>{{d.t}}</span></div></sc-for><sc-for list="{{jx.label}}" as="l" hint-placeholder-count="0"><span class="gr" style="{{l.p}}">{{l.t}}</span></sc-for></div><ul><sc-for list="{{jx.hubung}}" as="h" hint-placeholder-count="2"><li><b>{{h.ke}}</b>dari {{h.dari}}{{h.n}}</li></sc-for></ul><button type="button" class="b g" onClick="{{ jx.tutup }}">Tutup</button></dialog>
 <footer style="max-width:1280px;margin:0 auto;padding:0 28px 40px"><div class="mono" style="font-size:13px;color:#6B6B73">[DATA CONTOH] objek, orang, dan nominal di layar ini dari paparan tumaata atau karangan, bukan data nyata.</div></footer>
 <sc-if value="{{ sb7.on }}" hint-placeholder-val="{{ false }}">
 <aside class="sb7p" aria-labelledby="sb7-h" tabindex="0">
@@ -988,16 +987,18 @@ class TmIsian {
 })();
 // Langkah yang boleh dipilih di order khusus, sesuai daftar di Atur alur (ADR-0304).
 const LKHUSUS = [['Uji fungsi di gudang', 'Staf Gudang, 2 hari kerja', 'Gudang Cikarang', 2], ['Foto barang sebelum kirim', 'Staf Gudang, 1 hari kerja', 'Gudang Cikarang', 1], ['Kemasan khusus', 'Staf Gudang, 1 hari kerja', 'Gudang Cikarang', 1], ['Kirim contoh ke pelanggan', 'Sales, 5 hari kerja', 'Rina A.', 5]];
-// Yang dijanjikan di tiap order (ADR-0305). Jumlahnya milik modul Penjualan, Penagihan, dan Pembayaran; layar ini hanya menghitung sisanya.
+// Yang dijanjikan di tiap order (ADR-0305): nama, dipesan, harga, dikirim, sebab kurang. Jumlahnya milik modul Penjualan, Penagihan, dan Pembayaran; layar ini hanya menghitung sisanya.
 const JANJI = {
-  c3: [['KA-40 Kompresor udara 40 L', 8, 18.5, 8], ['PL-12 Panel listrik 12 jalur', 20, 5.6, 20], ['GN-75 Genset 75 kVA', 1, 152, 0, 'dijanjikan 27 Nov, menunggu stok']],
-  c3t: [['PA-20 Pompa air', 24, 4, 0, 'order masih ditahan']],
-  c3i: [['PR-60 Panel rakitan', 8, 18.5, 0, 'janji kirim 18 Des']]
+  c3: [['KA-40 Kompresor udara 40 L', 8, 18.5e6, 8], ['PL-12 Panel listrik 12 jalur', 20, 5.6e6, 20], ['GN-75 Genset 75 kVA', 1, 152e6, 0, 'dijanjikan 27 Nov, menunggu stok']],
+  c3t: [['PA-20 Pompa air', 24, 4e6, 0, 'order masih ditahan']],
+  c3i: [['PR-60 Panel rakitan', 8, 18.5e6, 0, 'janji kirim 18 Des']],
+  c9: [['RK-200 Rak gudang 200 kg', 80, 8e6, 80]],
+  c10: [['CP-30 Panel kontrol 30-way', 24, 4000, 24]]
 };
 class Component extends DCLogic {
   constructor(props) {
     super(props); this.pr = new TmIsian(this);
-    this.state = { sel: 1, invoiced: false, open: false, prof: 'c3', pol: 'kirim', role: 'w' };
+    this.state = { invoiced: false, open: false, prof: 'c3', pol: 'kirim', role: 'w' };
   }
   // Panel langkah berikutnya (ADR-0278, keputusan 5), bentuknya sama dengan E21. Yang sudah lewat tidak diulang di sini, karena ada di Timeline terpadu.
   langkah(prof, pol, iv, jadi, U, C) {
@@ -1005,7 +1006,7 @@ class Component extends DCLogic {
     const CORE = ['Menunggu nomor dari Coretax', 'Belum diketahui kapan'], SETOR = ['Sari W. menyetor uang kasir', 'Tutup kasir 21:00'];
     const GEN = ['Gudang Cikarang mengirim 1 genset', 'Dijanjikan 27 Nov, menunggu stok'];
     const J = {
-      c3: () => pol === 'bulan' ? [GEN, terbit('faktur gabungan', '31 Des 2026, bersama 3 surat jalan lain'), [C + ' membayar', 'Jatuh tempo dihitung setelah faktur terbit']]
+      c3: () => pol === 'semua' ? [GEN, terbit('satu faktur untuk semua barang', 'Setelah genset dikirim'), bayar('30 hari setelah faktur terbit')] : pol === 'bulan' ? [GEN, terbit('faktur gabungan', '31 Des 2026, bersama 3 surat jalan lain'), [C + ' membayar', 'Jatuh tempo dihitung setelah faktur terbit']]
         : (iv ? [] : [terbit('faktur', '2 barang, ' + (pol === 'dp' ? 'Rp 202,0 jt setelah uang muka' : 'Rp 288,6 jt'))]).concat([GEN, terbit('faktur genset', 'Setelah genset dikirim'), bayar('24 Des 2026')]).map((x) => x === GEN ? [x[0], x[1], iv ? 0 : 1] : x),
       c3t: () => [...({ minta: [['Direktur Keuangan memutuskan pengecualian', 'Diminta Rina A., 24 Nov 10:12']], ya: [] }[this.state.kc] || [[C + ' membayar piutangnya', 'Atau minta pengecualian untuk order ini']]), ['Bagus P. menyetujui order', 'Manajer Sales, paling lama 2 hari kerja'], ['Gudang Cikarang mencadangkan stok', 'Setelah order disetujui'], ['Staf AR menerbitkan faktur', 'Setelah barang dikirim']],
       c3i: () => [...(this.state.lk ? LKHUSUS.filter((o) => this.state.lk.includes(o[0])).map((o) => [o[2] + ' mengerjakan ' + o[0].toLowerCase(), 'Khusus order ini, paling lama ' + o[3] + ' hari kerja']) : [['Bagus P. memilih langkah khusus', 'Paling lama 26 Nov, lewat itu order lanjut tanpa langkah khusus']]), ['Bagus P. menyetujui order', 'Manajer Sales, paling lama 2 hari kerja'], ['Gudang Cikarang mencadangkan stok dan menyiapkan dokumen kirim', 'Dikerjakan bersamaan, dan lanjut setelah keduanya selesai'], ['Gudang Cikarang mengirim barang', '3 hari kerja sebelum janji kirim 18 Des'], ['Staf AR menerbitkan faktur', 'Setelah barang dikirim'], [C + ' membayar', 'Ditunggu 30 hari kerja, lewat itu Staf AR menghubungi pelanggan']],
@@ -1022,12 +1023,12 @@ class Component extends DCLogic {
     return { kini: J[0][0], nanti: J[1] ? (J[1][2] ? 'Juga bisa dikerjakan sekarang: ' : 'Berikutnya: ') + kecil(J[1][0]) + '.' : 'Setelah itu selesai.', langkah: L, on: on ? 'true' : 'false', tutup: on ? '' : 'ttp', kata: on ? 'Sembunyikan langkah' : 'Lihat semua langkah', balik: () => this.setState({ luas: !on }) };
   }
   renderVals() {
-    const { sel, invoiced, open, prof, pol, role } = this.state;
+    const { invoiced, open, prof, pol, role } = this.state;
     const H7 = ['Barang', 'Dipesan', 'Dikirim', 'Sudah difaktur', 'Difaktur sekarang', 'Harga', 'Jumlah'];
     const WARN = 'Setelah terbit: nomor dipakai, jurnal piutang, pendapatan, dan pajak dicatat, dan isi faktur tidak bisa diubah. Salah harga atau jumlah dikoreksi dengan nota kredit.';
-    const N = (code, st, text, o) => Object.assign({ code, st, text }, o || {});
     const kc = this.state.kc || 'awal';
-    const KAIT = {"c3i": [["QT/2026/00384", "Penawaran asal order ini"]], "c3t": [["QT/2026/00381", "Penawaran asal order ini"]], "c3": [["QT/2026/00377", "Penawaran asal order ini"]], "c4": [["Kasir 2, Bandung 03", "Dibuka 07:55 oleh Sari W."]], "c5": [["INV/2026/01095", "Uang muka, sudah dibayar"], ["Lot L-1124", "3 panel gagal uji tegangan", "L8-lot-dan-pelacakan.dc.html"]], "c6": [["INV/2026/01017", "Tagihan November"]], "c7": [["INV/2026/00941", "Termin 1, sudah dibayar"]], "c9": [], "c10": [], "c12": [["INV/2026/00950", "Royalti September, sudah dibayar"]]};
+    const DO = { c3: 'DO/2026/00981', c9: 'DO/2026/01002', c10: 'DO/MY/2026/00311' };
+    const KAIT = {c3i: [["QT/2026/00384", "Penawaran asal order ini"]], c3t: [["QT/2026/00381", "Penawaran asal order ini"]], c3: [["QT/2026/00377", "Penawaran asal order ini"]], c9: [["PO/2026/02210", "Order pembelian di PT Maju Ritel"]]};
     const P = {
       c3: {
         chip: 'C3 Distribusi', eyebrow: 'Order ke kas · Order', mod: 'SAL · Penjualan', code: 'SO/2026/00412',
@@ -1036,18 +1037,13 @@ class Component extends DCLogic {
         head: ['SO/2026/00412 terkirim sebagian, faktur belum dibuat', 'SO/2026/00412 sudah difaktur, 1 barang belum dikirim'],
         status: ['Terkirim sebagian', 'Terkirim sebagian, difaktur'],
         roles: ['Staf AR · boleh terbit', 'Sales · hanya baca'],
-        inv: 2, invCode: 'INV/2026/01120', basis: 'DO/2026/00981', defSel: 1,
-        nodes: [
-          N('SO/2026/00412', ['Disetujui', 'Disetujui'], ['Disetujui. Dibuat dari penawaran QT/2026/00377 pada 21 Nov, diskon 12% disetujui Budi H.'], { done: [1, 1] }),
-          N('DO/2026/00981', ['2 dari 3 dikirim', '2 dari 3 dikirim'], ['Dikirim dari Gudang Cikarang: 2 dari 3 barang sudah berangkat. Sisa 1 genset dijanjikan 27 Nov, mundur dari 24 Nov karena menunggu stok. Sisa ini bisa dilepas dengan alasan bila pelanggan tidak menunggu.'], { now: [1, 0] }),
-          N('FAKTUR', ['Belum dibuat', 'Tercatat'], ['Belum ada faktur. Faktur tidak disimpan sebagai draf: saat diterbitkan langsung bernomor dan dicatat ke buku besar, jadi layar menampilkan pratinjau dulu.']),
-          N('BAYAR', ['Belum', 'Belum'], ['Belum ada pembayaran. Muncul di sini begitu mutasi bank cocok dengan faktur.'])
-        ],
+        invCode: 'INV/2026/01120',
+        st0: ['Disetujui', 'Disetujui'],
         timeline: [['24 Nov 09:20', 'Tanggal janji genset GN-75 diubah dari 24 Nov ke 27 Nov: menunggu stok'], ['24 Nov 09:12', 'Surat jalan DO/2026/00981 dikirim dari Gudang Cikarang'], ['22 Nov 15:40', 'Diskon 12% disetujui oleh Budi H. (Manajer Sales)'], ['21 Nov 10:05', 'Order dibuat dari penawaran QT/2026/00377']],
         pols: {
           kirim: {
-            label: 'Per pengiriman', title: 'Siap difaktur: 2 barang dari DO/2026/00981 · Rp 288,6 jt',
-            text: 'Kebijakan pelanggan: faktur per pengiriman. Genset GN-75 difaktur saat dikirim.',
+            label: 'Setiap kiriman', asal: 'alur', title: 'Siap difaktur: 2 barang dari DO/2026/00981 · Rp 288,6 jt',
+            text: 'Ditagih setiap kiriman, jadi genset GN-75 menyusul saat dikirim.',
             pv: {
               title: 'Pratinjau faktur untuk PT Abadi Sentosa', hd: H7,
               lines: [
@@ -1060,14 +1056,18 @@ class Component extends DCLogic {
             }
           },
           bulan: {
-            label: 'Gabungan bulanan', notYet: true, btn: 'Lihat tagihan Desember', tutup: 'Tutup tagihan', det: { t: 'Tagihan gabungan Desember, terkumpul sampai hari ini', rows: [['DO/2026/00981', 'Rp 288,6 jt'], ['3 surat jalan lain', 'Rp 322,8 jt'], ['Sejauh ini', 'Rp 611,4 jt, terbit 31 Des 2026']] },
+            label: 'Gabungan akhir bulan', asal: 'cust', btn: 'Lihat tagihan Desember', tutup: 'Tutup tagihan', det: { t: 'Tagihan gabungan Desember, terkumpul sampai hari ini', rows: [['DO/2026/00981', 'Rp 288,6 jt'], ['3 surat jalan lain', 'Rp 322,8 jt'], ['Sejauh ini', 'Rp 611,4 jt, terbit 31 Des 2026']] },
             title: 'Masuk tagihan Desember PT Abadi Sentosa',
-            text: 'Kebijakan pelanggan: satu faktur per bulan untuk semua pengiriman (tukar faktur). DO/2026/00981 ikut tagihan yang terbit 31 Des bersama 3 DO lain, Rp 611,4 jt sejauh ini.'
+            text: 'Semua kiriman sebulan menjadi satu faktur (tukar faktur). DO/2026/00981 ikut tagihan yang terbit 31 Des bersama 3 surat jalan lain, Rp 611,4 jt sejauh ini.'
+          },
+          semua: {
+            label: 'Setelah semua dikirim', asal: 'cust', title: 'Faktur menunggu 1 genset dikirim',
+            text: 'Rp 260 jt yang sudah dikirim ditagih bersama genset, dijanjikan 27 Nov. Kalau genset dilepas dari order, faktur langsung bisa dibuat.'
           },
           dp: {
-            label: 'Uang muka', notYet: true,
+            label: 'Setiap kiriman, ada uang muka', asal: 'alur',
             title: 'Siap difaktur setelah potong uang muka: Rp 202,0 jt',
-            text: 'Kebijakan order: uang muka 30% sudah ditagih di INV/2026/01088. Faktur pengiriman ini memotong uang muka sebanding barang yang dikirim.',
+            text: 'Uang muka 30% di order ini sudah ditagih di INV/2026/01088. Faktur setiap kiriman memotongnya sebanding barang yang dikirim.',
             pv: {
               title: 'Pratinjau faktur untuk PT Abadi Sentosa', hd: H7,
               lines: [
@@ -1087,13 +1087,10 @@ class Component extends DCLogic {
         ent: 'PT Maju Jaya', dimK: 'Gudang', dimV: 'Gudang Cikarang', owner: 'Rina A. · Sales', value: 'Rp 96.000.000', cust: 'CV Sinar Baru',
         sub: 'CV Sinar Baru · Rp 96.000.000 · piutangnya melebihi batas kredit sebesar Rp 38 jt.',
         head: [X ? 'SO/2026/00418 lanjut dengan pengecualian' : 'SO/2026/00418 ditahan di Cek Kredit'], status: [X ? 'Menunggu persetujuan' : 'Ditahan'],
-        roles: ['Sales · pembuat order', 'Direktur Keuangan · penyetuju'], inv: 2, defSel: 0,
-        nodes: [
-          N('SO/2026/00418', [X ? 'Menunggu persetujuan' : 'Ditahan'], [X ? 'Cek Kredit dilewati untuk order ini saja, disetujui Hendra T. Berikutnya Persetujuan Order seperti biasa.' : 'Ditahan karena piutang Rp 162 jt ditambah order ini melewati batas kredit Rp 220 jt. Order lanjut sendiri setelah CV Sinar Baru membayar.'], { now: [1] }),
-          N('SURAT JALAN', ['Belum'], ['Belum ada barang yang dikirim.']), N('FAKTUR', ['Belum dibuat'], ['Belum ada faktur.']), N('BAYAR', ['Belum'], ['Belum ada pembayaran.'])
-        ],
+        roles: ['Sales · pembuat order', 'Direktur Keuangan · penyetuju'],
+        st0: [X ? 'Menunggu persetujuan' : 'Ditahan'],
         timeline: [['24 Nov 09:05', 'Cek Kredit gagal: melebihi batas Rp 38 jt. Order ditahan'], ['24 Nov 09:05', 'Order dibuat dari penawaran QT/2026/00381']],
-        pols: { tahan: { label: 'Per pengiriman', title: X ? 'Menunggu persetujuan Bagus P.' : 'Ditahan di Cek Kredit', text: X ? 'Persetujuan Order tetap wajib. Pengecualian hanya melewati Cek Kredit.' : 'Order lanjut setelah pelanggan membayar, atau dengan pengecualian untuk order ini saja.' } }
+        pols: { tahan: { label: 'Setiap kiriman', title: X ? 'Menunggu persetujuan Bagus P.' : 'Ditahan di Cek Kredit', text: X ? 'Persetujuan Order tetap wajib. Pengecualian hanya melewati Cek Kredit.' : 'Order lanjut setelah pelanggan membayar, atau dengan pengecualian untuk order ini saja.' } }
       }))(kc === 'ya'),
       // Order yang sebagian langkahnya dipilih saat berjalan (ADR-0304).
       c3i: ((X) => ({
@@ -1101,13 +1098,10 @@ class Component extends DCLogic {
         ent: 'PT Maju Jaya', dimK: 'Gudang', dimV: 'Gudang Cikarang', owner: 'Rina A. · Sales', value: 'Rp 148.000.000', cust: 'PT Cahaya Abadi',
         sub: 'PT Cahaya Abadi · Rp 148.000.000 · panel rakitan, janji kirim 18 Des 2026.',
         head: [X ? 'SO/2026/00421 berjalan dengan ' + (X.length ? X.length + ' langkah khusus' : 'langkah biasa') : 'SO/2026/00421 menunggu langkah khusus'], status: [X ? (X.length ? 'Langkah khusus' : 'Menunggu persetujuan') : 'Menunggu pilihan'],
-        roles: ['Manajer Sales · yang memilih', 'Sales · pembuat order'], inv: 2, defSel: 0,
-        nodes: [
-          N('SO/2026/00421', [X ? (X.length ? 'Langkah khusus' : 'Menunggu persetujuan') : 'Menunggu pilihan'], [X ? (X.length ? 'Langkah khusus order ini: ' + X.join(', ') + '. Dipilih Bagus P.' : 'Bagus P. memutuskan order ini tidak butuh langkah khusus.') : 'Manajer Sales memilih langkah yang dibutuhkan order ini dari daftar di alur Order khusus.'], { now: [1] }),
-          N('SURAT JALAN', ['Belum'], ['Belum ada barang yang dikirim.']), N('FAKTUR', ['Belum dibuat'], ['Belum ada faktur.']), N('BAYAR', ['Belum'], ['Belum ada pembayaran.'])
-        ],
+        roles: ['Manajer Sales · yang memilih', 'Sales · pembuat order'],
+        st0: [X ? (X.length ? 'Langkah khusus' : 'Menunggu persetujuan') : 'Menunggu pilihan'],
         timeline: [['24 Nov 11:02', 'Order dibuat dari penawaran QT/2026/00384']],
-        pols: { khusus: { label: 'Per pengiriman', title: X ? 'Langkah khusus sudah dipilih' : 'Menunggu Bagus P. memilih langkah', text: X ? 'Pilihan ini tercatat di order. Persetujuan Order tetap wajib.' : 'Sampai dipilih, order belum masuk Persetujuan Order.' } }
+        pols: { khusus: { label: 'Setiap kiriman', title: X ? 'Langkah khusus sudah dipilih' : 'Menunggu Bagus P. memilih langkah', text: X ? 'Pilihan ini tercatat di order. Persetujuan Order tetap wajib.' : 'Sampai dipilih, order belum masuk Persetujuan Order.' } }
       }))(this.state.lk),
       c4: {
         chip: 'C4 Ritel', eyebrow: 'Order ke kas · Kasir', mod: 'POS · Kasir', code: 'POS/BDG03/04411',
@@ -1116,12 +1110,8 @@ class Component extends DCLogic {
         head: ['Penjualan kasir lunas, struk sudah menjadi fakturnya', ''],
         status: ['Lunas', 'Lunas'],
         roles: ['Kasir · boleh terbit', 'Manajer wilayah · hanya baca'],
-        inv: 1, invCode: '', basis: '', defSel: 1,
-        nodes: [
-          N('KERANJANG', ['6 barang', '6 barang'], ['Enam barang dipindai di kasir 2 Cabang Bandung 03. Harga dan promo dari daftar harga cabang.'], { done: [1, 1] }),
-          N('STRUK 04411', ['Terbit 14:02', 'Terbit 14:02'], ['Struk bernomor dan dicatat saat dibayar: penjualan, PPN, dan stok cabang turun bersamaan. Tidak ada langkah faktur terpisah.'], { done: [1, 1], now: [1, 1] }),
-          N('SETORAN', ['Tutup kasir 21:00', 'Tutup kasir 21:00'], ['Uang tunai dan QRIS hari ini disetor saat tutup kasir. Selisih kas menjadi tiket untuk manajer cabang.'])
-        ],
+        invCode: '',
+        st0: ['6 barang', '6 barang'],
         timeline: [['24 Nov 14:02', 'Dibayar QRIS Rp 1.287.000, struk POS/BDG03/04411 terbit'], ['24 Nov 14:01', 'Promo bundling 2 barang dipakai otomatis'], ['24 Nov 07:55', 'Kasir 2 dibuka oleh Sari W.']],
         pols: {
           pos: {
@@ -1143,14 +1133,8 @@ class Component extends DCLogic {
         head: ['SO/2026/00519 tertahan QC, belum bisa dikirim atau difaktur', ''],
         status: ['Ditahan QC', 'Ditahan QC'],
         roles: ['Staf AR · boleh terbit', 'Manajer pabrik · hanya baca'],
-        inv: 4, invCode: '', basis: '', defSel: 2,
-        nodes: [
-          N('SO/2026/00519', ['Disetujui', 'Disetujui'], ['Disetujui 2 Nov. Uang muka 30% Rp 288 jt sudah ditagih di INV/2026/01095 dan dibayar.'], { done: [1, 1] }),
-          N('WO/2026/00230', ['Selesai', 'Selesai'], ['Perintah produksi 40 panel PX-60 selesai di Pabrik 1 Karawang 22 Nov. Biaya produksi sudah dibebankan ke persediaan.'], { done: [1, 1] }),
-          N('QC/2026/00088', ['Ditahan', 'Ditahan'], ['Lot L-1124 ditahan Quality: 3 dari 40 panel gagal uji tegangan. Stok tidak bisa dikirim sampai ada keputusan dari Quality dan Produksi.'], { now: [1, 1] }),
-          N('DO', ['Belum', 'Belum'], ['Surat jalan dibuat setelah lot lulus atau panel yang gagal diganti.']),
-          N('FAKTUR', ['Belum', 'Belum'], ['Faktur pengiriman memotong uang muka sebanding barang yang dikirim, setelah DO terbit.'])
-        ],
+        invCode: '',
+        st0: ['Disetujui', 'Disetujui'],
         timeline: [['23 Nov 16:20', 'Lot L-1124 ditahan QC: 3 panel gagal uji tegangan'], ['22 Nov 18:05', 'WO/2026/00230 selesai, 40 panel masuk gudang karantina'], ['2 Nov 11:00', 'Uang muka INV/2026/01095 dibayar PT Karya Teknik']],
         pols: {
           dp: {
@@ -1167,19 +1151,14 @@ class Component extends DCLogic {
         head: ['Tagihan Desember KTR/2026/00031 siap diterbitkan', 'Tagihan Desember KTR/2026/00031 sudah terbit'],
         status: ['Aktif', 'Aktif, Desember ditagih'],
         roles: ['Staf AR · boleh terbit', 'Account Manager · hanya baca'],
-        inv: 2, invCode: 'INV/2026/01122', basis: 'kontrak KTR/2026/00031 periode Desember', defSel: 1,
-        nodes: [
-          N('KTR/2026/00031', ['Aktif sampai Jun 2027', 'Aktif sampai Jun 2027'], ['Kontrak 12 bulan sejak Jul 2026, 120 pengguna, harga tetap Rp 150.000 per pengguna per bulan.'], { done: [1, 1] }),
-          N('PERIODE DES', ['Siap ditagih', 'Ditagih'], ['Pemakaian Desember: 120 pengguna aktif, tidak ada tambahan pengguna bulan ini.'], { now: [1, 0], done: [0, 1] }),
-          N('FAKTUR', ['Belum', 'Tercatat'], ['Faktur berulang dibuat dari kontrak, bukan dari pengiriman. Pendapatan diakui per bulan.']),
-          N('BAYAR', ['Autodebet 5 Des', 'Autodebet 5 Des'], ['Pelanggan memakai autodebet; pembayaran dicocokkan otomatis begitu mutasi bank masuk.'])
-        ],
+        invCode: 'INV/2026/01122',
+        st0: ['Aktif sampai Jun 2027', 'Aktif sampai Jun 2027'],
         timeline: [['24 Nov 08:00', 'Pemakaian November ditutup: 120 pengguna aktif'], ['5 Nov 09:30', 'Autodebet November diterima'], ['25 Okt 10:30', 'Tagihan November INV/2026/01017 terbit']],
         pols: {
           ulang: {
             label: 'Berulang', notYet: true,
             title: 'Tagihan Desember siap: 120 pengguna · Rp 19,98 jt',
-            text: 'Kebijakan kontrak: ditagih di muka sebelum awal bulan. Tambahan pengguna di tengah bulan ditagih prorata di tagihan berikutnya.',
+            text: 'Menurut kontrak: ditagih di muka sebelum awal bulan. Tambahan pengguna di tengah bulan ditagih prorata di tagihan berikutnya.',
             pv: {
               title: 'Pratinjau tagihan Desember untuk PT Sinar Logistik',
               hd: ['Item', 'Kontrak', 'Pemakaian', 'Sudah ditagih', 'Ditagih sekarang', 'Harga', 'Jumlah'],
@@ -1197,19 +1176,14 @@ class Component extends DCLogic {
         head: ['Termin 2 PRJ-021 siap ditagih', 'Termin 2 PRJ-021 sudah ditagih'],
         status: ['Berjalan · progres 60%', 'Berjalan · termin 2 ditagih'],
         roles: ['Staf AR · boleh terbit', 'Manajer proyek · hanya baca'],
-        inv: 2, invCode: 'INV/2026/01121', basis: 'BAST-2 PRJ-021', defSel: 1,
-        nodes: [
-          N('KTR/2026/00012', ['Aktif', 'Aktif'], ['Kontrak Rp 4,8 M dalam empat termin, retensi 5% ditahan sampai serah terima akhir.'], { done: [1, 1] }),
-          N('BAST-2', ['Ditandatangani', 'Ditandatangani'], ['Berita acara progres 60% ditandatangani pengawas pemilik 20 Nov. Termin 1 (30%) sudah ditagih dan dibayar.'], { now: [1, 0], done: [0, 1] }),
-          N('TERMIN 2', ['Belum ditagih', 'Tercatat'], ['Termin ditagih dari BAST, bukan dari surat jalan. Setiap baris jurnal membawa proyek PRJ-021.']),
-          N('BAYAR', ['Belum', 'Belum'], ['Pembayaran termin biasanya 30 hari setelah faktur diterima pemilik proyek.'])
-        ],
+        invCode: 'INV/2026/01121',
+        st0: ['Aktif', 'Aktif'],
         timeline: [['20 Nov 15:00', 'BAST-2 progres 60% ditandatangani pengawas'], ['18 Okt 10:00', 'Termin 1 INV/2026/00941 dibayar'], ['1 Jul 09:00', 'Kontrak KTR/2026/00012 ditandatangani']],
         pols: {
           termin: {
             label: 'Termin proyek', notYet: true,
             title: 'Termin 2 siap ditagih: progres 30% · Rp 1,53 M',
-            text: 'Kebijakan kontrak: ditagih per termin setelah BAST. Retensi 5% ditahan dan ditagih saat serah terima akhir.',
+            text: 'Menurut kontrak: ditagih per termin setelah BAST. Retensi 5% ditahan dan ditagih saat serah terima akhir.',
             pv: {
               title: 'Pratinjau faktur termin 2 untuk PT Tol Priangan Raya',
               hd: ['Termin', 'Nilai kontrak', 'Progres BAST', 'Sudah ditagih', 'Ditagih sekarang', 'Retensi 5%', 'Jumlah'],
@@ -1230,20 +1204,14 @@ class Component extends DCLogic {
         head: ['SO/2026/00733 antarperusahaan terkirim, faktur belum dibuat', 'SO/2026/00733 sudah difaktur, pasangannya menunggu di PT Maju Ritel'],
         status: ['Terkirim', 'Terkirim, difaktur'],
         roles: ['Staf SSC · terbit di PT Maju Industri', 'Group Controller · baca semua badan hukum'],
-        inv: 2, invCode: 'INV/2026/01123', basis: 'DO/2026/01002', defSel: 1,
-        nodes: [
-          N('SO/2026/00733', ['Disetujui', 'Disetujui'], ['Order dari PT Maju Ritel Nusantara, satu grup. Harga transfer dari daftar harga antarperusahaan 2026.'], { done: [1, 1] }),
-          N('DO/2026/01002', ['Diterima pembeli', 'Diterima pembeli'], ['80 rak dikirim dari Pabrik 1 Karawang dan diterima Gudang Ritel Bekasi 23 Nov.'], { now: [1, 0], done: [0, 1] }),
-          N('FAKTUR', ['Belum dibuat', 'Tercatat'], ['Faktur terbit di PT Maju Industri. Pasangan tagihan pemasok di badan hukum pembeli dicatat terpisah oleh PT Maju Ritel.']),
-          N('PO/2026/02210', ['Pasangan · PT Maju Ritel', 'Menunggu tagihan'], ['Dokumen pasangan di badan hukum pembeli. Pembuatan otomatis tagihan pemasok dari faktur ini masih keputusan terbuka D11.']),
-          N('BAYAR', ['Belum', 'Belum'], ['Dibayar lewat netting antarperusahaan di akhir bulan, atau transfer biasa.'])
-        ],
+        invCode: 'INV/2026/01123',
+        st0: ['Disetujui', 'Disetujui'],
         timeline: [['23 Nov 13:40', 'DO/2026/01002 diterima Gudang Ritel Bekasi'], ['20 Nov 10:02', 'Order dibuat oleh SSC Penjualan atas nama PT Maju Industri'], ['20 Nov 09:15', 'PO/2026/02210 dibuat PT Maju Ritel Nusantara']],
         pols: {
           kirim: {
-            label: 'Per pengiriman', notYet: true,
+            label: 'Setiap kiriman', notYet: true,
             title: 'Siap difaktur atas nama PT Maju Industri: Rp 710,4 jt',
-            text: 'Antarperusahaan: faktur terbit di PT Maju Industri, tagihan pemasok pasangannya dicatat PT Maju Ritel. Pasangan otomatis belum ada (D11).',
+            asal: 'alur', text: 'Antarperusahaan: faktur terbit di PT Maju Industri, tagihan pemasok pasangannya dicatat PT Maju Ritel. Pasangan otomatis belum ada (D11).',
             pv: {
               title: 'Pratinjau faktur antarperusahaan untuk PT Maju Ritel Nusantara', hd: H7,
               lines: [['RK-200 Rak gudang 200 kg', '80', '80', '0', '80', 'Rp 8.000.000', 'Rp 640.000.000']],
@@ -1260,19 +1228,14 @@ class Component extends DCLogic {
         head: ['SO/MY/2026/00157 terkirim, faktur belum dibuat', 'SO/MY/2026/00157 sudah difaktur dalam MYR'],
         status: ['Terkirim', 'Terkirim, difaktur'],
         roles: ['Staf AR Malaysia · boleh terbit', 'Group CFO Jakarta · hanya baca'],
-        inv: 2, invCode: 'INV/MY/2026/00402', basis: 'DO/MY/2026/00311', defSel: 1,
-        nodes: [
-          N('SO/MY/2026/00157', ['Disetujui', 'Disetujui'], ['Disetujui Direktur Regional di Jakarta: ambang Rp 300 jt, nilai order MYR 96.000 ≈ Rp 343,7 jt dengan kurs BI 18 Nov (MYR 1 = Rp 3.580).'], { done: [1, 1] }),
-          N('DO/MY/2026/00311', ['Dikirim 16:40 MYT', 'Dikirim 16:40 MYT'], ['Dikirim dari gudang Shah Alam 24 Nov 16:40 MYT, sama dengan 15:40 WIB di Jakarta.'], { now: [1, 0], done: [0, 1] }),
-          N('FAKTUR', ['Belum dibuat', 'Tercatat'], ['Faktur dalam MYR dan bahasa Inggris, pajak SST Malaysia. Buku grup mencatat nilai rupiahnya dengan kurs tanggal faktur.']),
-          N('BAYAR', ['Belum', 'Belum'], ['Pembayaran MYR masuk ke rekening Maybank badan hukum Malaysia; selisih kurs dihitung saat pelunasan.'])
-        ],
+        invCode: 'INV/MY/2026/00402',
+        st0: ['Disetujui', 'Disetujui'],
         timeline: [['24 Nov 16:40 MYT', 'DO/MY/2026/00311 dikirim dari Shah Alam'], ['18 Nov 10:20 WIB', 'Disetujui Direktur Regional, kurs MYR 1 = Rp 3.580'], ['17 Nov 14:05 MYT', 'Order dibuat oleh Aiman Z.']],
         pols: {
           kirim: {
-            label: 'Per pengiriman', notYet: true,
+            label: 'Setiap kiriman', notYet: true,
             title: 'Siap difaktur: MYR 105.600 termasuk SST 10%',
-            text: 'Lokalisasi Malaysia: mata uang MYR, pajak SST bukan PPN, faktur dalam bahasa Inggris sesuai pelanggan. Lokalisasi ini belum ada; hanya Indonesia yang ada.',
+            asal: 'alur', text: 'Lokalisasi Malaysia: mata uang MYR, pajak SST bukan PPN, faktur dalam bahasa Inggris sesuai pelanggan. Lokalisasi ini belum ada; hanya Indonesia yang ada.',
             pv: {
               title: 'Pratinjau faktur untuk Teknik Jaya Sdn Bhd · bahasa Inggris',
               hd: ['Item', 'Ordered', 'Shipped', 'Invoiced', 'Invoice now', 'Unit price', 'Amount'],
@@ -1291,19 +1254,14 @@ class Component extends DCLogic {
         head: ['Royalti Oktober Dealer Bekasi 12 siap ditagih', 'Royalti Oktober Dealer Bekasi 12 sudah ditagih'],
         status: ['Siap ditagih', 'Ditagih'],
         roles: ['Tim Mitra · boleh terbit', 'Manajer area · hanya baca'],
-        inv: 2, invCode: 'INV/2026/01124', basis: 'laporan penjualan Oktober Dealer Bekasi 12', defSel: 1,
-        nodes: [
-          N('LAPORAN OKT', ['Diterima 3 Nov', 'Diterima 3 Nov'], ['Dealer melaporkan penjualan Oktober Rp 168.000.000 lewat portal mitra.'], { done: [1, 1] }),
-          N('KEBERATAN', ['Lewat 10 Nov', 'Lewat 10 Nov'], ['Masa keberatan 7 hari lewat tanpa keberatan dari dealer.'], { now: [1, 0], done: [0, 1] }),
-          N('FAKTUR', ['Belum dibuat', 'Tercatat'], ['Faktur royalti dihitung dari penjualan yang dilaporkan, bukan dari pengiriman. Dealer melihatnya di portal mitra.']),
-          N('BAYAR', ['Belum', 'Belum'], ['Dibayar dealer lewat virtual account, atau dipotong dari rabat bulan berikutnya.'])
-        ],
+        invCode: 'INV/2026/01124',
+        st0: ['Diterima 3 Nov', 'Diterima 3 Nov'],
         timeline: [['10 Nov 23:59', 'Masa keberatan royalti Oktober berakhir'], ['3 Nov 19:20', 'Laporan penjualan Oktober dikirim dari portal mitra'], ['6 Okt 10:00', 'Royalti September INV/2026/00950 dibayar']],
         pols: {
           royalti: {
             label: 'Royalti', notYet: true,
             title: 'Royalti Oktober siap ditagih: 4% · Rp 7,46 jt',
-            text: 'Kebijakan mitra: 4% dari penjualan yang dilaporkan dealer, ditagih setelah masa keberatan 7 hari.',
+            text: 'Menurut perjanjian mitra: 4% dari penjualan yang dilaporkan dealer, ditagih setelah masa keberatan 7 hari.',
             pv: {
               title: 'Pratinjau faktur royalti untuk Toko Sumber Rejeki',
               hd: ['Item', 'Penjualan dilaporkan', 'Tarif', 'Sudah ditagih', 'Ditagih sekarang', 'Sumber', 'Jumlah'],
@@ -1323,49 +1281,73 @@ class Component extends DCLogic {
     const reader = role === 'r';
     const canPv = !!po.pv;
     const ent = p.ent.split(' · ')[0];
-    const nodes = p.nodes.map((n, i) => {
-      const isInv = i === p.inv && invoiced;
-      return {
-        code: isInv ? p.invCode : n.code,
-        st: n.st[iv],
-        text: isInv ? 'Faktur ' + p.invCode + ' dicatat dari ' + p.basis + '. Isinya tidak bisa diubah; koreksi lewat nota kredit.' : n.text[0],
-        done: isInv || !!(n.done && n.done[iv]),
-        now: !!(n.now && n.now[iv])
+    // Susunan halaman sama untuk semua bisnis: kemajuan, tindakan, isi, lalu dokumen terkait. Yang berbeda hanya tahap dan isinya.
+    const jx = (() => {
+      const B = JANJI[prof], ribu = (x) => String(Math.round(x)).replace(/\B(?=(\d{3})+$)/g, '.'), myr = prof === 'c10', rp = (x) => (myr ? 'MYR ' : 'Rp ') + ribu(x), jt = (x) => myr || x < 1e7 ? rp(x) : x >= 1e9 ? 'Rp ' + String(Math.round(x / 1e7) / 100).replace('.', ',') + ' M' : 'Rp ' + String(Math.round(x / 1e5) / 10).replace('.', ',') + ' jt';
+      const T = (n, a, dari, k, s) => ({ n, s: s || (a >= dari ? 'Selesai' : a > 0 ? 'Sebagian' : 'Belum'), a: jt(a), w: 'width:' + 100 * a / dari + '%', k });
+      const dlg = () => document.getElementById('hb-d'), tutup = () => { const d = dlg(); if (d && d.open) d.close(); };
+      // dok: [id, kolom, baris, nomor, keterangan, daftar terkait, tautan]; hubung: [dari, ke, label]
+      const susun = ({ tahap, judul, k0, kep, baris, total, dok, hubung, sk }) => {
+        const D = dok.filter((d) => d[1] !== null), kiri = Math.min(...D.map((d) => d[1])), X = (d) => (d[1] - kiri) * 204, cari = (id) => D.find((d) => d[0] === id), g = [], label = [], H = hubung.filter((h) => cari(h[0]) && cari(h[1]));
+        H.forEach(([a, z, n]) => { const A = cari(a), Z = cari(z), x1 = X(A) + 140, x2 = X(Z), m = (x1 + x2) / 2, y1 = A[2] + 29, y2 = Z[2] + 29; g.push('M' + x1 + ' ' + y1 + 'C' + m + ' ' + y1 + ' ' + m + ' ' + y2 + ' ' + x2 + ' ' + y2); if (n) label.push({ t: n.replace(/^(Rp|MYR) /, ''), p: 'left:' + m + 'px;top:' + ((y1 + y2) / 2 - (y1 === y2 ? 11 : 0)) + 'px' }); });
+        return { tahap, judul, k0, sk: sk || 'ok', kep: kep.map(([t]) => ({ t })), kolom: '--k:' + kep.map(([, u]) => u ? 'minmax(118px,1.1fr)' : 'minmax(56px,.6fr)').join(' '), totalL: total[0], total: total[1],
+          baris: baris.map(([n, c, ...s]) => ({ n, c, s: s.map((x, i) => { const [v, ku] = Array.isArray(x) ? x : [x]; return { l: kep[i][0], v, c: (kep[i][1] ? 'uu ' : '') + (ku ? 'ku' : '') + (v === '' ? 'ksg' : '') }; }) })),
+          kait: dok.filter((d) => d[5]).map((d) => [d[3], d[5], d[6]]), peta: D.length > 2, label, garis: g.join(''), dok: D.map((d) => ({ n: d[3], t: d[4], c: d[0] === 'so' ? 'on' : '', p: 'left:' + X(d) + 'px;top:' + d[2] + 'px' })), hubung: H.map(([a, z, n]) => ({ ke: cari(z)[3], dari: cari(a)[3], n: n ? ', ' + n : '' })),
+          tinggi: 'width:' + Math.max(...D.map((d) => X(d) + 140)) + 'px;height:' + Math.max(...D.map((d) => d[2] + 58)) + 'px', tutup, buka: () => { const d = dlg(); if (d && !d.open) { d.showModal(); document.getElementById('hb-h').focus(); } }, luar: (e) => { if (e.target === dlg()) tutup(); } };
       };
-    });
-    if (prof === 'c3' && pol === 'dp') nodes[3].text = 'Uang muka 30% sudah dibayar di INV/2026/01088. Sisanya muncul di sini begitu mutasi bank cocok dengan faktur.';
-    const s = Math.min(sel, nodes.length - 1);
-    const chain = nodes.map((n, i) => ({
-      code: n.code, state: n.st,
-      cls: (n.done ? 'done ' : '') + (n.now ? 'now ' : '') + (!n.done && !n.now && !/^(Belum|Menunggu|Pasangan)/.test(n.st) ? 'jln ' : '') + (s === i ? 'sel' : ''),
-      sub: n.done || n.now ? '#4A4A52' : '#6B6B73',
-      sel: s === i,
-      pick: () => this.setState({ sel: i })
-    }));
-    const jx = ((B) => {
-      const dlg = () => document.getElementById('hb-d'), tutup = () => { const d = dlg(); if (d && d.open) d.close(); }, aksi = { tutup, buka: () => { const d = dlg(); if (d && !d.open) { d.showModal(); document.getElementById('hb-h').focus(); } }, luar: (e) => { if (e.target === dlg()) tutup(); } };
-      if (!B) return { ...aksi, ada: false, tanpa: true, peta: false, tahap: [], baris: [], dok: [], label: [], hubung: [], kait: [] };
-      const jt = (x) => 'Rp ' + String(Math.round(x * 10) / 10).replace('.', ',') + ' jt', rp = (x) => 'Rp ' + String(Math.round(x * 1e6)).replace(/\B(?=(\d{3})+$)/g, '.'), jum = (k) => B.reduce((a, x) => a + x[k] * x[2], 0), total = jum(1), kirim = jum(3), dp = pol === 'dp' && prof === 'c3', bulan = pol === 'bulan' && prof === 'c3', tagih = iv ? kirim : 0, lunas = iv && dp ? 78 : 0, siap = /^Disetujui/.test(nodes[0].st);
-      const sisa = B.filter((x) => x[3] < x[1]).map((x) => (x[1] - x[3]) + ' ' + x[0].split(' ')[1].toLowerCase()).join(', ');
-      const T = (n, a, k) => ({ n, s: a >= total - 0.01 ? 'Selesai' : a > 0 ? 'Sebagian' : 'Belum', a: jt(a), w: 'width:' + 100 * a / total + '%', k });
-      const X = [0, 204, 408, 612], dok = [], label = [], g = [], hubung = [], taruh = (id, kol, y, n, t, c) => dok.push({ id, kol, y, n, t, c: c || '', p: 'left:' + X[kol] + 'px;top:' + y + 'px' });
-      const hub = (a, z, n) => { const A = dok.find((d) => d.id === a), Z = dok.find((d) => d.id === z), x1 = X[A.kol] + 140, x2 = X[Z.kol], m = (x1 + x2) / 2, y1 = A.y + 29, y2 = Z.y + 29; g.push('M' + x1 + ' ' + y1 + 'C' + m + ' ' + y1 + ' ' + m + ' ' + y2 + ' ' + x2 + ' ' + y2); hubung.push({ ke: Z.n, dari: A.n, n: n ? ', ' + n : '' }); if (n) label.push({ t: n.replace(/^Rp /, ''), p: 'left:' + m + 'px;top:' + ((y1 + y2) / 2 - (y1 === y2 ? 11 : 0)) + 'px' }); };
-      const asal = KAIT[prof][0];
-      taruh('qt', 0, 0, asal[0], 'Penawaran'); taruh('so', 1, 0, p.code, jt(total), 'on'); hub('qt', 'so', '');
-      if (kirim) { taruh('do', 2, 0, 'DO/2026/00981', jt(kirim)); hub('so', 'do', jt(kirim)); }
-      if (dp) { taruh('um', 2, 84, 'INV/2026/01088', 'Uang muka 30%'); hub('so', 'um', ''); }
-      if (iv) { taruh('inv', 3, 0, p.invCode, jt(kirim)); hub('do', 'inv', jt(kirim)); if (dp) hub('um', 'inv', 'dipotong'); }
-      if (bulan) { taruh('lain', 2, 84, '3 surat jalan', 'dari order lain'); taruh('gab', 3, 42, 'Faktur gabungan', 'terbit 31 Des'); hub('do', 'gab', ''); hub('lain', 'gab', ''); }
-      const kait = [asal, ...(kirim ? [['DO/2026/00981', 'Surat jalan, ' + jt(kirim)]] : []), ...(dp ? [['INV/2026/01088', 'Uang muka 30%, sudah dibayar']] : []), ...(iv ? [[p.invCode, 'Faktur, ' + jt(kirim) + ' sebelum PPN']] : []), ...(bulan ? [['Faktur gabungan', 'Terbit 31 Des, bersama 3 surat jalan lain']] : [])];
-      return { ...aksi, ada: true, tanpa: false, peta: dok.length > 2, kait, hubung,
-        tahap: [{ ...T('Dipesan', total, B.length + ' jenis barang'), s: nodes[0].st }, T('Dikirim', kirim, sisa ? 'Kurang ' + sisa : 'Tidak ada yang tersisa'), T('Ditagih', tagih, !kirim ? 'Belum ada yang dikirim' : tagih < kirim ? (bulan ? jt(kirim) + ' ikut tagihan 31 Des' : jt(kirim) + ' siap ditagih') : 'Semua yang dikirim sudah ditagih'), T('Lunas', lunas, tagih ? 'Sisa ' + jt(tagih - lunas) + ' di 1 faktur' : dp ? 'Uang muka Rp 123,6 jt sudah masuk' : 'Belum ada faktur')],
-        baris: B.map((x) => ({ n: x[0], c: x[3] < x[1] ? (x[1] - x[3]) + ' belum dikirim, ' + x[4] : 'Terkirim semua', p: x[1], k: x[3], t: iv ? x[3] : 0, kk: x[3] < x[1] ? 'ku' : '', kt: iv || !x[3] ? '' : 'ku', h: rp(x[2]), j: rp(x[1] * x[2]) })), total: rp(total), dok, label, garis: g.join(''), tinggi: 'height:' + (dp || bulan ? 142 : 58) + 'px' };
-    })(JANJI[prof]);
+      if (B) {
+        const jum = (k) => B.reduce((a, x) => a + x[k] * x[2], 0), total = jum(1), kirim = jum(3), c3 = prof === 'c3', dp = pol === 'dp' && c3, bulan = pol === 'bulan' && c3, semua = pol === 'semua' && c3, tagih = iv ? kirim : 0, lunas = iv && dp ? 78e6 : 0, asal = (KAIT[prof] || [])[0];
+        const sisa = B.filter((x) => x[3] < x[1]).map((x) => (x[1] - x[3]) + ' ' + x[0].split(' ')[1].toLowerCase()).join(', ');
+        return susun({
+          tahap: [T('Dipesan', total, total, B.length > 1 ? B.length + ' jenis barang' : B[0][1] + ' ' + B[0][0].split(' ')[1].toLowerCase(), p.st0[iv]), T('Dikirim', kirim, total, sisa ? 'Kurang ' + sisa : 'Tidak ada yang tersisa'),
+            T('Ditagih', tagih, total, !kirim ? 'Belum ada yang dikirim' : tagih < kirim ? jt(kirim) + (bulan ? ' ikut tagihan 31 Des' : semua ? ' menunggu genset' : ' siap ditagih') : 'Semua yang dikirim sudah ditagih'),
+            T('Lunas', lunas, total, tagih ? 'Sisa ' + jt(tagih - lunas) + ' di 1 faktur' : dp ? 'Uang muka Rp 123,6 jt sudah masuk' : prof === 'c9' ? 'Netting akhir bulan' : 'Belum ada faktur')],
+          judul: 'Barang yang dipesan', k0: 'Barang', kep: [['Dipesan'], ['Dikirim'], ['Ditagih'], ['Harga', 1], ['Jumlah', 1]], total: [myr ? 'Jumlah sebelum SST' : 'Jumlah sebelum PPN', rp(total)],
+          baris: B.map((x) => [x[0], x[3] < x[1] ? (x[1] - x[3]) + ' belum dikirim, ' + x[4] : 'Terkirim semua', x[1], [x[3], x[3] < x[1]], [iv ? x[3] : 0, !iv && x[3]], rp(x[2]), rp(x[1] * x[2])]),
+          dok: [...(asal ? [['qt', 0, 0, asal[0], prof === 'c9' ? 'Order pembeli' : 'Penawaran', asal[1]]] : []), ['so', 1, 0, p.code, jt(total)], ...(kirim ? [['do', 2, 0, DO[prof], jt(kirim), 'Surat jalan, ' + jt(kirim)]] : []), ...(dp ? [['um', 2, 84, 'INV/2026/01088', 'Uang muka 30%', 'Uang muka 30%, sudah dibayar']] : []),
+            ...(iv ? [['inv', 3, 0, p.invCode, jt(kirim), 'Faktur, ' + jt(kirim) + (myr ? ' sebelum SST' : ' sebelum PPN')]] : []), ...(bulan ? [['lain', 2, 84, '3 surat jalan', 'dari order lain'], ['gab', 3, 42, 'Faktur gabungan', 'terbit 31 Des', 'Terbit 31 Des, bersama 3 surat jalan lain']] : [])],
+          hubung: [['qt', 'so'], ['so', 'do', jt(kirim)], ['so', 'um'], ['do', 'inv', jt(kirim)], ['um', 'inv', 'dipotong'], ['do', 'gab'], ['lain', 'gab']]
+        });
+      }
+      return susun({
+        c4: () => ({
+          tahap: [T('Dibayar', 1287000, 1287000, 'QRIS, 24 Nov 14:02'), T('Disetor', 0, 1287000, 'Saat tutup kasir 21:00')],
+          judul: 'Isi struk', k0: 'Barang', sk: 'new', kep: [['Banyak'], ['Harga', 1], ['Potongan', 1], ['Jumlah', 1]], total: ['Jumlah, termasuk PPN Rp 127.541', 'Rp 1.287.000'],
+          baris: [['RC-18 Penanak nasi 1,8 L', 449000, 1], ['KP-16 Kipas angin meja 16 inci', 289000, 1], ['PN-05 Panci set isi 5', 325000, 1], ['BT-75 Botol minum 750 ml', 65000, 2, 20000], ['RB-03 Rak bumbu 3 tingkat', 114000, 1]].map(([n, h, q, d]) => [n, d ? 'Promo bundling 2 barang' : '', q, rp(h), d ? '− ' + rp(d) : '', rp(h * q - (d || 0))]),
+          dok: [['so', 0, 0, p.code, 'Struk'], ['ksr', null, 0, 'Kasir 2, Bandung 03', '', 'Dibuka 07:55 oleh Sari W.']], hubung: []
+        }),
+        c5: () => ({
+          tahap: [T('Dipesan', 96e7, 96e7, '40 panel', 'Disetujui'), T('Diproduksi', 96e7, 96e7, '40 panel, 22 Nov'), T('Lulus uji', 0, 96e7, '37 lulus, 3 gagal', 'Ditahan'), T('Dikirim', 0, 96e7, 'Menunggu lot dilepas'), T('Ditagih', 0, 96e7, 'Setelah dikirim'), T('Lunas', 0, 96e7, 'Uang muka Rp 288 jt sudah masuk')],
+          judul: 'Barang yang dipesan', k0: 'Barang', kep: [['Dipesan'], ['Dibuat'], ['Dikirim'], ['Ditagih'], ['Harga', 1], ['Jumlah', 1]], total: ['Jumlah sebelum PPN', 'Rp 960.000.000'],
+          baris: [['PX-60 Panel distribusi 60 jalur', 'Lot L-1124 ditahan: 37 lulus uji, 3 gagal uji tegangan', 40, 40, ['0', 1], 0, rp(24e6), rp(96e7)]],
+          dok: [['so', 0, 0, p.code, 'Rp 960 jt'], ['wo', 1, 0, 'WO/2026/00230', '40 panel selesai', 'Perintah produksi, selesai 22 Nov'], ['qc', 2, 0, 'QC/2026/00088', 'Lot ditahan', 'Hasil uji, lot ditahan'], ['um', 1, 84, 'INV/2026/01095', 'Uang muka 30%', 'Uang muka 30%, sudah dibayar'], ['lot', null, 0, 'Lot L-1124', '', '3 panel gagal uji tegangan', 'L8-lot-dan-pelacakan.dc.html']], hubung: [['so', 'wo', '40 panel'], ['wo', 'qc', '40 panel'], ['so', 'um']]
+        }),
+        c6: () => ({
+          tahap: [T('Kontrak', 216e6, 216e6, '12 bulan, sampai Jun 2027', 'Aktif'), T('Ditagih', iv ? 108e6 : 9e7, 216e6, iv ? 'Jul sampai Des 2026' : 'Jul sampai Nov. Des siap ditagih'), T('Lunas', 9e7, 216e6, iv ? 'Des lewat autodebet 5 Des' : 'Jul sampai Nov 2026')],
+          judul: 'Yang dilanggan', k0: 'Paket', sk: 'new', kep: [['Pengguna'], ['Harga', 1], ['Per bulan', 1]], total: ['Jumlah per bulan sebelum PPN', 'Rp 18.000.000'],
+          baris: [['Lisensi tumaata Bisnis', 'Harga tetap sampai Jun 2027. Tambahan pengguna ditagih prorata bulan berikutnya', 120, rp(150000), rp(18e6)]],
+          dok: [['so', 0, 0, p.code, 'Kontrak 12 bulan'], ['nov', 1, 0, 'INV/2026/01017', 'November, lunas', 'Tagihan November, lunas'], ...(iv ? [['des', 1, 84, p.invCode, 'Desember', 'Tagihan Desember, Rp 18 jt sebelum PPN']] : [])], hubung: [['so', 'nov', 'Rp 18 jt'], ['so', 'des', 'Rp 18 jt']]
+        }),
+        c7: () => ({
+          tahap: [T('Kontrak', 48e8, 48e8, '4 termin', 'Aktif'), T('Dikerjakan', 288e7, 48e8, '60% menurut BAST-2'), T('Ditagih', iv ? 288e7 : 144e7, 48e8, iv ? 'Termin 1 dan 2' : 'Termin 2, Rp 1,44 M, siap ditagih'), T('Lunas', 1368e6, 48e8, 'Termin 1, retensi Rp 72 jt ditahan')],
+          judul: 'Termin kontrak', k0: 'Termin', sk: 'new', kep: [['Bagian'], ['BAST'], ['Ditagih'], ['Nilai', 1]], total: ['Nilai kontrak sebelum PPN', 'Rp 4.800.000.000'],
+          baris: [['Termin 1, pekerjaan tanah', 'Lunas 18 Okt, retensi 5% ditahan', '30%', 'Ada', 'Sudah', rp(144e7)], ['Termin 2, pekerjaan struktur', 'BAST-2 ditandatangani 20 Nov', '30%', 'Ada', iv ? 'Sudah' : ['Belum', 1], rp(144e7)], ['Termin 3, finishing', 'Menunggu BAST-3', '25%', 'Belum', 'Belum', rp(12e8)], ['Termin 4, serah terima akhir', 'Retensi ikut ditagih di sini', '15%', 'Belum', 'Belum', rp(72e7)]],
+          dok: [['so', 0, 0, p.code, 'Rp 4,8 M'], ['b2', 1, 0, 'BAST-2', 'Progres 60%', 'Ditandatangani pengawas 20 Nov'], ['t1', 1, 84, 'INV/2026/00941', 'Termin 1, lunas', 'Termin 1, sudah dibayar'], ...(iv ? [['t2', 2, 0, p.invCode, 'Termin 2', 'Termin 2, Rp 1,44 M sebelum PPN']] : [])], hubung: [['so', 'b2', 'termin 2'], ['so', 't1', 'Rp 1,44 M'], ['b2', 't2', 'Rp 1,44 M']]
+        }),
+        c12: () => ({
+          tahap: [T('Dilaporkan', 672e4, 672e4, 'Royalti dari penjualan Rp 168 jt', 'Diterima'), T('Ditagih', iv ? 672e4 : 0, 672e4, iv ? 'Jatuh tempo 8 Des' : 'Siap ditagih, tanpa keberatan'), T('Lunas', 0, 672e4, iv ? 'Lewat virtual account' : 'Belum ada faktur')],
+          judul: 'Hitungan royalti', k0: 'Dasar', sk: 'new', kep: [['Tarif'], ['Penjualan', 1], ['Royalti', 1]], total: ['Royalti sebelum PPN', 'Rp 6.720.000'],
+          baris: [['Penjualan Oktober 2026', 'Dilaporkan 3 Nov, masa keberatan lewat 10 Nov', '4%', rp(168e6), rp(672e4)]],
+          dok: [['lap', 0, 0, 'Laporan Oktober', 'Rp 168 jt', 'Dikirim lewat portal mitra, 3 Nov', 'A6-mitra.dc.html'], ['so', 1, 0, p.code, 'Rp 6.720.000'], ...(iv ? [['inv', 2, 0, p.invCode, 'Rp 6.720.000', 'Faktur royalti, sebelum PPN']] : []), ['sep', null, 0, 'INV/2026/00950', '', 'Royalti September, sudah dibayar']], hubung: [['lap', 'so', '4%'], ['so', 'inv']]
+        })
+      }[prof]());
+    })();
     const timeline = (invoiced ? [['24 Nov 10:30', 'Faktur ' + p.invCode + ' diterbitkan atas nama ' + ent + ' dan dicatat']] : []).concat(p.timeline).map(([time, what]) => ({ time, what }));
     // Hijau hanya bila ada pekerjaan yang menunggu; yang boleh dilakukan tetapi tidak wajib berwarna abu.
     const buatPajak = !!po.pajak, jadi = buatPajak && !!this.state.pajak;
     const det = buatPajak ? { t: 'Faktur pajak dari struk 04411', rows: [['Pembeli', po.tunggu ? 'CV Cipta Karya' : 'Isi nama dan NPWP pelanggan'], ['Dasar pengenaan', 'Rp 1.159.459'], ['PPN', 'Rp 127.541']] } : po.det;
     const act = {
+      ...(jadi || !po.asal ? { asal: '', asalH: '#' } : po.asal === 'cust' ? { asal: 'Kesepakatan ' + p.cust, asalH: 'E12-pelanggan.dc.html' } : { asal: 'Aturan alur Order ke kas', asalH: 'E4-atur-alur.dc.html#o2c' }),
       show: !invoiced, title: jadi ? 'Faktur pajak sudah dibuat dari struk 04411' : po.title, text: jadi ? 'Struk dan jurnalnya tidak berubah. Nomor faktur pajak datang dari Coretax.' : po.text, notYet: !!po.notYet, hasBtn: canPv || (!!det && !jadi && !(buatPajak && reader)),
       btn: canPv ? (open ? 'Tutup pratinjau' : 'Pratinjau faktur') : open ? (po.tutup || 'Batal') : po.btn,
       btnCls: !open && (canPv || po.tunggu) ? '' : 'g',
@@ -1397,15 +1379,14 @@ class Component extends DCLogic {
     const reset = { open: false, invoiced: false, pajak: false, npwp: '', kc: '', kcA: '', kcT: '', kcM: false, kcL: [], lk: null, lkP: [] };
     return {
       k7: { on: !!this.state.k7load, sk: this.state.k7load ? 'loading' : 'shown', views: [['Normal', false], ['Memuat', true]].map(([l, v]) => ({ label: l, on: !!this.state.k7load === v ? 'true' : 'false', cls: !!this.state.k7load === v ? 'on' : '', pick: () => this.setState({ k7load: v }) })) },
-      profs: Object.keys(P).map((id) => ({ name: P[id].chip, on: prof === id ? 'true' : 'false', cls: prof === id ? 'on' : '', pick: () => this.setState(Object.assign({}, reset, { prof: id, pol: Object.keys(P[id].pols)[0], sel: P[id].defSel, role: 'w' })) })),
+      profs: Object.keys(P).map((id) => ({ name: P[id].chip, on: prof === id ? 'true' : 'false', cls: prof === id ? 'on' : '', pick: () => this.setState(Object.assign({}, reset, { prof: id, pol: Object.keys(P[id].pols)[0], role: 'w' })) })),
       hasPols: polIds.length > 1,
-      policies: polIds.map((id) => ({ label: p.pols[id].label, on: po === p.pols[id] ? 'true' : 'false', cls: po === p.pols[id] ? 'on' : '', pick: () => this.setState(Object.assign({}, reset, { pol: id, sel: p.defSel })) })),
+      policies: polIds.map((id) => ({ label: p.pols[id].label, on: po === p.pols[id] ? 'true' : 'false', cls: po === p.pols[id] ? 'on' : '', pick: () => this.setState(Object.assign({}, reset, { pol: id })) })),
       roles: [['w', p.roles[0]], ['r', p.roles[1]]].map(([id, l]) => ({ label: l, on: role === id ? 'true' : 'false', cls: role === id ? 'on' : '', pick: () => this.setState({ role: id }) })),
       topEnt: TOP[prof], eyebrow: p.eyebrow, sub: p.sub, mod: p.mod, code: p.code,
       fields: [['Badan hukum', p.ent], [p.dimK, p.dimV], ['Pemilik', p.owner], ['Status', p.status[iv]], ['Nilai', p.value], ['Pelanggan', p.cust]].map(([k, v]) => ({ k, v })),
       headline: p.head[iv] || p.head[0],
-      chain, timeline,
-      pick: { code: nodes[s].code, text: nodes[s].text },
+      timeline,
       act, dt, kec, lk, jx,
       pn: this.langkah(prof, po === p.pols.bulan ? 'bulan' : polIds.find((k) => p.pols[k] === po), iv, jadi, reader ? p.roles[0].split(' · ')[0] : 'Anda', p.cust),
       pv: {
@@ -1421,9 +1402,9 @@ class Component extends DCLogic {
         issueLbl: 'Terbitkan atas nama ' + ent,
         roNote: 'Hanya baca: peran ' + p.roles[1].split(' · ')[0] + ' tidak punya hak menerbitkan faktur di ' + ent + '.',
         cancel: () => this.setState({ open: false }),
-        issue: () => { if (!reader) this.setState({ invoiced: true, open: false, sel: p.inv }); }
+        issue: () => { if (!reader) this.setState({ invoiced: true, open: false }); }
       },
-      terkait: (jx.ada ? jx.kait : KAIT[prof] || []).concat(prof === 'c4' ? [] : [[p.cust, prof === 'c12' ? 'Mitra' : 'Pelanggan', 'E12-pelanggan.dc.html']]).map((x) => ({ nm: x[0], ket: x[1], href: x[2] || 'E2-dokumen.dc.html' }))
+      terkait: jx.kait.concat(prof === 'c4' ? [] : [[p.cust, prof === 'c12' ? 'Mitra' : 'Pelanggan', 'E12-pelanggan.dc.html']]).map((x) => ({ nm: x[0], ket: x[1], href: x[2] || 'E2-dokumen.dc.html' }))
     };
   }
 }
@@ -1431,7 +1412,7 @@ class Component extends DCLogic {
 {
   const P = Component.prototype, asli = P.renderVals, KATA = { ok: 'Ada', adj: 'Sesuaikan', new: 'Baru' };
   const ISI = [["ok", "Order, kirim sebagian, sisa dilepas, dan tanggal janji", "/sales/orders/:id/fulfillment, /close-rest, /dates"],
-    ["ok", "Rantai dokumen dari penawaran sampai bayar", "/documents/chain"],
+    ["ok", "Barang, surat jalan, faktur, dan pembayaran yang terhubung dengan order", "/documents/chain"],
     ["ok", "Terbitkan faktur per pengiriman, gabungan sebulan, atau potong uang muka", "/billing/invoices, /billing/combined-invoices (ADR-0200)"],
     ["adj", "Faktur pajak: berkas Coretax dan nomornya sudah ada. Untuk uang muka masih diisi di Coretax", "/localization-id/tax-invoices (ADR-0206)"],
     ["ok", "Templat cetak dan versi yang dibekukan saat terbit", "/billing/print-layouts/customer-invoice"],
@@ -1440,7 +1421,8 @@ class Component extends DCLogic {
     ["new", "Contoh ritel (kasir), pabrik, langganan, dan proyek: modulnya belum ada", "ADR-0135"],
     ["new", "Pengecualian satu dokumen: diminta dengan alasan dan diputuskan orang lain", "ADR-0303, menunggu mesin proses"],
     ["new", "Langkah khusus: dipilih Manajer Sales dari daftar yang diizinkan, dengan batas waktu", "ADR-0304, menunggu mesin proses"],
-    ["adj", "Angka di tiap tahap dan di tabel barang: jumlah dikirim, ditagih, dan dibayar sudah dicatat. Yang belum ada adalah satu jawaban gabungan untuk banyak order", "getFulfillment, billedQuantities; ADR-0305"]];
+    ["adj", "Angka di tiap tahap dan di tabel barang: jumlah dikirim, ditagih, dan dibayar sudah dicatat. Yang belum ada adalah satu jawaban gabungan untuk banyak order", "getFulfillment, billedQuantities; ADR-0305"],
+    ["adj", "Kapan ditagih: setiap kiriman dan gabungan sudah ada. Aturan di alur, setelah semua dikirim, dan kesepakatan per pelanggan belum", "ADR-0305, ADR-0102, ADR-0200"]];
   // Label digambar di lapisan sendiri, supaya tidak menggeser atau terpotong isi layar.
   const label = (on) => {
     document.documentElement.classList.toggle('sb7on', on);

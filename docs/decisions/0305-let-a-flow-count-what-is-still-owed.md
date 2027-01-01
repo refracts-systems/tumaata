@@ -4,7 +4,7 @@
 - Implementation: Partial (the mockups; the rest comes with the process track)
 - Date: 2027-01-01
 - Amends: None
-- Compatible with: ADR-0018, ADR-0091, ADR-0102, ADR-0278, ADR-0281, ADR-0296, ADR-0303, ADR-0304
+- Compatible with: ADR-0018, ADR-0091, ADR-0102, ADR-0277, ADR-0278, ADR-0281, ADR-0296, ADR-0303, ADR-0304
 - Supersedes: None
 - Superseded by: None
 - Changes: `docs/architecture/process-studio.md`
@@ -51,6 +51,11 @@ The format is costly to change after the first flow runs. No flow runs yet (ADR-
 9. **Different units are never added.** A line shows its own unit. A stage shows money, or the number of documents.
 10. **The drawing stays the main flow.** A stage shows its numbers and who does the next part. The links between documents can be opened
     from there. People are not asked to draw objects and relations.
+11. **The flow sets when to bill, and a customer may have its own agreement.** The moment of decision 5 on the invoice step holds for
+    everyone. A customer carries a moment only when it was agreed to differ, with the reason of the change kept (ADR-0277). The order
+    keeps the moment it was confirmed with, as it keeps its payment terms, and its page names where the rule comes from.
+12. **An advance is not a moment.** It is money asked before the goods and belongs to one order. Each later invoice deducts its share,
+    whatever the moment is.
 
 ## Alternatives Considered
 
@@ -58,6 +63,8 @@ The format is costly to change after the first flow runs. No flow runs yet (ADR-
   advance, and credit belong to the whole.
 - **Start a small run for each shipment.** It covers the split. It does not cover the invoice that joins shipments of two orders.
 - **Draw a full object model.** It is the most exact, and the least readable for the people who set up a flow.
+- **Set the moment only on the customer.** Every new customer would need the setting, and the flow could not show how billing usually works.
+- **Set the moment only on the flow.** One customer that exchanges invoices once a month would then need a flow of its own.
 - **Keep totals in the run.** Reading is faster, and each correction in a module must then be repeated in the flow.
 
 ## Consequences
@@ -74,6 +81,7 @@ The format is costly to change after the first flow runs. No flow runs yet (ADR-
   number with the modules.
 - A test pays a joint invoice in part and sees that no order is given a share.
 - A test releases the last units and sees the invoice that waited for them.
+- A test changes the moment on the flow and sees that a customer with its own agreement, and an order already confirmed, keep theirs.
 - The owner and a few users read the experiment before it becomes a screen.
 
 ## Implementation status
@@ -81,7 +89,10 @@ The format is costly to change after the first flow runs. No flow runs yet (ADR-
 - [x] The experiment `EX-Janji-alur` on the canvas, in three forms. The owner chose the numbers on the flow
 - [x] The mockups `E2-dokumen` (the stages of a sales order), `E3-pantau-alur` (the open value of each stage), and `E4-atur-alur` (when a
       step runs)
-- [x] The page of one sales order keeps three questions apart: the numbers of the stages at the top, the goods always in the body with
-      what was ordered, shipped, and billed, and the related documents at the side, where their map opens
-- [ ] The same numbers for orders with production, projects, and purchases
+- [x] One page in `E2-dokumen` for all ten examples: the stages at the top, the contents always in the body, and the related documents at
+      the side, where their map opens. Only the stages and the contents differ for a shop receipt, production, a subscription, a project,
+      an order inside the group, a foreign order, and a royalty
+- [x] When to bill, in the mockups `E4-atur-alur` (the flow), `E12-pelanggan` (the agreement), and `E2-dokumen` (where the rule comes from)
+- [ ] When to bill in the code. Today each delivery is billed, or a month is combined, as chosen when the invoice is made
+- [ ] The same numbers for purchases
 - [ ] The catalog, the format, and the engine
