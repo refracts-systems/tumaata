@@ -190,3 +190,31 @@ export type { SmtpRelayConfiguration } from "./src/smtp-email.ts"
 export { BankFileUnreadable, readMt940 } from "./src/mt940.ts"
 
 export type { BankFileStatement } from "./src/mt940.ts"
+
+export {
+  ApplicationDelivery,
+  ApplicationDeliveryNotGivenUp,
+  ApplicationDeliveryService,
+  ApplicationDeliveryStatus,
+  ApplicationDeliveriesLive,
+  applicationEventConsumer,
+} from "./src/application-deliveries.ts"
+
+export type { ApplicationDeliveryService as ApplicationDeliveryServiceContract } from "./src/application-deliveries.ts"
+
+export {
+  makeWebhookKey,
+  webhookSignerOf,
+  WebhookKeyInvalid,
+  WebhookPublicKey,
+} from "./src/webhook-signature.ts"
+
+export type { WebhookSigner } from "./src/webhook-signature.ts"
+
+export {
+  isPublicAddress,
+  makeNodeWebhookTransport,
+  type WebhookAnswer,
+  WebhookTransport,
+  WebhookTransportLive,
+} from "./src/webhook-transport.ts"

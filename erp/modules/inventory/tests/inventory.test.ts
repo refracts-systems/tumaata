@@ -824,7 +824,7 @@ describe("inventory contract", () => {
           eventType: "inventory.stock.corrected",
           eventVersion: 1,
           tenantId,
-          aggregateType: "stock_correction",
+          aggregateType: "inventory.stock_correction",
           aggregateId: correction.id,
           commandId: input.commandId,
           correlationId: input.correlationId,
@@ -838,6 +838,7 @@ describe("inventory contract", () => {
             itemId: item.id,
           },
           publishedAt: null,
+          legalEntityId: null,
           attempts: 0,
         })
         assert.ok(Number.isFinite(new Date(events[0]!.occurredAt).getTime()))

@@ -349,7 +349,8 @@ const isProviderImport = (specifier: string) =>
 
 const isPersistenceBoundary = (path: string) =>
   path === "framework/modules/integrations/src/reliability-store.ts" ||
-  path === "framework/modules/integrations/src/governance-store.ts"
+  path === "framework/modules/integrations/src/governance-store.ts" ||
+  path === "framework/modules/integrations/src/application-deliveries-store.ts"
 
 const isAiSurface = (path: string) =>
   path.startsWith("framework/modules/integrations/") ||

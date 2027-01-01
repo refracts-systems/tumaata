@@ -96,6 +96,7 @@ import {
   QuotationPage,
   SalesLists,
   CustomerPage,
+  OrdersDelivery,
   ReturnPage,
 } from "./mod.ts"
 
@@ -573,6 +574,12 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
     headers: tenantHeaders,
     query: { legalEntityId: Uuid, ...PunctualityPeriod },
     success: DeliveryPunctuality,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getDelivery", "/sales/deliveries/:id", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: OrdersDelivery,
     error: errors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.post("requestReturn", "/sales/deliveries/:id/returns", {
@@ -1444,6 +1451,20 @@ export const SalesHttpHandlers = HttpApiBuilder.group(SalesHttpApi, "Sales", (ha
               tenantId: headers["x-tenant-id"],
               deliveryId: params.id,
               ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "getDelivery",
+        Effect.fn("Http.Sales.getDelivery")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            documents.getDelivery({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              deliveryId: params.id,
             }),
           )
         }),

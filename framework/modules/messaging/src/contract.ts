@@ -65,6 +65,8 @@ export const AppendEventInput = Schema.Struct({
   actorPrincipalId: NonEmptyString,
   occurredAt: InstantString,
   payload: BoundedJson,
+  /** Whose event it is. Left out, an application that is limited to some legal entities never hears of it. */
+  legalEntityId: Schema.NullOr(Uuid).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
 })
 
 export const EventEnvelope = Schema.Struct({

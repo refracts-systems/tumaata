@@ -15,6 +15,13 @@ export const CommunicationModule = defineModule({
   ],
   schemas: ["communication"],
   capabilities: CommunicationCapabilities,
+  objects: [
+    {
+      type: "communication.reminder_hold",
+      words: { id: "Jeda penagihan", en: "Hold on reminders" },
+      read: CommunicationCapabilities.reminderRead,
+    },
+  ],
   actions: [],
   events: [],
   consumes: ["situations.situation.escalated"],

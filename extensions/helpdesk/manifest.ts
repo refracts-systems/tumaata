@@ -7,6 +7,18 @@ export const HelpdeskModule = defineModule({
   dependsOn: ["sales", "situations"],
   schemas: ["helpdesk"],
   capabilities: HelpdeskCapabilities,
+  objects: [
+    {
+      type: "helpdesk.ticket",
+      words: { id: "Tiket", en: "Ticket" },
+      read: HelpdeskCapabilities.ticketRead,
+    },
+    {
+      type: "helpdesk.service_agreement",
+      words: { id: "Kontrak layanan", en: "Service agreement" },
+      read: HelpdeskCapabilities.ticketRead,
+    },
+  ],
   actions: [],
   events: [],
   consumes: [],

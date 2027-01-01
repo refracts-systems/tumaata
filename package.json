@@ -9,6 +9,7 @@
     "dev": "varlock run -- tsx watch erp/runtime/api/mod.ts",
     "worker": "varlock run -- tsx erp/runtime/worker/mod.ts",
     "event-worker": "varlock run -- tsx erp/runtime/worker/event-delivery-main.ts",
+    "application-event-key": "tsx tooling/application-event-key.ts",
     "event-worker:rebuild": "varlock run -- tsx erp/runtime/migrator/rebuild-event-delivery.ts",
     "situations-worker": "varlock run -- tsx erp/runtime/worker/situations-jobs-main.ts",
     "email-worker": "varlock run -- tsx erp/runtime/worker/email-main.ts",

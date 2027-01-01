@@ -27,6 +27,7 @@ major version is 0, a minor version may break what came before.
 - Helpdesk, quality, governance, and the Indonesian localization as extensions that a build can leave out.
 - An extension of anybody brings its own permissions, roles, situations, and steps for flows, without a change in tumaata.
 - Outside applications sign in with a key of their own, for what an administrator approved, until they are removed.
+- Those applications are told of orders, deliveries, invoices, and new parties, with signed messages that are repeated.
 - Changes that a company turns on itself, upgrades rehearsed on a copy, and a build in every release.
 
 **Fixed**
@@ -36,6 +37,8 @@ major version is 0, a minor version may break what came before.
 **Breaking**
 
 - The former product name is gone from variables, headers, and packages.
+- Every kind of thing has one name in the API and in events: `billing.document` is now the document it means, such as
+  `billing.customer_invoice`. Purchase orders confirmed before this cannot be printed again.
 - The entry profile signs in through ZITADEL, and events need a worker of their own, which it starts.
 - A change of a credit limit, payment term, or another rule needs a reason.
 

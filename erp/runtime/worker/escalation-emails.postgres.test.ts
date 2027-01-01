@@ -18,6 +18,10 @@ import { partial } from "../../../tests/support/partial.ts"
 import { erpChainLayers } from "../../../tests/support/erp-layers.ts"
 import { withTemporaryDatabase } from "../../../tests/support/postgres-database.ts"
 import { postgresConstraint } from "../../../tests/support/postgres-error.ts"
+import {
+  ApplicationDeliveryService,
+  type ApplicationDeliveryServiceContract,
+} from "../../../framework/modules/integrations/mod.ts"
 import { unusedService } from "../../../tests/support/unused-service.ts"
 import { AccountingService, type AccountingServiceContract } from "../../modules/accounting/mod.ts"
 import {
@@ -85,9 +89,14 @@ const emailLayers = (chain: ReturnType<typeof erpChainLayers>) => {
     Layer.provide(Layer.mergeAll(chain, process, identity, attempts)),
   )
 
+  const applications = Layer.succeed(
+    ApplicationDeliveryService,
+    unusedService<ApplicationDeliveryServiceContract>("application deliveries"),
+  )
+
   const preferences = EmailPreferenceLive.pipe(Layer.provide(chain))
 
-  return { process, emails: Layer.merge(emails, preferences) }
+  return { process, emails: Layer.mergeAll(emails, preferences, applications) }
 }
 
 const makeScenario = (client: Sql) =>
@@ -143,7 +152,7 @@ const makeScenario = (client: Sql) =>
     const [situation] = yield* rows(client<{ id: string }[]>`
       insert into situations.situations
         (tenant_id, legal_entity_id, type, flow, subject_type, subject_id, severity, escalation_due_at)
-      values (${tenantId}, ${legalEntityId}, 'receivable_overdue', 'order_to_cash', 'billing.document', ${uuidv7()},
+      values (${tenantId}, ${legalEntityId}, 'receivable_overdue', 'order_to_cash', 'billing.customer_invoice', ${uuidv7()},
         'high', now() - interval '10 days')
       returning id
     `)
@@ -348,7 +357,7 @@ it.effect.skipIf(databaseUrl === undefined)(
         const [situation] = yield* rows(client<{ id: string }[]>`
           insert into situations.situations
             (tenant_id, legal_entity_id, type, flow, subject_type, subject_id, severity, escalation_due_at)
-          values (${tenantId}, ${here}, 'receivable_overdue', 'order_to_cash', 'billing.document', ${uuidv7()},
+          values (${tenantId}, ${here}, 'receivable_overdue', 'order_to_cash', 'billing.customer_invoice', ${uuidv7()},
             'high', now() - interval '10 days')
           returning id
         `)

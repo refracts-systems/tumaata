@@ -2,6 +2,7 @@ import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 import { omitUndefined } from "../../framework/foundation/mod.ts"
 import { SigningAlgorithm } from "../../framework/modules/auth/mod.ts"
+import { WebhookPublicKey } from "../../framework/modules/integrations/mod.ts"
 
 export const DeploymentProfile = Schema.Literals(["entry", "standard", "scale", "enterprise"])
 
@@ -63,6 +64,8 @@ export type TumaataRuntimeConfiguration = Readonly<{
   readonly emailSending?: boolean
   /** Sensitive actions ask for a fresh sign-in with a second factor (ADR-0240). */
   readonly stepUpRequired?: boolean
+  /** The public halves of the keys that sign events for applications. None: none are sent (ADR-0312). */
+  readonly applicationEventKeys?: ReadonlyArray<string>
 }>
 
 export class RuntimeConfigurationFailure extends Schema.TaggedError<RuntimeConfigurationFailure>()(
@@ -126,6 +129,7 @@ const RawRuntimeConfiguration = Schema.Struct({
   zitadelRulesKey: Schema.optionalKey(Base64String),
   oidc: RawOidcIssuer,
   emergencyOidc: RawOidcIssuer,
+  applicationEventKeys: Schema.Array(WebhookPublicKey),
   postgresReadYourWrites: Schema.optionalKey(
     Schema.Struct({
       replicaUrl: NonEmptyString,
@@ -305,6 +309,7 @@ export const parseRuntimeConfiguration = (environment: RuntimeEnvironment) =>
       stepUp: environment.get("TUMAATA_STEP_UP") ?? "off",
       oidc: readOidcIssuer(environment, "TUMAATA_OIDC"),
       emergencyOidc: readOidcIssuer(environment, "TUMAATA_EMERGENCY_OIDC"),
+      applicationEventKeys: words(environment.get("TUMAATA_APPLICATION_EVENTS_PUBLIC_KEYS") ?? ""),
       ...withoutUndefined({
         zitadelRulesKey: environment.get("TUMAATA_ZITADEL_RULES_KEY"),
         authenticationProfile: environment.get("TUMAATA_AUTH_PROFILE"),
@@ -343,6 +348,7 @@ export const parseRuntimeConfiguration = (environment: RuntimeEnvironment) =>
       authentication,
       emailSending: environment.get("TUMAATA_EMAIL_SENDING") === "true",
       stepUpRequired: decoded.stepUp === "required",
+      applicationEventKeys: decoded.applicationEventKeys,
       ...omitUndefined({ postgresReadYourWrites }),
     } satisfies TumaataRuntimeConfiguration
   })

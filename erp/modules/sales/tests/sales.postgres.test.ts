@@ -404,7 +404,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               select o.status, o.confirmed_at, o.confirmation_idempotency_key,
                 (select count(*)::integer from messaging.event_outbox e
                   where e.tenant_id = o.tenant_id
-                    and e.aggregate_type = 'sales_order'
+                    and e.aggregate_type = 'sales.order'
                     and e.aggregate_id = o.id
                     and e.event_type = 'sales.order.confirmed') as events
               from sales.orders o
@@ -433,7 +433,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               select count(*)::integer as count
               from messaging.event_outbox
               where tenant_id = ${tenant!.id}
-                and aggregate_type = 'sales_order'
+                and aggregate_type = 'sales.order'
                 and aggregate_id = ${rollbackOrder.id}
                 and event_type = 'sales.order.confirmed'
             `,

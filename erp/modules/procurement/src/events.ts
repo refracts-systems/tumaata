@@ -47,4 +47,5 @@ export const ProcurementPurchaseOrderConfirmedEvent = defineEventCatalogEntry({
   version: 2,
   compatibilityRange: { minimumVersion: 2, maximumVersion: 2 },
   payloadSchema: PurchaseOrderConfirmedEventPayload,
+  toApplications: true,
 })

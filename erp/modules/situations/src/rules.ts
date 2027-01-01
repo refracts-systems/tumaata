@@ -88,7 +88,7 @@ export type NextStepMessageCode = (typeof NextStepMessageCodes)[number]
 /** Each situation type names its next step, or null for none, when the type is added. */
 export const NextSteps = {
   receivable_overdue: {
-    targetType: "billing.document",
+    targetType: "billing.customer_invoice",
     readCapability: "billing.document.read",
     messageCode: "situations.next_step.open_overdue_invoice",
   },

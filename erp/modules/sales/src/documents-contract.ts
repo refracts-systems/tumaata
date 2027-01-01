@@ -39,6 +39,7 @@ import type {
   CustomerPartyRoleInvalid,
   DeliveryExceedsOrder,
   DeliveryIdInUse,
+  DeliveryNotFound,
   DeliveryOrdersOfOneCustomer,
   OrderLineNotFound,
   PriceChanged,
@@ -419,6 +420,8 @@ export const AcceptQuotationInput = Schema.Struct({
 export const ExpireQuotationsInput = Schema.Struct({ ...ScopedInput, asOf: CalendarDate })
 export const OrderQueryInput = Schema.Struct({ ...ScopedInput, orderId: Uuid })
 
+export const DeliveryQueryInput = Schema.Struct({ ...ScopedInput, deliveryId: Uuid })
+
 const DeliveredLines = Schema.Array(Schema.Struct({ orderLineId: Uuid, quantity: Quantity }))
   .check(Schema.isMinLength(1))
   .check(
@@ -773,6 +776,10 @@ export interface SalesDocumentService
   readonly getDeliverySummary: (
     input: Schema.Codec.Encoded<typeof DeliverySummaryInput>,
   ) => Effect.Effect<DeliverySummary | null, CommonFailure>
+  /** One delivery note with its lines, whichever orders they are of. */
+  readonly getDelivery: (
+    input: Schema.Codec.Encoded<typeof DeliveryQueryInput>,
+  ) => Effect.Effect<OrdersDelivery, DeliveryNotFound | CommonFailure>
   /** The order's deliveries, oldest first, each with the lines of this order. */
   readonly listDeliveries: (
     input: Schema.Codec.Encoded<typeof OrderQueryInput>,

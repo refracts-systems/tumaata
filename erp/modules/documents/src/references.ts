@@ -27,12 +27,11 @@ const readOf: ReadonlyMap<string, OwnerRead> = new Map([
   ["procurement.purchase_order", "procurement.purchase_order"],
   ["procurement.receipt", "procurement.receipt"],
   ["procurement.return", "procurement.return"],
-  ["billing.document", "billing.document"],
-  [BillVarianceSubject, "billing.document"],
-  ["billing.customer_invoice", "billing.document"],
-  ["billing.customer_credit_note", "billing.document"],
-  ["billing.supplier_bill", "billing.document"],
-  ["billing.supplier_credit_note", "billing.document"],
+  [BillVarianceSubject, "billing"],
+  ["billing.customer_invoice", "billing"],
+  ["billing.customer_credit_note", "billing"],
+  ["billing.supplier_bill", "billing"],
+  ["billing.supplier_credit_note", "billing"],
   ["settlement.payment", "settlement.payment"],
 ])
 
@@ -43,7 +42,7 @@ type OwnerRead =
   | "procurement.purchase_order"
   | "procurement.receipt"
   | "procurement.return"
-  | "billing.document"
+  | "billing"
   | "settlement.payment"
 
 type Scope = {
@@ -67,11 +66,9 @@ const unique = (values: ReadonlyArray<string | null>): ReadonlyArray<string> => 
   ...new Set(values.filter((value) => value !== null)),
 ]
 
-/** A reference names one kind of billing document, or any of them. */
+/** A difference on a bill is shown as the bill. */
 const isOfType = (asked: string, found: DocumentNodeType): boolean =>
-  asked === found ||
-  asked === "billing.document" ||
-  (asked === BillVarianceSubject && found === "billing.supplier_bill")
+  asked === found || (asked === BillVarianceSubject && found === "billing.supplier_bill")
 
 /** What Party knows about a document's party, or null when Party refuses the caller. */
 type PartyBook = {
@@ -209,7 +206,7 @@ export const makeReferences = Effect.gen(function* () {
             currency: null,
           }),
         )
-      case "billing.document":
+      case "billing":
         return (yield* billing.findReferences({ ...scope, ids })).map(
           ({ openAmount, total, ...row }): Found => ({
             ...row,

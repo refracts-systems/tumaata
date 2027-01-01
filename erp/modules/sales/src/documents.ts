@@ -2,6 +2,7 @@ import { and, asc, eq, lt, sql } from "drizzle-orm"
 import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
+import * as Schema from "effect/Schema"
 
 import {
   customers,
@@ -30,6 +31,7 @@ import {
   reachingWarehouses,
   scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
+import { MessagingService } from "../../../../framework/modules/messaging/mod.ts"
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
 import { PartyService } from "../../party/mod.ts"
 import { makePipeline, orderIn } from "./pipeline.ts"
@@ -50,6 +52,7 @@ import {
   CloseOrderRestInput,
   type OrderFulfillment,
   OrderQueryInput,
+  DeliveryQueryInput,
   type PartyCustomer,
   DeliverySummaryInput,
   type DeliverySummary,
@@ -70,6 +73,7 @@ import {
   CustomerNotFound,
   CustomerPartyRoleInvalid,
   DeliveryExceedsOrder,
+  DeliveryNotFound,
   DeliveryIdInUse,
   DeliveryOrdersOfOneCustomer,
   OrderLineNotFound,
@@ -83,6 +87,7 @@ import {
   SalesOrderInvalidState,
   SalesOrderNotFound,
 } from "./errors.ts"
+import { SalesDeliveryShippedEvent, SalesDeliveryShippedEventPayload } from "./events.ts"
 import { anOrderOfDelivery, deliveredOrders } from "./delivery-orders.ts"
 import { orderValue, readObligations, settledFor } from "./obligations.ts"
 import { makePriceListOperations } from "./price-lists.ts"
@@ -98,7 +103,6 @@ import {
   normalizeMoney,
   QuotationTransition,
 } from "./quotation.ts"
-import type * as Schema from "effect/Schema"
 import { makeFindReferences } from "./references.ts"
 import { makeAdvanceHold, makeAdvanceRequests } from "./advances.ts"
 import { makeSalesDrafts } from "./drafts.ts"
@@ -178,6 +182,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
   const exposure = yield* CreditExposure
   const requireAdvance = yield* makeAdvanceHold
   const numbering = yield* NumberingService
+  const messaging = yield* MessagingService
   const approvals = yield* ApprovalService
   const clock = yield* Clock.Clock
   const priceListOperations = yield* makePriceListOperations
@@ -1047,6 +1052,26 @@ export const makeSalesDocumentService = Effect.gen(function* () {
       } satisfies OrdersDelivery
     }, "sales.delivery.load")
 
+  const getDelivery = Effect.fn("SalesDocumentService.getDelivery")(function* (
+    input: Schema.Codec.Encoded<typeof DeliveryQueryInput>,
+  ) {
+    const { decoded, require } = yield* reaching(
+      DeliveryQueryInput,
+      SalesCapabilities.orderRead,
+    )(input)
+
+    const { tenantId, deliveryId } = decoded
+    const found = yield* loadDelivery(tenantId, deliveryId)
+
+    if (found === undefined) {
+      return yield* Effect.fail(new DeliveryNotFound({ tenantId, deliveryId }))
+    }
+
+    yield* require(found.legalEntityId)
+
+    return found
+  })
+
   const listDeliveries = Effect.fn("SalesDocumentService.listDeliveries")(function* (
     input: Schema.Codec.Encoded<typeof OrderQueryInput>,
   ) {
@@ -1399,6 +1424,30 @@ export const makeSalesDocumentService = Effect.gen(function* () {
           )
         }, "sales.delivery.record")
 
+        yield* messaging
+          .append({
+            eventId: uuidv7(),
+            eventType: SalesDeliveryShippedEvent.id,
+            eventVersion: SalesDeliveryShippedEvent.version,
+            tenantId,
+            aggregateType: SalesDeliveryShippedEvent.aggregateType,
+            aggregateId: id,
+            commandId: `sales.delivery.record:${id}`,
+            correlationId: `sales.delivery:${id}`,
+            causationId: null,
+            idempotencyKey: id,
+            actorPrincipalId: asked.principal.userAccountId,
+            occurredAt: new Date(clock.currentTimeMillisUnsafe()).toISOString(),
+            payload: yield* Schema.decodeUnknownEffect(SalesDeliveryShippedEventPayload)({
+              deliveryId: id,
+              warehouseId,
+              orderIds,
+            }),
+            legalEntityId,
+          })
+          // The id of a delivery is new here, and the payload is ours.
+          .pipe(Effect.catchTags({ EventIdempotencyConflict: Effect.die, SchemaError: Effect.die }))
+
         return { ...header, orderIds, lines } satisfies OrdersDelivery
       }),
       "sales.delivery.atomic",
@@ -1521,6 +1570,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     convertQuotation,
     getFulfillment,
     closeOrderRest,
+    getDelivery,
     listDeliveries,
     ...(yield* makePipeline),
     getUndeliveredOrders,

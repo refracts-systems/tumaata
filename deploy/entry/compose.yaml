@@ -211,6 +211,7 @@ services:
       TUMAATA_FINANCIAL_AUTHORITY: ${TUMAATA_FINANCIAL_AUTHORITY}
       TUMAATA_STEP_UP: ${TUMAATA_STEP_UP:-off}
       TUMAATA_EMAIL_SENDING: ${TUMAATA_EMAIL_SENDING:-false}
+      TUMAATA_APPLICATION_EVENTS_PUBLIC_KEYS: ${TUMAATA_APPLICATION_EVENTS_PUBLIC_KEYS:-}
       PORT: ${PORT}
     volumes:
       - ../..:/app
@@ -293,10 +294,14 @@ services:
     image: node:24-slim
     working_dir: /app
     restart: unless-stopped
-    environment: &worker-environment
-      DATABASE_URL: ${TUMAATA_ENTRY_DATABASE_URL}
-      TUMAATA_DEPLOYMENT_PROFILE: ${TUMAATA_DEPLOYMENT_PROFILE}
-      TUMAATA_FINANCIAL_AUTHORITY: ${TUMAATA_FINANCIAL_AUTHORITY}
+    environment:
+      <<: &worker-environment
+        DATABASE_URL: ${TUMAATA_ENTRY_DATABASE_URL}
+        TUMAATA_DEPLOYMENT_PROFILE: ${TUMAATA_DEPLOYMENT_PROFILE}
+        TUMAATA_FINANCIAL_AUTHORITY: ${TUMAATA_FINANCIAL_AUTHORITY}
+      TUMAATA_APPLICATION_EVENTS_PUBLIC_KEYS: ${TUMAATA_APPLICATION_EVENTS_PUBLIC_KEYS:-}
+      # No other service has these keys: whoever holds one can write to applications in the name of this deployment.
+      TUMAATA_APPLICATION_EVENTS_SECRET_KEYS: ${TUMAATA_APPLICATION_EVENTS_SECRET_KEYS:-}
     volumes:
       - ../..:/app
       - tumaata-entry-identity-settings:/identity/settings:ro

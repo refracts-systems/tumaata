@@ -31,7 +31,10 @@ export const makeOwnerSources = Effect.gen(function* () {
             new Map(
               items.map((item) => [
                 item.invoiceId,
-                { subjectType: "billing.document", severity: receivableSeverity(item.daysOverdue) },
+                {
+                  subjectType: "billing.customer_invoice",
+                  severity: receivableSeverity(item.daysOverdue),
+                },
               ]),
             ),
         ),
@@ -44,7 +47,7 @@ export const makeOwnerSources = Effect.gen(function* () {
 
       for (const bill of bills) {
         found.set(bill.invoiceId, {
-          subjectType: "billing.document",
+          subjectType: "billing.supplier_bill",
           severity: mismatchSeverity(bill.approval !== null),
         })
       }

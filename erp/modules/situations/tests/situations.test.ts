@@ -102,7 +102,7 @@ describe("situations module", () => {
     const subjectId = "0199a000-0000-7000-8000-000000000001"
 
     assert.deepStrictEqual(nextStepOf({ type: "receivable_overdue", subjectId }), {
-      targetType: "billing.document",
+      targetType: "billing.customer_invoice",
       readCapability: "billing.document.read",
       messageCode: "situations.next_step.open_overdue_invoice",
       targetId: subjectId,

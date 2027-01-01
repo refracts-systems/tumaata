@@ -115,12 +115,15 @@ export interface DomainEventCatalogEntry {
   readonly compatibilityRange: CompatibilityRange
   readonly payloadSchema: CatalogSchema
   readonly scope: ReadonlyArray<string>
+  /** The registered name of what it is about, such as `sales.order` (ADR-0313). */
   readonly aggregateType: string
   readonly correlationFields: ReadonlyArray<string>
   readonly filterableFields: ReadonlyArray<string>
   readonly occurredAtSemantics: "owner_commit_time"
   readonly deliveryExpectation: EventDeliveryExpectation
   readonly sensitivity: EventSensitivity
+  /** Set when installed applications that may read what it is about may be told of it (ADR-0312). */
+  readonly toApplications?: true
 }
 
 export type ActionCatalogEntry = DomainActionCatalogEntry

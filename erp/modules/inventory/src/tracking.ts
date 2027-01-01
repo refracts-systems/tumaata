@@ -944,7 +944,7 @@ export const writeAdjustmentIdentity = async (
     await writeLots(tx, {
       tenantId,
       warehouseId,
-      source: { type: ADJUSTMENT_SOURCE_TYPE, id: movementId },
+      source: { type: "inventory.movement", id: movementId },
       movementId,
       line: { itemId, quantity: adjustment, identity },
     })
@@ -961,7 +961,7 @@ export const writeAdjustmentIdentity = async (
       ? {
           status: "missing" as const,
           warehouseId: null,
-          issuedSourceType: ADJUSTMENT_SOURCE_TYPE,
+          issuedSourceType: "inventory.movement",
           issuedSourceId: movementId,
           issuedAt: now,
         }
@@ -984,8 +984,6 @@ export const writeAdjustmentIdentity = async (
       ),
     )
 }
-
-const ADJUSTMENT_SOURCE_TYPE = "inventory.adjustment"
 
 type CountedLine = {
   readonly tenantId: string

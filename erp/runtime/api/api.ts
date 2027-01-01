@@ -104,6 +104,11 @@ import {
   Uuid,
 } from "../../../framework/modules/http/mod.ts"
 import {
+  ApplicationDelivery,
+  ApplicationDeliveryStatus,
+  WebhookPublicKey,
+} from "../../../framework/modules/integrations/mod.ts"
+import {
   SetDisplayNamePayload,
   UserAccount,
   MembershipManager,
@@ -770,6 +775,22 @@ const ApplicationsGroup = HttpApiGroup.make("Applications").add(
   })
     .middleware(BearerAuth)
     .annotate(NeedsStepUp, true),
+  // Open to everybody: an application checks with these that an event is from this deployment (ADR-0312).
+  HttpApiEndpoint.get("listEventKeys", "/applications/event-keys", {
+    success: Schema.Array(WebhookPublicKey),
+  }),
+  HttpApiEndpoint.get("listApplicationDeliveries", "/applications/:id/deliveries", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    query: { status: Schema.optionalKey(ApplicationDeliveryStatus) },
+    success: Schema.Array(ApplicationDelivery),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("repeatApplicationDelivery", "/applications/deliveries/:id/again", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    error: errors,
+  }).middleware(BearerAuth),
   // A POST, because it says why (ADR-0277). It takes rights away, so it waits for no second factor.
   HttpApiEndpoint.post("removeApplication", "/applications/:id/removal", {
     params: { id: Uuid },

@@ -19,11 +19,14 @@ import { type CustomerNotFound, CustomerObligations, LineObligation } from "../.
 import { PaymentPurpose } from "../../settlement/mod.ts"
 import type { DocumentNotFound } from "./errors.ts"
 
-/** The documents a chain can start from. A billing document may be any invoice, credit note, or bill. */
+/** The documents a chain can start from. */
 export const FlowEntryType = Schema.Literals([
   "sales.quotation",
   "sales.order",
-  "billing.document",
+  "billing.customer_invoice",
+  "billing.customer_credit_note",
+  "billing.supplier_bill",
+  "billing.supplier_credit_note",
   "procurement.purchase_order",
 ])
 

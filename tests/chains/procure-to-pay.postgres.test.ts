@@ -409,7 +409,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           // One payment settles two bills; the chain lists it once, after both bills and the return.
           const flow = yield* documents.chain({
             ...scope,
-            documentType: "billing.document",
+            documentType: "billing.supplier_bill",
             documentId: secondBill.id,
           })
 

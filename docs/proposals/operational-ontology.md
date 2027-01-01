@@ -1,6 +1,7 @@
 # Proposal: An Operational Ontology over Owner Contracts
 
-> **Draft, not accepted.** Nothing here is built, and nothing here is a current rule. Each step below
+> **Draft, not accepted.** Nothing here is a current rule. Only the list of object types is built: each module declares
+> its own ([ADR-0313](../decisions/0313-give-every-kind-of-thing-one-name-that-its-owner-declares.md)). Each step below
 > needs its own ADR before work starts, and step 4 needs a named customer with a legacy ERP.
 >
 > **Related:** [`../architecture/architecture-spec-v4.md`](../architecture/architecture-spec-v4.md) ·
@@ -43,7 +44,7 @@ model:
 | People and AI              | ADR-0063: AI may interpret, summarize, and propose; only authorized owner commands change facts                                                                 |
 
 The process module's catalog registry already gathers released actions and events from every
-module. What is missing is a catalog of object types and links, one way to describe and invoke any
+module. What is missing is a catalog of links, one way to describe and invoke any
 released action, one audit record per invocation, a read model of objects across modules, and a
 rule for objects whose facts still live in another system.
 

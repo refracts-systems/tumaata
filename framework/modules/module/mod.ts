@@ -24,13 +24,14 @@ export type {
   EventSensitivity,
 } from "./src/catalog.ts"
 
-export { defineModule, validateModuleRegistry } from "./src/manifest.ts"
+export { defineModule, objectFailures, validateModuleRegistry } from "./src/manifest.ts"
 
 export type {
   DocumentTemplatePoint,
   ExtensionRelease,
   Feature,
   ModuleManifest,
+  ObjectType,
 } from "./src/manifest.ts"
 
 export { productVersion } from "./src/product-version.ts"

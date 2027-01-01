@@ -796,6 +796,7 @@ export const makeBillingService = Effect.gen(function* () {
       actorPrincipalId: input.principal.userAccountId,
       occurredAt: new Date().toISOString(),
       payload,
+      legalEntityId: document.legalEntityId,
     })
 
     return document

@@ -29,6 +29,21 @@ describe("runtime configuration", () => {
     }),
   )
 
+  it.effect("reads the public keys of events, and refuses a secret one in their place", () =>
+    Effect.gen(function* () {
+      const keysOf = (value: string) =>
+        parseRuntimeConfiguration(environment({ TUMAATA_APPLICATION_EVENTS_PUBLIC_KEYS: value }))
+
+      const half = "uWKK13PfwqyOgrqT0OrWKcS2uVD7e89+oUKnkoPjx7w="
+      const { applicationEventKeys } = yield* keysOf(`whpk_${half} `)
+      assert.deepStrictEqual(applicationEventKeys, [`whpk_${half}`])
+      assert.deepStrictEqual((yield* keysOf("")).applicationEventKeys, [])
+
+      const failure = yield* Effect.flip(keysOf(`whsk_${half}`))
+      assert.strictEqual(failure.reason, "invalid_configuration")
+    }),
+  )
+
   it.effect("parses provider-neutral OIDC settings", () =>
     Effect.gen(function* () {
       const configuration = yield* parseRuntimeConfiguration(

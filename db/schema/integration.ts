@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm"
 import {
   check,
   foreignKey,
+  index,
   integer,
   jsonb,
   pgSchema,
@@ -195,5 +196,57 @@ export const externalGovernanceAudit = integrationSchema.table(
     ),
     check("external_governance_audit_reason_check", sql`${table.reason} ~ '[^[:space:]]'`),
     check("external_governance_audit_version_check", sql`${table.connectorVersion} > 0`),
+  ],
+)
+
+/** What an installed application is told, once for each event (ADR-0312). */
+export const applicationDeliveries = integrationSchema.table(
+  "application_deliveries",
+  {
+    id: uuidv7("id")
+      .default(sql`uuidv7()`)
+      .primaryKey(),
+    tenantId: uuid("tenant_id").notNull(),
+    applicationId: uuid("application_id").notNull(),
+    eventId: uuid("event_id").notNull(),
+    /** Such as `sales.order.confirmed@1`. */
+    event: text("event").notNull(),
+    object: text("object").notNull(),
+    objectId: uuid("object_id").notNull(),
+    legalEntityId: uuid("legal_entity_id"),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+    /** `ended` when the application may no longer hear of it, so that it was not sent again. */
+    status: text("status").notNull().default("waiting"),
+    attempts: integer("attempts").notNull().default(0),
+    nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }).defaultNow().notNull(),
+    /** Why the last attempt failed: an HTTP status, or a word of ours. Never what the server wrote. */
+    lastFailure: text("last_failure"),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    unique("application_deliveries_event_key").on(
+      table.tenantId,
+      table.applicationId,
+      table.eventId,
+    ),
+    index("application_deliveries_due_idx")
+      .on(table.nextAttemptAt)
+      .where(sql`${table.status} = 'waiting'`),
+    index("application_deliveries_finished_idx").on(table.finishedAt),
+    check(
+      "application_deliveries_status_check",
+      sql`${table.status} in ('waiting', 'delivered', 'given_up', 'ended')`,
+    ),
+    check(
+      "application_deliveries_finished_check",
+      sql`(${table.status} = 'waiting') = (${table.finishedAt} is null)`,
+    ),
+    check("application_deliveries_attempts_check", sql`${table.attempts} >= 0`),
+    foreignKey({
+      columns: [table.tenantId],
+      foreignColumns: [tenants.id],
+      name: "application_deliveries_tenant_id_fkey",
+    }).onDelete("cascade"),
   ],
 )

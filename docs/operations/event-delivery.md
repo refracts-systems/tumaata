@@ -64,6 +64,25 @@ select messaging.close_dead_letter(<dl_id>, '<who decided>', '<why>');
 Do not delete the row by hand: `messaging.delivery_operator_actions` would then not show who did it. That
 table keeps every closed event and removed consumer, and its rows cannot be changed.
 
+## Tell applications
+
+An installed application can be told of events ([ADR-0312](../decisions/0312-tell-outside-applications-of-events-with-signed-deliveries.md)). This is off
+until the deployment has a key to sign with.
+
+1. Make a pair with `pnpm run application-event-key`.
+2. Give `TUMAATA_APPLICATION_EVENTS_PUBLIC_KEYS` to the API and the event worker, and
+   `TUMAATA_APPLICATION_EVENTS_SECRET_KEYS` to the event worker only. It does not start with one and not the other.
+3. Let the event worker reach port 443 of the internet. It refuses each address of a private network by itself.
+
+`GET /applications/<id>/deliveries` shows the last hundred of an application. One that got no good answer ten times, in
+about three days, is `given_up` with the reason. `POST /applications/deliveries/<id>/again` starts it over. Finished ones are deleted after
+90 days.
+
+To replace the key, add the new public one to both, and wait until the applications know it. Then set both secret keys, separated by a
+space, so that each event has two signatures. When no application uses the old key anymore, remove both its halves. After
+a leak, replace it at once: the applications refuse events until they read the new public key from `GET /applications/event-keys`, and
+what they refused is tried again.
+
 ## Remove a consumer
 
 A consumer that no longer exists in the code keeps its position and blocks rotation. Removing it gives

@@ -7,6 +7,13 @@ export const GovernanceModule = defineModule({
   dependsOn: [],
   schemas: ["governance"],
   capabilities: GovernanceCapabilities,
+  objects: [
+    {
+      type: "governance.decision",
+      words: { id: "Keputusan", en: "Decision" },
+      read: GovernanceCapabilities.decisionRead,
+    },
+  ],
   actions: [],
   events: [],
   consumes: [],

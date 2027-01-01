@@ -21,6 +21,8 @@ export interface ModuleManifest {
   /** PostgreSQL schemas this module owns, matching `db/ownership.toml`. */
   readonly schemas: ReadonlyArray<string>
   readonly capabilities: Readonly<Record<string, string>>
+  /** What the module keeps that others point at by name (ADR-0313). */
+  readonly objects?: ReadonlyArray<ObjectType>
   /** Released actions and events: the module's public, versioned contracts. */
   readonly actions: ReadonlyArray<ActionCatalogEntry>
   readonly events: ReadonlyArray<EventCatalogEntry>
@@ -38,6 +40,19 @@ export interface ModuleManifest {
   readonly release?: ExtensionRelease
   /** Only for an extension: what it adds to lists that the core keeps (ADR-0310). */
   readonly adds?: ExtensionAdditions
+}
+
+/**
+ * A kind of thing that the module keeps and that others point at: in a situation, an event, a list, a
+ * number series, or the source of an entry. Everywhere it has this one name (ADR-0313).
+ */
+export interface ObjectType {
+  /** `<module>.<name>`, for example `sales.order`. Outside applications depend on it, so it stays. */
+  readonly type: string
+  /** What a person calls one of them. */
+  readonly words: { readonly id: string; readonly en: string }
+  /** The capability, of the same module, that lets someone read them. */
+  readonly read: string
 }
 
 /** Written into the core by `pnpm run tumaata gen`, so that the core names no extension by hand. */
@@ -237,6 +252,25 @@ const namespaceFailures = ({ name, capabilities, actions, events }: ModuleManife
       ),
   ]
 }
+
+/** The rules for the objects of one owner, of which the framework's modules have no manifest. */
+export const objectFailures = (
+  name: string,
+  objects: ReadonlyArray<ObjectType>,
+  declared: ReadonlySet<string>,
+) =>
+  objects.flatMap(({ type, words, read }, index) => [
+    ...(/^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/.test(type) && type.startsWith(modulePrefix(name))
+      ? []
+      : [`${name} object ${JSON.stringify(type)} must look like ${name}.some_name`]),
+    ...(objects.findIndex((other) => other.type === type) < index
+      ? [`${name} declares object ${type} twice`]
+      : []),
+    ...(words.id.trim() === "" || words.en.trim() === ""
+      ? [`${name} object ${type} needs a word in Indonesian and in English`]
+      : []),
+    ...(declared.has(read) ? [] : [`${name} object ${type} is read with undeclared ${read}`]),
+  ])
 
 const optionName = /^[a-z][a-z0-9_]{0,39}$/
 
@@ -446,6 +480,11 @@ export const validateModuleRegistry = (
     ...manifests.flatMap((manifest) => [
       ...dependencyFailures(manifest, modules),
       ...namespaceFailures(manifest),
+      ...objectFailures(
+        manifest.name,
+        manifest.objects ?? [],
+        new Set(Object.values(manifest.capabilities)),
+      ),
       ...extensionPointFailures(manifest),
       ...consumptionFailures(manifest, modules),
       ...featureFailures(manifest),

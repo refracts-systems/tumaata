@@ -82,11 +82,11 @@ it.live.skipIf(databaseUrl === undefined)(
               (id, tenant_id, legal_entity_id, type, flow, subject_type, subject_id, severity,
                 escalation_due_at)
               values (${situationId}, ${tenantId}, ${legalEntityId}, 'receivable_overdue', 'order_to_cash',
-                'billing.document', ${uuidv7()}, 'high', now() - interval '10 days')`,
+                'billing.customer_invoice', ${uuidv7()}, 'high', now() - interval '10 days')`,
           )
 
           const events = yield* Effect.forkChild(
-            startEventDeliveryWorker(url, configuration, 50, 60_000),
+            startEventDeliveryWorker(url, configuration, undefined, 50, 60_000),
           )
 
           const emails = yield* Effect.forkChild(work)

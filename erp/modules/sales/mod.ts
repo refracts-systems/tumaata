@@ -5,6 +5,8 @@ export {
   SalesOrderConfirmedEvent,
   SalesOrderConfirmedEventPayload,
   SalesTypedActionCatalog,
+  SalesDeliveryShippedEvent,
+  SalesDeliveryShippedEventPayload,
   SalesTypedEventCatalog,
 } from "./src/catalog.ts"
 

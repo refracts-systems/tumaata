@@ -8,6 +8,14 @@ export const PartyModule = defineModule({
   dependsOn: [],
   schemas: ["party"],
   capabilities: PartyCapabilities,
+  objects: [
+    { type: "party.party", words: { id: "Pihak", en: "Party" }, read: PartyCapabilities.partyRead },
+    {
+      type: "party.supplier",
+      words: { id: "Pemasok", en: "Supplier" },
+      read: PartyCapabilities.partyRelationshipRead,
+    },
+  ],
   actions: PartyTypedActionCatalog,
   events: PartyTypedEventCatalog,
   consumes: [],

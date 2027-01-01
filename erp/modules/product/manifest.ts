@@ -7,6 +7,13 @@ export const ProductModule = defineModule({
   dependsOn: [],
   schemas: ["product"],
   capabilities: ProductCapabilities,
+  objects: [
+    {
+      type: "product.product",
+      words: { id: "Produk", en: "Product" },
+      read: ProductCapabilities.productRead,
+    },
+  ],
   actions: [],
   events: [],
   consumes: [],

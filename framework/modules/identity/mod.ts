@@ -59,3 +59,5 @@ export {
 } from "./src/manager-contract.ts"
 
 export { makeMembershipManagerService, MembershipManagersLive } from "./src/manager-service.ts"
+
+export { IdentityObjects } from "./src/objects.ts"

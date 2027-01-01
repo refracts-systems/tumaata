@@ -248,7 +248,7 @@ export const invoiceRenderInputs = billingSchema.table(
       ${table.ast}->>'astId' = ${table.astId}::text and
       ${table.ast}->>'snapshotId' = ${table.id}::text and
       ${table.ast}->>'checksum' = ${table.astChecksum} and
-      ${table.ast}->>'documentType' = 'customer_invoice') is true`,
+      ${table.ast}->>'documentType' = 'billing.customer_invoice') is true`,
     ),
     check(
       "invoice_render_inputs_request_check",

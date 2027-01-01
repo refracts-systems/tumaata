@@ -7,6 +7,7 @@ import {
   namedExtensionFailures,
   parseRules,
   ruleFailures,
+  unknownObjectFailures,
 } from "../../tooling/modules.ts"
 
 it.effect("installed module manifests match the repository", () =>
@@ -24,6 +25,22 @@ it("only generated files of the core name what an extension adds", () => {
   assert.lengthOf(paths("erp/modules/sales/src/service.ts"), 1)
   assert.deepStrictEqual(paths("erp/modules/situations/src/extensions.gen.ts"), [])
   assert.deepStrictEqual(paths("extensions/helpdesk/src/tickets.ts"), [])
+})
+
+it("a name that no module declares as its object is refused", () => {
+  const names = (source: string, path = "erp/modules/sales/src/service.ts") =>
+    unknownObjectFailures([{ path, source }], ErpModules)
+
+  assert.deepStrictEqual(names('const found = { subjectType: "sales.order" }'), [])
+  assert.deepStrictEqual(names('database.query(read, "sales.order_list")'), [])
+  assert.deepStrictEqual(names('const found = { subjectType: "billing.document" }'), [
+    "erp/modules/sales/src/service.ts names billing.document, which no module declares as its object",
+  ])
+  assert.lengthOf(names('export const ORDER_TYPE = "sales.sales_order"'), 1)
+  assert.deepStrictEqual(
+    names('const found = { type: "test.order" }', "erp/modules/sales/tests/sales.test.ts"),
+    [],
+  )
 })
 
 describe("module rules", () => {

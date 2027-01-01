@@ -396,7 +396,7 @@ it.effect.skipIf(databaseUrl === undefined)(
                 "opened",
                 receivable.id,
                 "receivable_overdue",
-                "billing.document",
+                "billing.customer_invoice",
                 receivable.subjectId,
               ],
             ],
@@ -429,7 +429,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             [
               `approval_waiting:approvals.request:${waiting.id}`,
               `bill_mismatch:billing.supplier_bill_variance:${mismatch.subjectId}`,
-              `receivable_overdue:billing.document:${receivable.subjectId}`,
+              `receivable_overdue:billing.customer_invoice:${receivable.subjectId}`,
             ].toSorted(),
           )
 
@@ -442,7 +442,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             yield* suggested(clerk),
             [
               `bill_mismatch:billing.supplier_bill_variance:${mismatch.subjectId}`,
-              `receivable_overdue:billing.document:${receivable.subjectId}`,
+              `receivable_overdue:billing.customer_invoice:${receivable.subjectId}`,
             ].toSorted(),
           )
 
@@ -753,7 +753,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             try: () => client`
               insert into situations.situations
                 (tenant_id, legal_entity_id, type, flow, subject_type, subject_id, severity)
-              values (${tenantId}, ${legalEntityId}, 'bill_mismatch', 'procure_to_pay', 'billing.document',
+              values (${tenantId}, ${legalEntityId}, 'bill_mismatch', 'procure_to_pay', 'billing.supplier_bill',
                       ${bill.id}, 'low')
             `,
             catch: (cause) => cause,

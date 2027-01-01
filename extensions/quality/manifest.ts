@@ -7,6 +7,23 @@ export const QualityModule = defineModule({
   dependsOn: ["documents", "inventory", "product", "situations"],
   schemas: ["quality"],
   capabilities: QualityCapabilities,
+  objects: [
+    {
+      type: "quality.inspection",
+      words: { id: "Pemeriksaan mutu", en: "Inspection" },
+      read: QualityCapabilities.inspectionRead,
+    },
+    {
+      type: "quality.inspection_release",
+      words: { id: "Pelepasan hasil pemeriksaan", en: "Release after an inspection" },
+      read: QualityCapabilities.inspectionRead,
+    },
+    {
+      type: "quality.recall",
+      words: { id: "Penarikan produk", en: "Recall" },
+      read: QualityCapabilities.recallRead,
+    },
+  ],
   actions: [],
   events: [],
   consumes: [],

@@ -35,6 +35,7 @@ export const eventOutbox = messagingSchema.table(
     actorPrincipalId: text("actor_principal_id").notNull(),
     occurredAt: timestamp("occurred_at", { withTimezone: true }).defaultNow().notNull(),
     payload: jsonb("payload").notNull(),
+    legalEntityId: uuid("legal_entity_id"),
     publishedAt: timestamp("published_at", { withTimezone: true }),
     attempts: integer("attempts").notNull().default(0),
   },

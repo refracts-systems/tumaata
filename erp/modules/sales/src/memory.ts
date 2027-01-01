@@ -254,6 +254,7 @@ export const makeSalesMemoryStore = (): SalesStore => {
     input: ConfirmOrderCommand,
     append: (
       order: SalesOrder,
+      legalEntityId: string | null,
     ) => Effect.Effect<
       unknown,
       EventIdempotencyConflict | DatabaseFailure | import("effect/Schema").SchemaError
@@ -315,7 +316,7 @@ export const makeSalesMemoryStore = (): SalesStore => {
       confirmedAt: confirmedAt.toISOString(),
     }
 
-    yield* append(confirmed)
+    yield* append(confirmed, memoryLegalEntityId)
     orders.set(order.id, confirmed)
     keys.set(order.id, input.idempotencyKey)
 

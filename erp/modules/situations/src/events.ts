@@ -28,7 +28,7 @@ const situationEvent = (
     compatibilityRange: { minimumVersion: 1, maximumVersion: 1 },
     payloadSchema: SituationEventPayload,
     scope: ["tenant"],
-    aggregateType: "situation",
+    aggregateType: "situations.situation",
     correlationFields: ["situationId"],
     filterableFields: ["situationId"],
     occurredAtSemantics: "owner_commit_time",

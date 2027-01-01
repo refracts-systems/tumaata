@@ -22,10 +22,37 @@ export const SalesOrderConfirmedEvent = defineEventCatalogEntry({
   compatibilityRange: { minimumVersion: 1, maximumVersion: 1 },
   payloadSchema: SalesOrderConfirmedEventPayload,
   scope: ["tenant"],
-  aggregateType: "sales_order",
+  aggregateType: "sales.order",
   correlationFields: ["orderId"],
   filterableFields: ["orderId"],
   occurredAtSemantics: "owner_commit_time",
   deliveryExpectation: "at_least_once",
   sensitivity: "business_internal_minimized",
+  toApplications: true,
+})
+
+export const SalesDeliveryShippedEventPayload = Schema.Struct({
+  deliveryId: Uuid,
+  warehouseId: Uuid,
+  orderIds: Schema.Array(Uuid),
+})
+
+export const SalesDeliveryShippedEvent = defineEventCatalogEntry({
+  kind: "DomainEvent",
+  id: "sales.delivery.shipped",
+  version: 1,
+  owningDomain: "sales",
+  title: "Delivery shipped",
+  description: "Goods of one or several orders of a customer left a warehouse together.",
+  stability: "PUBLIC",
+  compatibilityRange: { minimumVersion: 1, maximumVersion: 1 },
+  payloadSchema: SalesDeliveryShippedEventPayload,
+  scope: ["tenant", "legal_entity"],
+  aggregateType: "sales.delivery",
+  correlationFields: ["deliveryId"],
+  filterableFields: ["deliveryId", "warehouseId"],
+  occurredAtSemantics: "owner_commit_time",
+  deliveryExpectation: "at_least_once",
+  sensitivity: "business_internal_minimized",
+  toApplications: true,
 })

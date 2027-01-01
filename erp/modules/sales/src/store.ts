@@ -248,6 +248,7 @@ export interface SalesStore {
     input: ConfirmOrderCommand,
     append: (
       order: SalesOrder,
+      legalEntityId: string | null,
     ) => Effect.Effect<unknown, EventIdempotencyConflict | DatabaseFailure | Schema.SchemaError>,
     checkCredit: CreditCheck,
     numberOrder: NumberOrder,

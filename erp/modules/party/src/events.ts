@@ -28,6 +28,7 @@ export const PartyCreatedEvent = defineEventCatalogEntry({
   occurredAtSemantics: "owner_commit_time",
   deliveryExpectation: "at_least_once",
   sensitivity: "business_internal_minimized",
+  toApplications: true,
 })
 
 export interface PartyEventPublisher {

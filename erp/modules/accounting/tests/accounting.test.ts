@@ -1394,7 +1394,7 @@ describe("accounting contract", () => {
           eventType: "accounting.revenue.posted",
           eventVersion: 1,
           tenantId,
-          aggregateType: "journal_entry",
+          aggregateType: "accounting.journal",
           aggregateId: journal.id,
           commandId: input.commandId,
           correlationId: input.correlationId,
@@ -1408,6 +1408,7 @@ describe("accounting contract", () => {
             orderId: input.orderId,
           },
           publishedAt: null,
+          legalEntityId: null,
           attempts: 0,
         })
         assert.strictEqual(

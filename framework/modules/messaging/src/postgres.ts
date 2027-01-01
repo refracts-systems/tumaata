@@ -101,6 +101,7 @@ export const makePostgresMessagingService = Effect.fn("Messaging.makePostgresSer
                   actorPrincipalId: decoded.actorPrincipalId,
                   occurredAt,
                   payload: decoded.payload,
+                  legalEntityId: decoded.legalEntityId,
                   publishedAt: sql`now()`,
                 })
                 .onConflictDoNothing()

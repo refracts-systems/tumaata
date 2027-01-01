@@ -21,10 +21,11 @@ export const BillingInvoiceIssuedEvent = defineEventCatalogEntry({
   compatibilityRange: { minimumVersion: 1, maximumVersion: 1 },
   payloadSchema: BillingInvoiceIssuedEventPayload,
   scope: ["tenant"],
-  aggregateType: "customer_invoice",
+  aggregateType: "billing.customer_invoice",
   correlationFields: ["invoiceId"],
   filterableFields: ["invoiceId"],
   occurredAtSemantics: "owner_commit_time",
   deliveryExpectation: "at_least_once",
   sensitivity: "business_internal_minimized",
+  toApplications: true,
 })

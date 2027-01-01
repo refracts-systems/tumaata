@@ -281,7 +281,16 @@ export const erpChainLayers = (
 
   const sales = SalesDocumentsLive.pipe(
     Layer.provide(
-      Layer.mergeAll(platform, party, tax, numbering, creditExposure, orderAdvances, approvals),
+      Layer.mergeAll(
+        platform,
+        party,
+        tax,
+        numbering,
+        creditExposure,
+        orderAdvances,
+        approvals,
+        messaging,
+      ),
     ),
   )
 

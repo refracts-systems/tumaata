@@ -31,9 +31,6 @@ import { makeSourceLock } from "./sources.ts"
 const minor = (value: string) => requireExactMajorToMinor(value, 2)
 const major = (value: bigint) => formatSignedMinor(value, 2)
 
-/** Locked by whoever looks at a held bill, because its orders can arrive at the same time. */
-const HELD_BILL = "billing.held_bill"
-
 type Scope = {
   readonly principal: Schema.Schema.Type<typeof Principal>
   readonly tenantId: string
@@ -397,7 +394,8 @@ export const makeBillHolds = (
 
     // A bill may wait for orders that this transaction does not lock. Whoever looks last sees all of them.
     for (const invoiceId of (yield* heldNow).map((hold) => hold.invoiceId).toSorted()) {
-      yield* lockSource(tenantId, HELD_BILL, invoiceId)
+      // Locked by whoever looks at a held bill, because its orders can arrive at the same time.
+      yield* lockSource(tenantId, "billing.held_bill", invoiceId)
     }
 
     const holds = yield* heldNow

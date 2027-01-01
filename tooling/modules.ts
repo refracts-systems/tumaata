@@ -1,7 +1,11 @@
 import { readdir, readFile, stat } from "node:fs/promises"
 
+import { frameworkObjects } from "../erp/runtime/objects.ts"
+import { ApprovalCapabilities } from "../framework/modules/approvals/mod.ts"
+import { AuthorizationCapabilities } from "../framework/modules/authorization/mod.ts"
+import { IdentityCapabilities } from "../framework/modules/identity/mod.ts"
 import type { ModuleManifest } from "../framework/modules/module/mod.ts"
-import { validateModuleRegistry } from "../framework/modules/module/mod.ts"
+import { objectFailures, validateModuleRegistry } from "../framework/modules/module/mod.ts"
 import { extractModuleImports, resolveLocal } from "./architecture.ts"
 import { isMain } from "./entrypoint.ts"
 import { parseOwnership } from "./schema-ownership.ts"
@@ -259,6 +263,57 @@ const moduleRules = async (directories: Roots) => {
   return rules
 }
 
+const frameworkCapabilities = {
+  approvals: ApprovalCapabilities,
+  authorization: AuthorizationCapabilities,
+  identity: IdentityCapabilities,
+}
+
+const ofFramework = Object.entries(frameworkCapabilities).map(([name, capabilities]) => ({
+  name,
+  objects: frameworkObjects.filter(({ type }) => type.startsWith(`${name}.`)),
+  declared: new Set<string>(Object.values(capabilities)),
+}))
+
+/** Where code says what an id belongs to, and the constants that hold such a name. */
+const objectPlaces = [
+  /\b(?:type|subjectType|targetType|documentType|aggregateType|sourceType|referenceTarget|target|list): ["`]([a-z_]+\.[a-z_]+)["`]/g,
+  /^(?:export )?const \w+ = ["`]([a-z_]+\.[a-z_]+)["`]/gm,
+]
+
+/** Each thing has one name, which its owner declares (ADR-0313). */
+export const unknownObjectFailures = (
+  files: ReadonlyArray<SourceFile>,
+  manifests: ReadonlyArray<ModuleManifest>,
+) => {
+  const known = new Set([
+    ...frameworkObjects.map(({ type }) => type),
+    ...manifests.flatMap(({ objects = [] }) => objects.map(({ type }) => type)),
+  ])
+
+  const declared = manifests.flatMap(({ name, events, extensionPoints = [], adds }) =>
+    [
+      ...events.map(({ id, aggregateType }) => [`event ${id}`, aggregateType] as const),
+      ...extensionPoints.map((point) => [point.kind, point.documentType] as const),
+      ...(adds?.situations ?? []).flatMap(({ type, nextStep }) =>
+        nextStep === null ? [] : [[`situation ${type}`, nextStep.targetType] as const],
+      ),
+    ].map(([what, object]) => ({ where: `${name} ${what}`, object })),
+  )
+
+  const written = files.flatMap(({ path, source }) =>
+    isTestPath(path.replaceAll("\\", "/"))
+      ? []
+      : objectPlaces.flatMap((place) =>
+          [...source.matchAll(place)].map((match) => ({ where: path, object: match[1]! })),
+        ),
+  )
+
+  return [...declared, ...written].flatMap(({ where, object }) =>
+    known.has(object) ? [] : [`${where} names ${object}, which no module declares as its object`],
+  )
+}
+
 /** Checks installed ERP module manifests and rules against the repository (ADR-0094, ADR-0123). */
 export const checkModules = async (
   manifests: ReadonlyArray<ModuleManifest>,
@@ -283,6 +338,10 @@ export const checkModules = async (
 
   const failures = [
     ...validateModuleRegistry(manifests),
+    ...ofFramework.flatMap(({ name, objects, declared }) =>
+      objectFailures(name, objects, declared),
+    ),
+    ...unknownObjectFailures([...files, ...core], manifests),
     ...registrationFailures(directories, byName),
     ...schemaFailures(byName, ownership, directories),
     ...importFailures(files, byName),

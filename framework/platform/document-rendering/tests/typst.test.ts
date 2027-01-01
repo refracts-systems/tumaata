@@ -61,7 +61,7 @@ const inputOf = (template: FormTemplate, lines = 3, images: ReadonlyArray<string
     const ast = yield* createDocumentAst({
       astId: id(4),
       snapshotId: snapshot.snapshotId,
-      documentType: "purchase_order",
+      documentType: "procurement.purchase_order",
       astVersion: 1,
       layout: {
         document: JSON.parse(

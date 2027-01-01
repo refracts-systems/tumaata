@@ -108,7 +108,7 @@ export const takeFailureMessages = {
  */
 export const targetHref = (target: NextStep["target"]): string | undefined => {
   switch (target.type) {
-    case "billing.document":
+    case "billing.customer_invoice":
     case "billing.supplier_bill_variance":
       return `/billing/${encodeURIComponent(target.id)}`
     case "approvals.request":
