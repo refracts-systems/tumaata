@@ -1,6 +1,7 @@
 import "../../../tooling/load-env.ts"
 import { writeFile } from "node:fs/promises"
 
+import * as Cause from "effect/Cause"
 import * as Effect from "effect/Effect"
 import * as Exit from "effect/Exit"
 import postgres from "postgres"
@@ -30,7 +31,7 @@ if (isMain(import.meta.url)) {
   await client.end()
 
   if (Exit.isFailure(result)) {
-    console.error(result.cause)
+    console.error(Cause.pretty(result.cause))
     process.exit(1)
   }
 
@@ -40,8 +41,8 @@ if (isMain(import.meta.url)) {
   for (const problem of report.problems) console.error(`problem: ${problem}`)
 
   console.log(
-    `${report.migrations.length} migrations took ${report.seconds} s, ` +
-      `${report.problems.length} problems; the report is in ${path}`,
+    `migrations: ${report.migrations.length}, seconds: ${report.seconds}, ` +
+      `problems: ${report.problems.length}; the report is in ${path}`,
   )
 
   if (report.problems.length > 0) process.exit(1)

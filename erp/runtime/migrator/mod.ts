@@ -1,4 +1,5 @@
 import "../../../tooling/load-env.ts"
+import * as Cause from "effect/Cause"
 import * as Effect from "effect/Effect"
 import * as Exit from "effect/Exit"
 import postgres, { type Sql } from "postgres"
@@ -29,7 +30,7 @@ if (isMain(import.meta.url)) {
   const result = await Effect.runPromiseExit(migrate(url))
 
   if (Exit.isFailure(result)) {
-    console.error(result.cause)
+    console.error(Cause.pretty(result.cause))
     process.exit(1)
   }
 

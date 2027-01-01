@@ -30,7 +30,7 @@ export type RehearsalReport = typeof RehearsalReport.Type
 
 export class RehearsalRequired extends Schema.TaggedError<RehearsalRequired>()(
   "RehearsalRequired",
-  { reason: Schema.String },
+  { message: Schema.String },
 ) {}
 
 const digest = (lines: ReadonlyArray<string>) =>
@@ -174,7 +174,7 @@ const readReport = (path: string) =>
   ask(() => readFile(path, "utf8")).pipe(
     Effect.flatMap(Schema.decodeUnknownEffect(Schema.fromJsonString(RehearsalReport))),
     Effect.mapError(
-      () => new RehearsalRequired({ reason: `${path} is not a report of a rehearsal` }),
+      () => new RehearsalRequired({ message: `${path} is not a report of a rehearsal` }),
     ),
   )
 
@@ -184,11 +184,11 @@ export const requireRehearsal = Effect.fnUntraced(function* (client: Sql, path: 
 
   if (pending.length === 0 || !(yield* ask(() => hasCompanies(client)))) return
 
-  const refuse = (reason: string) => Effect.fail(new RehearsalRequired({ reason }))
+  const refuse = (message: string) => Effect.fail(new RehearsalRequired({ message }))
 
   if (path === "") {
     return yield* refuse(
-      `this upgrade has ${pending.length} migrations; rehearse it on a copy and give the report in TUMAATA_REHEARSAL_REPORT`,
+      `migrations to run: ${pending.length}; rehearse it on a copy and give the report in TUMAATA_REHEARSAL_REPORT`,
     )
   }
 

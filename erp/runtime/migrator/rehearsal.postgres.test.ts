@@ -29,7 +29,7 @@ const reasonOf = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effe
   Effect.match(effect, {
     onSuccess: () => "",
     onFailure: (error) =>
-      "reason" in error ? `${error._tag}: ${String(error.reason)}` : error._tag,
+      "message" in error ? `${error._tag}: ${String(error.message)}` : error._tag,
   })
 
 const reportFile = Effect.acquireRelease(
