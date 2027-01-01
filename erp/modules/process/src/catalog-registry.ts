@@ -1,3 +1,4 @@
+import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
@@ -7,6 +8,14 @@ import type {
 } from "../../../../framework/modules/module/mod.ts"
 
 export type ProcessCatalogEntry = DomainActionCatalogEntry | DomainEventCatalogEntry
+
+/**
+ * The steps and events that a flow can use. The runtime collects them from the manifests of the
+ * installed modules, so that an extension takes part without a change here (ADR-0310).
+ */
+export const ProcessCatalogEntries = Context.Service<ReadonlyArray<ProcessCatalogEntry>>(
+  "tumaata/ProcessCatalogEntries",
+)
 
 export const ProcessCatalogCapabilityKind = Schema.Literals(["DomainAction", "DomainEvent"])
 const NonEmptyString = Schema.String.check(Schema.isPattern(/\S/))

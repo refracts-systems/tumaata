@@ -35,6 +35,8 @@ import {
   IdentityEventPublisherLive,
   IdentityLive as IdentityServiceLayer,
   MembershipManagersLive as MembershipManagersServiceLayer,
+  IdentityTypedActionCatalog,
+  IdentityTypedEventCatalog,
 } from "../../framework/modules/identity/mod.ts"
 import {
   InventoryGrantWarehousesLive,
@@ -77,6 +79,7 @@ import {
   ProcessJobEnqueuerLive as ProcessJobEnqueuerServiceLayer,
   ProcessJobTimesLive,
   ProcessLive as ProcessServiceLayer,
+  ProcessCatalogEntries,
   ProcessStudioLive,
 } from "../modules/process/mod.ts"
 import {
@@ -423,8 +426,14 @@ export const serviceLayers = (
     ),
   )
 
+  const ProcessCatalogLive = Layer.succeed(ProcessCatalogEntries, [
+    ...IdentityTypedActionCatalog,
+    ...IdentityTypedEventCatalog,
+    ...ErpModules.flatMap(({ actions, events }) => [...actions, ...events]),
+  ])
+
   const ProcessStudio = ProcessStudioLive.pipe(
-    Layer.provide(Layer.merge(DatabaseLive, AuthorizationLive)),
+    Layer.provide(Layer.mergeAll(DatabaseLive, AuthorizationLive, ProcessCatalogLive)),
   )
 
   const AccessReviewsLive = AccessReviewsServiceLayer.pipe(

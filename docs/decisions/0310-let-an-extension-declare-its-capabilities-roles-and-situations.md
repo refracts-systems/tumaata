@@ -36,6 +36,9 @@ would then conflict with those changes. The database also refused a kind of situ
 
 5. **The database accepts a kind of situation that it does not know.** It still checks where the kinds of the core belong.
 
+6. **Process Studio reads its catalog from the manifests.** The released `actions` and `events` of every installed module are in it, also those of
+   an extension. A flow that names a step of a removed extension fails its validation.
+
 ## Alternatives Considered
 
 - **Names as free text, checked when the program runs:** rejected. A typing mistake in a permission check would show only in production.
@@ -48,11 +51,13 @@ would then conflict with those changes. The database also refused a kind of situ
 - The web application keeps the text of each next step itself. A new message code still needs its text in
   `apps/web/src/features/situations/texts.ts`, until the web application takes part in this.
 - A role of the core that an extension adds to has the higher of both versions, so a copy from before shows what is new.
+- The first catalog of Process Studio was a list by hand. It missed the events of `billing` and `situations`, which it has now.
 - Outside applications, which are not part of a build, need another way to name what they report.
 
 ## Validation
 
 - `tests/architecture/codegen.test.ts` fails when the generated files are stale, and `tests/architecture/modules.test.ts` when the core
   names something of an extension.
+- `erp/modules/process/tests/studio.test.ts` offers the step of an extension, and refuses it after the extension is gone.
 - An extension with its own capability, role, and situation was added as a folder: the source compiled without a change in the core. Without any
   of the four extensions it compiled too.

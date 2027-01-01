@@ -9,7 +9,16 @@ import {
   type AuthorizationService as AuthorizationServiceContract,
   type CapabilityType,
 } from "../../../../framework/modules/authorization/mod.ts"
-import { makeProcessStudioService, ProcessCapabilities } from "../mod.ts"
+import type { ActionCatalogEntry } from "../../../../framework/modules/module/mod.ts"
+import { SalesTypedActionCatalog } from "../../sales/mod.ts"
+import {
+  makeProcessStudioService,
+  ProcessCapabilities,
+  ProcessCatalogEntries,
+  type ProcessCatalogEntry,
+  ProcessReleaseValidationFailed,
+  ProcessTypedEventCatalog,
+} from "../mod.ts"
 
 const tenantId = "01930000-0000-7000-8000-000000000001"
 const principal = { userAccountId: "process-studio-test", sessionId: "process-studio-session" }
@@ -70,8 +79,21 @@ const makeAuthorization = (allow: boolean): AuthorizationServiceContract => ({
   grant: unused,
 })
 
-const provideStudio = (allow: boolean) =>
+const coreEntries: ReadonlyArray<ProcessCatalogEntry> = [
+  ...SalesTypedActionCatalog,
+  ...ProcessTypedEventCatalog,
+]
+
+const requestPickup: ActionCatalogEntry = {
+  ...SalesTypedActionCatalog[0],
+  id: "courier.pickup.request",
+  owningDomain: "courier",
+  title: "Request a pickup",
+}
+
+const provideStudio = (allow: boolean, entries = coreEntries) =>
   makeProcessStudioService.pipe(
+    Effect.provideService(ProcessCatalogEntries, entries),
     Effect.provideService(AuthorizationService, makeAuthorization(allow)),
     Effect.provideService(Database, database),
     Effect.provideService(Clock.Clock, clock),
@@ -105,6 +127,34 @@ describe("Process Studio service", () => {
       assert.deepStrictEqual(validation.references, [
         { kind: "DomainAction", id: "sales.order.confirm", version: 1 },
       ])
+    }),
+  )
+
+  it.effect("offers the steps of an extension only while it is installed", () =>
+    Effect.gen(function* () {
+      const definition = {
+        principal,
+        tenantId,
+        definitionId: "01930000-0000-7000-8000-000000000003",
+        definitionVersion: 1,
+        catalogVersion: 1,
+        references: [{ kind: "DomainAction", id: requestPickup.id, version: 1 }],
+      } as const
+
+      const installed = yield* provideStudio(true, [...coreEntries, requestPickup])
+      const catalog = yield* installed.listCatalog({ principal, tenantId, limit: 200 })
+      const validation = yield* installed.validateDefinition(definition)
+
+      assert.deepStrictEqual(
+        catalog.filter((entry) => entry.owningDomain === "courier").map((entry) => entry.title),
+        ["Request a pickup"],
+      )
+      assert.strictEqual(validation.status, "VALIDATED")
+
+      const removed = yield* provideStudio(true)
+      const error = yield* Effect.flip(removed.validateDefinition(definition))
+
+      assert.instanceOf(error, ProcessReleaseValidationFailed)
     }),
   )
 
