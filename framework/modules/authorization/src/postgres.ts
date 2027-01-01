@@ -16,6 +16,7 @@ import {
   isDatabaseConstraint,
   omitUndefined,
 } from "../../../foundation/mod.ts"
+import { isApplication, readApplicationPlaces } from "./application-grants.ts"
 import { AuthorizationCapabilities, isKnownCapability } from "./capabilities.ts"
 import { recordUse, usedToday } from "./capability-use.ts"
 import {
@@ -47,6 +48,12 @@ import { guardDuties } from "./duty-conflicts.ts"
 import { effectiveGrants, teamMembershipInForce } from "./effective-grants.ts"
 import { requireSoleAdministrator } from "./self-grant.ts"
 import { toTenantMembership } from "./store.ts"
+
+const memberColumns = {
+  userAccountId: tenantMemberships.userAccountId,
+  tenantId: tenantMemberships.tenantId,
+  status: tenantMemberships.status,
+}
 
 const escapeLikePattern = (value: string): string => value.replace(/[\\%_]/g, "\\$&")
 
@@ -149,7 +156,94 @@ const recordEmergencyUse = (
     )
   })
 
-/** Where a person holds a capability through the grants that count; nowhere is a refusal. */
+/** Whether a person may act in this place, by their own grants or those of their roles and teams. */
+const authorizePerson = Effect.fnUntraced(function* (
+  database: DatabaseService,
+  decoded: Schema.Schema.Type<typeof AuthorizationInput>,
+) {
+  const rows = yield* database.query((db) => {
+    const { held, active, covers } = effectiveGrants(db)
+
+    return (
+      db
+        .select({
+          source: held.source,
+          teamId: held.teamId,
+          roleGrantId: held.roleGrantId,
+          emergency: held.emergency,
+          legalEntityId: held.legalEntityId,
+          warehouseId: held.warehouseId,
+          used: usedToday(decoded),
+        })
+        .from(held)
+        .innerJoin(tenantMemberships, active)
+        .where(
+          and(
+            eq(held.userAccountId, decoded.principal.userAccountId),
+            eq(held.tenantId, decoded.tenantId),
+            eq(held.capability, decoded.capability),
+            covers(decoded),
+          ),
+        )
+        // The widest grant names the reach of the decision, and an emergency one only when no
+        // other grant would do.
+        .orderBy(
+          asc(held.emergency),
+          sql`${held.legalEntityId} nulls first`,
+          sql`${held.warehouseId} nulls first`,
+          asc(held.source),
+        )
+        .limit(1)
+    )
+  }, "authorization.check")
+
+  const [found] = rows
+
+  if (found === undefined) {
+    return yield* Effect.fail(
+      new AuthorizationDenied({ tenantId: decoded.tenantId, capability: decoded.capability }),
+    )
+  }
+
+  const emergencyGrantId = found.emergency ? (found.roleGrantId ?? undefined) : undefined
+
+  if (emergencyGrantId !== undefined) {
+    yield* recordEmergencyUse(database, decoded, [emergencyGrantId])
+  } else if (!found.used) {
+    yield* recordUse(database, decoded)
+  }
+
+  return {
+    allowed: true as const,
+    tenantId: decoded.tenantId,
+    capability: decoded.capability,
+    grant: found.source,
+    ...omitUndefined({
+      emergencyGrantId,
+      teamId: found.teamId ?? undefined,
+      legalEntityId: found.legalEntityId ?? undefined,
+      warehouseId: found.warehouseId ?? undefined,
+    }),
+  } satisfies Schema.Schema.Type<typeof AuthorizationDecision>
+})
+
+/** Whether an application may act in this place; no warehouse limits one. */
+const authorizeApplication = Effect.fnUntraced(function* (
+  database: DatabaseService,
+  question: Schema.Schema.Type<typeof AuthorizationInput>,
+) {
+  const { tenantId, capability, legalEntityId } = question
+  const places = yield* readApplicationPlaces(database, question)
+  const decision = { allowed: true as const, tenantId, capability, grant: "application" as const }
+
+  if (places.includes(null)) return decision
+
+  return legalEntityId !== undefined && places.includes(legalEntityId)
+    ? { ...decision, legalEntityId }
+    : yield* Effect.fail(new AuthorizationDenied({ tenantId, capability }))
+})
+
+/** Where a person or an application holds a capability through the grants that count; nowhere is a refusal. */
 const readReach = Effect.fnUntraced(function* (
   database: DatabaseService,
   input: Schema.Codec.Encoded<typeof LegalEntityReachInput>,
@@ -157,6 +251,19 @@ const readReach = Effect.fnUntraced(function* (
 ) {
   const decoded = yield* Schema.decodeUnknownEffect(LegalEntityReachInput)(input)
   const { principal, tenantId, capability } = decoded
+
+  if (isApplication(principal)) {
+    const places = yield* readApplicationPlaces(database, decoded)
+
+    return placesOf(
+      places.map((legalEntityId) => ({
+        legalEntityId,
+        warehouseId: null,
+        emergency: false,
+        roleGrantId: null,
+      })),
+    )
+  }
 
   const grants = (yield* database.query((db) => {
     const { held, active } = effectiveGrants(db)
@@ -212,11 +319,7 @@ const readMember = (
     const rows = yield* database.query(
       (db) =>
         db
-          .select({
-            userAccountId: tenantMemberships.userAccountId,
-            tenantId: tenantMemberships.tenantId,
-            status: tenantMemberships.status,
-          })
+          .select(memberColumns)
           .from(tenantMemberships)
           .where(
             and(
@@ -242,70 +345,9 @@ export const makePostgresAuthorizationService = (
       Effect.gen(function* () {
         const decoded = yield* Schema.decodeUnknownEffect(AuthorizationInput)(input)
 
-        const rows = yield* database.query((db) => {
-          const { held, active, covers } = effectiveGrants(db)
-
-          return (
-            db
-              .select({
-                source: held.source,
-                teamId: held.teamId,
-                roleGrantId: held.roleGrantId,
-                emergency: held.emergency,
-                legalEntityId: held.legalEntityId,
-                warehouseId: held.warehouseId,
-                used: usedToday(decoded),
-              })
-              .from(held)
-              .innerJoin(tenantMemberships, active)
-              .where(
-                and(
-                  eq(held.userAccountId, decoded.principal.userAccountId),
-                  eq(held.tenantId, decoded.tenantId),
-                  eq(held.capability, decoded.capability),
-                  covers(decoded),
-                ),
-              )
-              // The widest grant names the reach of the decision, and an emergency one only when no
-              // other grant would do.
-              .orderBy(
-                asc(held.emergency),
-                sql`${held.legalEntityId} nulls first`,
-                sql`${held.warehouseId} nulls first`,
-                asc(held.source),
-              )
-              .limit(1)
-          )
-        }, "authorization.check")
-
-        const [found] = rows
-
-        if (found === undefined) {
-          return yield* Effect.fail(
-            new AuthorizationDenied({ tenantId: decoded.tenantId, capability: decoded.capability }),
-          )
-        }
-
-        const emergencyGrantId = found.emergency ? (found.roleGrantId ?? undefined) : undefined
-
-        if (emergencyGrantId !== undefined) {
-          yield* recordEmergencyUse(database, decoded, [emergencyGrantId])
-        } else if (!found.used) {
-          yield* recordUse(database, decoded)
-        }
-
-        return {
-          allowed: true as const,
-          tenantId: decoded.tenantId,
-          capability: decoded.capability,
-          grant: found.source,
-          ...omitUndefined({
-            emergencyGrantId,
-            teamId: found.teamId ?? undefined,
-            legalEntityId: found.legalEntityId ?? undefined,
-            warehouseId: found.warehouseId ?? undefined,
-          }),
-        } satisfies Schema.Schema.Type<typeof AuthorizationDecision>
+        return yield* isApplication(decoded.principal)
+          ? authorizeApplication(database, decoded)
+          : authorizePerson(database, decoded)
       }),
   ),
   legalEntityReach: Effect.fn("AuthorizationService.legalEntityReach")(
@@ -328,12 +370,7 @@ export const makePostgresAuthorizationService = (
 
         const rows = yield* database
           .query(
-            (db) =>
-              db.insert(tenantMemberships).values(decoded).returning({
-                userAccountId: tenantMemberships.userAccountId,
-                tenantId: tenantMemberships.tenantId,
-                status: tenantMemberships.status,
-              }),
+            (db) => db.insert(tenantMemberships).values(decoded).returning(memberColumns),
             "authorization.member.add",
           )
           .pipe(
@@ -366,11 +403,7 @@ export const makePostgresAuthorizationService = (
         const rows = yield* database.query(
           (db) =>
             db
-              .select({
-                userAccountId: tenantMemberships.userAccountId,
-                tenantId: tenantMemberships.tenantId,
-                status: tenantMemberships.status,
-              })
+              .select(memberColumns)
               .from(tenantMemberships)
               .where(
                 and(
@@ -408,11 +441,7 @@ export const makePostgresAuthorizationService = (
         const rows = yield* database.query(
           (db) =>
             db
-              .select({
-                userAccountId: tenantMemberships.userAccountId,
-                tenantId: tenantMemberships.tenantId,
-                status: tenantMemberships.status,
-              })
+              .select(memberColumns)
               .from(tenantMemberships)
               .where(
                 and(
@@ -661,11 +690,7 @@ const updateStatus = (
               eq(tenantMemberships.tenantId, decoded.tenantId),
             ),
           )
-          .returning({
-            userAccountId: tenantMemberships.userAccountId,
-            tenantId: tenantMemberships.tenantId,
-            status: tenantMemberships.status,
-          }),
+          .returning(memberColumns),
       operation,
     )
 

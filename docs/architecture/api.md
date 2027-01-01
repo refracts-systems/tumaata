@@ -66,6 +66,9 @@ self-hosted, the customer's provider on Workers, and Clerk on the managed offeri
 The tumaata authentication adapter validates issuer, audience, signature, lifetime, and required
 subject semantics before constructing a Principal.
 
+An installed application is the one exception: it signs a short token of its own, which the API checks against the public key that an
+administrator approved ([ADR-0311](../decisions/0311-let-an-outside-application-sign-in-with-its-own-key.md)).
+
 The API does not trust raw provider claims as ERP authority. Provider-specific SDK types, claims,
 keys, tokens, and failure payloads stay below the public API and domain contracts.
 

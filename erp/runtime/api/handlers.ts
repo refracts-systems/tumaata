@@ -22,6 +22,8 @@ import {
   AuthorizationCapabilities,
   AuthorizationService,
   CapabilityDefinitions,
+  ApplicationRefused,
+  ApplicationService,
   RoleCannotBeLimited,
   DutyConflictOpen,
   DutyRuleService,
@@ -102,6 +104,9 @@ const coreApiErrorPolicy = {
   DelegationNotFound: "not_found",
   DistinctApproverRequired: "conflict",
   ApprovalRequestNotFound: "not_found",
+  ApplicationAlreadyInstalled: "conflict",
+  ApplicationNotFound: "not_found",
+  ApplicationRefused: "conflict",
   CapabilityAlreadyGranted: "conflict",
   RoleAlreadyGranted: "conflict",
   RoleCannotBeLimited: "conflict",
@@ -163,7 +168,10 @@ export const toCoreApiError = (error: CoreApiFailure) =>
     : error instanceof RoleCannotBeLimited
       ? // An administrator has to know which capabilities to move to a tenant-wide role (ADR-0187).
         new ApiConflict({ code: "RoleCannotBeLimited", capabilities: error.capabilities })
-      : coreApiMapping.toApiError(error)
+      : error instanceof ApplicationRefused
+        ? // An administrator has to know which scopes to leave out (ADR-0311).
+          new ApiConflict({ code: error.reason, capabilities: error.capabilities })
+        : coreApiMapping.toApiError(error)
 
 const coreApiEffect = <A, E extends CoreApiFailure, R>(effect: Effect.Effect<A, E, R>) =>
   effect.pipe(Effect.mapError(toCoreApiError))
@@ -1272,6 +1280,64 @@ export const RuleHistoryHandlers = HttpApiBuilder.group(TumaataApi, "RuleHistory
   }),
 )
 
+export const ApplicationHandlers = HttpApiBuilder.group(TumaataApi, "Applications", (handlers) =>
+  Effect.gen(function* () {
+    const applications = yield* ApplicationService
+
+    return handlers
+      .handle(
+        "listApplications",
+        Effect.fn("Http.Applications.listApplications")(function* ({ headers }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            applications.list({ principal, tenantId: headers["x-tenant-id"] }),
+          )
+        }),
+      )
+      .handle(
+        "installApplication",
+        Effect.fn("Http.Applications.installApplication")(function* ({ headers, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            applications.install({ ...payload, principal, tenantId: headers["x-tenant-id"] }),
+          )
+        }),
+      )
+      .handle(
+        "changeApplication",
+        Effect.fn("Http.Applications.changeApplication")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            applications.change({
+              ...payload,
+              principal,
+              tenantId: headers["x-tenant-id"],
+              applicationId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "removeApplication",
+        Effect.fn("Http.Applications.removeApplication")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            applications.remove({
+              ...payload,
+              principal,
+              tenantId: headers["x-tenant-id"],
+              applicationId: params.id,
+            }),
+          )
+        }),
+      )
+  }),
+)
+
 export const UpkeepHandlers = HttpApiBuilder.group(TumaataApi, "Upkeep", (handlers) =>
   Effect.gen(function* () {
     const upkeep = yield* UpkeepService
@@ -2023,6 +2089,7 @@ export const ApiHandlers = Layer.mergeAll(
   SignInHistoryHandlers,
   UpkeepHandlers,
   RuleHistoryHandlers,
+  ApplicationHandlers,
   AccessReviewHandlers,
   AccessRequestHandlers,
   MemberWorkHandlers,

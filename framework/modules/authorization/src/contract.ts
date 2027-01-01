@@ -120,8 +120,11 @@ export const AuthorizationDecision = Schema.Struct({
   allowed: Schema.Literal(true),
   tenantId: Schema.String,
   capability: Capability,
-  /** Granted directly, through a role of the person, or through a role of a team they are in. */
-  grant: Schema.Literals(["membership", "role", "team"]),
+  /**
+   * Granted directly, through a role of the person, through a role of a team they are in, or to an
+   * installed application.
+   */
+  grant: Schema.Literals(["membership", "role", "team", "application"]),
   /** The team the grant came through, when it did. */
   teamId: Schema.optionalKey(Schema.String),
   /** The emergency grant it came through, when no other grant allowed it (ADR-0199). */

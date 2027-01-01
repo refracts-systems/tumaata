@@ -53,3 +53,24 @@ export interface EmergencyAdmission {
 
 /** Who may sign in through the emergency issuer is an access decision, so Authorization answers it. */
 export const EmergencyAdmission = Context.Service<EmergencyAdmission>("tumaata/EmergencyAdmission")
+
+export interface ApplicationAdmission {
+  /**
+   * Lets an installed application in, or refuses its token. Undefined when the token is not one of an
+   * application, so that somebody else reads it.
+   */
+  readonly admit: (
+    token: string,
+  ) =>
+    | Effect.Effect<
+        { readonly applicationId: string; readonly tenantId: string },
+        | import("./errors.ts").InvalidSessionToken
+        | import("../../../foundation/mod.ts").DatabaseFailure
+      >
+    | undefined
+}
+
+/** Which applications a tenant installed is an access decision, so Authorization answers it (ADR-0311). */
+export const ApplicationAdmission = Context.Service<ApplicationAdmission>(
+  "tumaata/ApplicationAdmission",
+)

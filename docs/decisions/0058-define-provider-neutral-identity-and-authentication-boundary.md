@@ -7,7 +7,8 @@
 - Amends: ADR-0030 only for the authentication/session provider boundary
 - Compatible with: ADR-0014, ADR-0021, ADR-0006, ADR-0019
 - Supersedes: None
-- Amended by: ADR-0169 (one provider per deployment model; the transitional local profile is removed)
+- Amended by: ADR-0169 (one provider per deployment model; the transitional local profile is removed),
+  ADR-0311 (an installed application is admitted by tumaata itself)
 - Superseded by: None
 
 > **Related documents**

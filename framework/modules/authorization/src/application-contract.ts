@@ -1,0 +1,187 @@
+import * as Context from "effect/Context"
+import type * as Effect from "effect/Effect"
+import * as Schema from "effect/Schema"
+
+import { type DatabaseFailure, InstantString, TrimmedText, Uuid } from "../../../foundation/mod.ts"
+import { Principal } from "../../auth/mod.ts"
+import { Capability } from "./contract.ts"
+import type {
+  ApplicationAlreadyInstalled,
+  ApplicationNotFound,
+  ApplicationRefused,
+  AuthorizationDenied,
+  DutyConflictOpen,
+  GrantLegalEntityNotFound,
+} from "./errors.ts"
+import { RuleChangeNote } from "./rule-history-contract.ts"
+
+const KeyPart = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9_-]+$/), Schema.isMaxLength(4_096))
+
+const keyFields = {
+  kid: Schema.String.check(Schema.isPattern(/^[A-Za-z0-9._-]{1,100}$/)),
+  // A private key that was pasted by mistake is refused, and so never stored.
+  d: Schema.optionalKey(Schema.Never),
+  priv: Schema.optionalKey(Schema.Never),
+}
+
+/** The public half of a key with which the application signs its tokens, as a JWK. */
+export const ApplicationKey = Schema.Union([
+  Schema.Struct({
+    ...keyFields,
+    kty: Schema.Literal("OKP"),
+    crv: Schema.Literal("Ed25519"),
+    x: KeyPart,
+  }),
+  Schema.Struct({
+    ...keyFields,
+    kty: Schema.Literal("EC"),
+    crv: Schema.Literal("P-256"),
+    x: KeyPart,
+    y: KeyPart,
+  }),
+  Schema.Struct({
+    ...keyFields,
+    kty: Schema.Literal("AKP"),
+    alg: Schema.Literal("ML-DSA-65"),
+    pub: KeyPart,
+  }),
+])
+
+export type ApplicationKey = Schema.Schema.Type<typeof ApplicationKey>
+
+const differ = <A>(name: (value: A) => string) =>
+  Schema.makeFilter(
+    (values: ReadonlyArray<A>) => new Set(values.map(name)).size === values.length,
+    {
+      expected: "no two alike",
+    },
+  )
+
+const Scopes = Schema.Array(Capability).check(
+  Schema.isMaxLength(100),
+  differ((capability) => capability),
+)
+
+/** Parts of a manifest that nothing reads yet. They are refused, so that nobody believes they work. */
+const notYet = Schema.optionalKey(Schema.Never)
+
+/** What an application says about itself. Saying it gives no right (ADR-0311). */
+export const ApplicationManifest = Schema.Struct({
+  id: Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9_]{2,62}$/)),
+  version: Schema.String.check(
+    Schema.isPattern(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?$/),
+    Schema.isMaxLength(64),
+  ),
+  /** What screens call it. */
+  name: TrimmedText(100),
+  /** It cannot work without these. */
+  scopes: Scopes.check(Schema.isMinLength(1)),
+  /** It works without these, and an administrator may leave each of them out. */
+  optionalScopes: Schema.optionalKey(Scopes),
+  /** Two or three while a new key takes over from an old one. */
+  keys: Schema.Array(ApplicationKey).check(
+    Schema.isMinLength(1),
+    Schema.isMaxLength(3),
+    differ(({ kid }) => kid),
+  ),
+  tumaata: notYet,
+  listens: notYet,
+  situations: notYet,
+  steps: notYet,
+  places: notYet,
+})
+
+export type ApplicationManifest = Schema.Schema.Type<typeof ApplicationManifest>
+
+/** What an administrator approves: the manifest, what of it that is optional, and where. */
+export const ApproveApplicationPayload = Schema.Struct({
+  manifest: ApplicationManifest,
+  /** The optional scopes that it gets too. */
+  approvedScopes: Scopes,
+  /** Only these legal entities, or null for the whole tenant. */
+  legalEntityIds: Schema.NullOr(
+    Schema.Array(Uuid).check(
+      Schema.isMinLength(1),
+      Schema.isMaxLength(200),
+      differ((id) => id),
+    ),
+  ),
+  ...RuleChangeNote,
+})
+
+const Scoped = { principal: Principal, tenantId: Uuid }
+
+export const InstallApplicationInput = Schema.Struct({
+  ...Scoped,
+  ...ApproveApplicationPayload.fields,
+})
+
+export const ChangeApplicationInput = Schema.Struct({
+  ...Scoped,
+  applicationId: Uuid,
+  ...ApproveApplicationPayload.fields,
+})
+
+export const RemoveApplicationPayload = Schema.Struct(RuleChangeNote)
+
+export const RemoveApplicationInput = Schema.Struct({
+  ...Scoped,
+  applicationId: Uuid,
+  ...RuleChangeNote,
+})
+
+export const ListApplicationsInput = Schema.Struct(Scoped)
+
+export const Application = Schema.Struct({
+  /** The `iss` of its tokens, and the actor in every record of what it did. */
+  id: Uuid,
+  manifest: ApplicationManifest,
+  capabilities: Schema.Array(
+    Schema.Struct({
+      capability: Capability,
+      /** The last day it used this (UTC); null when it never did. */
+      lastUsedOn: Schema.NullOr(Schema.String),
+    }),
+  ),
+  legalEntityIds: Schema.NullOr(Schema.Array(Uuid)),
+  installedBy: Uuid,
+  installedAt: InstantString,
+  removedAt: Schema.NullOr(InstantString),
+  removedBy: Schema.NullOr(Uuid),
+})
+
+export type Application = Schema.Schema.Type<typeof Application>
+
+type Refusal =
+  | ApplicationRefused
+  | DutyConflictOpen
+  | GrantLegalEntityNotFound
+  | AuthorizationDenied
+  | DatabaseFailure
+  | Schema.SchemaError
+
+export interface ApplicationService {
+  /** Those installed now and those removed, because records still name them. */
+  readonly list: (
+    input: Schema.Codec.Encoded<typeof ListApplicationsInput>,
+  ) => Effect.Effect<
+    ReadonlyArray<Application>,
+    AuthorizationDenied | DatabaseFailure | Schema.SchemaError
+  >
+  readonly install: (
+    input: Schema.Codec.Encoded<typeof InstallApplicationInput>,
+  ) => Effect.Effect<Application, ApplicationAlreadyInstalled | Refusal>
+  /** Another version, other rights, or other keys. What the new approval leaves out ends at once. */
+  readonly change: (
+    input: Schema.Codec.Encoded<typeof ChangeApplicationInput>,
+  ) => Effect.Effect<Application, ApplicationNotFound | Refusal>
+  /** Its next request is refused. */
+  readonly remove: (
+    input: Schema.Codec.Encoded<typeof RemoveApplicationInput>,
+  ) => Effect.Effect<
+    void,
+    ApplicationNotFound | AuthorizationDenied | DatabaseFailure | Schema.SchemaError
+  >
+}
+
+export const ApplicationService = Context.Service<ApplicationService>("tumaata/ApplicationService")

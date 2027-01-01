@@ -1,0 +1,414 @@
+import { and, asc, eq, isNull, notInArray, type SQL, sql } from "drizzle-orm"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as Schema from "effect/Schema"
+
+import {
+  applicationCapabilities,
+  applications,
+  dutyRules,
+} from "../../../../db/schema/authorization.ts"
+import { Database, isDatabaseConstraint, uuidv7 } from "../../../foundation/mod.ts"
+import { isOfferedToApplications } from "./application-capabilities.ts"
+import {
+  Application,
+  type ApplicationManifest,
+  ApplicationService,
+  type ApproveApplicationPayload,
+  ChangeApplicationInput,
+  InstallApplicationInput,
+  ListApplicationsInput,
+  RemoveApplicationInput,
+} from "./application-contract.ts"
+import {
+  AuthorizationCapabilities,
+  CapabilityDefinitions,
+  tenantOnlyCapabilities,
+} from "./capabilities.ts"
+import { AuthorizationService, type Capability } from "./contract.ts"
+import { lockAccess } from "./duty-conflicts.ts"
+import {
+  ApplicationAlreadyInstalled,
+  ApplicationNotFound,
+  ApplicationRefused,
+  DutyConflictOpen,
+  GrantLegalEntityNotFound,
+} from "./errors.ts"
+import { GrantLegalEntities } from "./role-contract.ts"
+import { changeRule } from "./rule-change.ts"
+import { scopedCommand } from "./scoped-command.ts"
+
+type Approval = typeof ApproveApplicationPayload.Type
+
+const reservedNames = new Set(CapabilityDefinitions.map(({ owner }) => owner))
+
+const scopesOf = ({ manifest, approvedScopes }: Approval) => [
+  ...new Set([...manifest.scopes, ...approvedScopes]),
+]
+
+export const makeApplicationService = Effect.gen(function* () {
+  const database = yield* Database
+  const authorization = yield* AuthorizationService
+  const legalEntities = yield* GrantLegalEntities
+  const authorized = scopedCommand(authorization)
+
+  /** The applications of a tenant; one when an id is given. */
+  const read = Effect.fnUntraced(function* (tenantId: string, applicationId?: string) {
+    const rows = yield* database.query(
+      (db) =>
+        db
+          .select()
+          .from(applications)
+          .where(
+            and(
+              eq(applications.tenantId, tenantId),
+              applicationId === undefined ? undefined : eq(applications.id, applicationId),
+            ),
+          )
+          .orderBy(asc(applications.id)),
+      "authorization.application.list",
+    )
+
+    const held = yield* database.query(
+      (db) =>
+        db
+          .select()
+          .from(applicationCapabilities)
+          .where(
+            and(
+              eq(applicationCapabilities.tenantId, tenantId),
+              applicationId === undefined
+                ? undefined
+                : eq(applicationCapabilities.applicationId, applicationId),
+            ),
+          )
+          .orderBy(asc(applicationCapabilities.capability), asc(applicationCapabilities.id)),
+      "authorization.application.capabilities",
+    )
+
+    const byApplication = Map.groupBy(held, (row) => row.applicationId)
+
+    return yield* Schema.decodeUnknownEffect(Schema.Array(Application))(
+      rows.map((row) => {
+        const places = byApplication.get(row.id) ?? []
+        const entities = places.flatMap((place) => place.legalEntityId ?? [])
+
+        return {
+          id: row.id,
+          manifest: row.manifest,
+          capabilities: [...Map.groupBy(places, (place) => place.capability)].map(
+            ([capability, uses]) => ({
+              capability,
+              lastUsedOn:
+                uses
+                  .flatMap((use) => use.lastUsedOn ?? [])
+                  .toSorted()
+                  .at(-1) ?? null,
+            }),
+          ),
+          legalEntityIds: entities.length === 0 ? null : [...new Set(entities)],
+          installedBy: row.installedBy,
+          installedAt: row.createdAt.toISOString(),
+          removedAt: row.removedAt?.toISOString() ?? null,
+          removedBy: row.removedBy,
+        }
+      }),
+    )
+  })
+
+  /** What counts for an application, as its history keeps it; null when it is not installed. */
+  const approvalOf = (tenantId: string, applicationId: string) =>
+    Effect.map(read(tenantId, applicationId), ([found]) =>
+      found === undefined || found.removedAt !== null
+        ? null
+        : {
+            applicationId,
+            manifest: found.manifest,
+            capabilities: found.capabilities.map(({ capability }) => capability),
+            legalEntityIds: found.legalEntityIds,
+          },
+    )
+
+  /** The name is the subject, so the history of an application goes on when it is installed again. */
+  const ruleOf = (tenantId: string, applicationId: string, name: string, changedBy: string) => ({
+    tenantId,
+    changedBy,
+    rule: "authorization.application",
+    subject: name,
+    read: approvalOf(tenantId, applicationId),
+  })
+
+  const requireHoldable = Effect.fnUntraced(function* (tenantId: string, approval: Approval) {
+    const { manifest, approvedScopes, legalEntityIds } = approval
+    const scopes = scopesOf(approval)
+    const optional = new Set(manifest.optionalScopes)
+
+    const refuse = (reason: ApplicationRefused["reason"], capabilities: Array<Capability>) =>
+      capabilities.length === 0
+        ? Effect.void
+        : Effect.fail(new ApplicationRefused({ tenantId, reason, capabilities }))
+
+    if (reservedNames.has(manifest.id)) {
+      return yield* Effect.fail(
+        new ApplicationRefused({ tenantId, reason: "ApplicationNameReserved", capabilities: [] }),
+      )
+    }
+
+    yield* refuse(
+      "ApplicationScopeNotAsked",
+      approvedScopes.filter((capability) => !optional.has(capability)),
+    )
+    yield* refuse(
+      "ApplicationScopeNotOffered",
+      scopes.filter((capability) => !isOfferedToApplications(capability)),
+    )
+
+    if (legalEntityIds === null) return
+
+    yield* refuse("ApplicationScopeCannotBeLimited", tenantOnlyCapabilities(scopes))
+
+    for (const legalEntityId of legalEntityIds) {
+      if (!(yield* legalEntities.exists(tenantId, legalEntityId))) {
+        return yield* Effect.fail(new GrantLegalEntityNotFound({ tenantId, legalEntityId }))
+      }
+    }
+  })
+
+  /** An application keeps no two duties that a rule keeps apart, and no exception is made for one. */
+  const requireSeparateDuties = Effect.fnUntraced(function* (
+    tenantId: string,
+    applicationId: string,
+    scopes: ReadonlyArray<string>,
+  ) {
+    const rules = yield* database.query(
+      (db) =>
+        db
+          .select()
+          .from(dutyRules)
+          .where(and(eq(dutyRules.tenantId, tenantId), isNull(dutyRules.removedAt))),
+      "authorization.application.duty_rules",
+    )
+
+    const broken = rules.filter(
+      (rule) => scopes.includes(rule.firstCapability) && scopes.includes(rule.secondCapability),
+    )
+
+    if (broken.length > 0) {
+      return yield* Effect.fail(
+        new DutyConflictOpen({
+          tenantId,
+          conflicts: broken.map(({ id, risk }) => ({
+            ruleId: id,
+            risk,
+            userAccountId: applicationId,
+            legalEntityId: null,
+            warehouseId: null,
+          })),
+        }),
+      )
+    }
+  })
+
+  /** Makes what the application may do exactly what was approved; what stays keeps its last use. */
+  const writeCapabilities = Effect.fnUntraced(function* (
+    tenantId: string,
+    applicationId: string,
+    approval: Approval,
+  ) {
+    const scopes = scopesOf(approval)
+    yield* lockAccess(database, tenantId)
+    yield* requireSeparateDuties(tenantId, applicationId, scopes)
+
+    const rows = scopes.flatMap((capability) =>
+      (approval.legalEntityIds ?? [null]).map((legalEntityId) => ({
+        tenantId,
+        applicationId,
+        capability,
+        legalEntityId,
+      })),
+    )
+
+    const kept = yield* database.query(
+      (db) =>
+        db
+          .insert(applicationCapabilities)
+          .values(rows)
+          .onConflictDoUpdate({
+            target: [
+              applicationCapabilities.tenantId,
+              applicationCapabilities.applicationId,
+              applicationCapabilities.capability,
+              applicationCapabilities.legalEntityId,
+            ],
+            set: { capability: sql`excluded.capability` },
+          })
+          .returning({ id: applicationCapabilities.id }),
+      "authorization.application.capabilities.keep",
+    )
+
+    yield* database.query(
+      (db) =>
+        db.delete(applicationCapabilities).where(
+          and(
+            eq(applicationCapabilities.tenantId, tenantId),
+            eq(applicationCapabilities.applicationId, applicationId),
+            notInArray(
+              applicationCapabilities.id,
+              kept.map(({ id }) => id),
+            ),
+          ),
+        ),
+      "authorization.application.capabilities.end",
+    )
+  })
+
+  const list = Effect.fn("ApplicationService.list")(function* (
+    input: Schema.Codec.Encoded<typeof ListApplicationsInput>,
+  ) {
+    const { tenantId } = yield* authorized(
+      ListApplicationsInput,
+      AuthorizationCapabilities.tenantMembershipRead,
+    )(input)
+
+    return yield* read(tenantId)
+  })
+
+  const install = Effect.fn("ApplicationService.install")(function* (
+    input: Schema.Codec.Encoded<typeof InstallApplicationInput>,
+  ) {
+    const decoded = yield* authorized(
+      InstallApplicationInput,
+      AuthorizationCapabilities.capabilityGrant,
+    )(input)
+
+    const { principal, tenantId, manifest } = decoded
+    const applicationId = uuidv7()
+    yield* requireHoldable(tenantId, decoded)
+
+    const insert = database
+      .query(
+        (db) =>
+          db.insert(applications).values({
+            id: applicationId,
+            tenantId,
+            name: manifest.id,
+            manifest,
+            installedBy: principal.userAccountId,
+          }),
+        "authorization.application.install",
+      )
+      .pipe(
+        Effect.mapError((error) =>
+          isDatabaseConstraint(error, "applications_name_key")
+            ? new ApplicationAlreadyInstalled({ tenantId, name: manifest.id })
+            : error,
+        ),
+      )
+
+    yield* changeRule(database, {
+      ...ruleOf(tenantId, applicationId, manifest.id, principal.userAccountId),
+      note: decoded,
+      write: Effect.andThen(insert, writeCapabilities(tenantId, applicationId, decoded)),
+    })
+
+    return (yield* read(tenantId, applicationId))[0]!
+  })
+
+  const thisOne = (tenantId: string, applicationId: string) =>
+    and(
+      eq(applications.tenantId, tenantId),
+      eq(applications.id, applicationId),
+      isNull(applications.removedAt),
+    )
+
+  /** The name of an application that is installed now. */
+  const nameOf = Effect.fnUntraced(function* (tenantId: string, applicationId: string) {
+    const [found] = yield* database.query(
+      (db) =>
+        db
+          .select({ name: applications.name })
+          .from(applications)
+          .where(thisOne(tenantId, applicationId)),
+      "authorization.application.name",
+    )
+
+    return found?.name ?? (yield* Effect.fail(new ApplicationNotFound({ tenantId, applicationId })))
+  })
+
+  /** Writes to an application that is still installed, or finds none. */
+  const write = Effect.fnUntraced(function* (
+    tenantId: string,
+    applicationId: string,
+    values:
+      | { readonly manifest: ApplicationManifest }
+      | { readonly removedAt: SQL; readonly removedBy: string },
+  ) {
+    const rows = yield* database.query(
+      (db) =>
+        db
+          .update(applications)
+          .set(values)
+          .where(thisOne(tenantId, applicationId))
+          .returning({ id: applications.id }),
+      "authorization.application.write",
+    )
+
+    if (rows.length === 0) {
+      return yield* Effect.fail(new ApplicationNotFound({ tenantId, applicationId }))
+    }
+  })
+
+  const change = Effect.fn("ApplicationService.change")(function* (
+    input: Schema.Codec.Encoded<typeof ChangeApplicationInput>,
+  ) {
+    const decoded = yield* authorized(
+      ChangeApplicationInput,
+      AuthorizationCapabilities.capabilityGrant,
+    )(input)
+
+    const { principal, tenantId, applicationId, manifest } = decoded
+    const name = yield* nameOf(tenantId, applicationId)
+
+    // A manifest of another application is another application.
+    if (manifest.id !== name) {
+      return yield* Effect.fail(new ApplicationNotFound({ tenantId, applicationId }))
+    }
+
+    yield* requireHoldable(tenantId, decoded)
+
+    yield* changeRule(database, {
+      ...ruleOf(tenantId, applicationId, name, principal.userAccountId),
+      note: decoded,
+      write: Effect.andThen(
+        write(tenantId, applicationId, { manifest }),
+        writeCapabilities(tenantId, applicationId, decoded),
+      ),
+    })
+
+    return (yield* read(tenantId, applicationId))[0]!
+  })
+
+  const remove = Effect.fn("ApplicationService.remove")(function* (
+    input: Schema.Codec.Encoded<typeof RemoveApplicationInput>,
+  ) {
+    const { principal, tenantId, applicationId, ...note } = yield* authorized(
+      RemoveApplicationInput,
+      AuthorizationCapabilities.capabilityGrant,
+    )(input)
+
+    const name = yield* nameOf(tenantId, applicationId)
+
+    yield* changeRule(database, {
+      ...ruleOf(tenantId, applicationId, name, principal.userAccountId),
+      note,
+      write: write(tenantId, applicationId, {
+        removedAt: sql`now()`,
+        removedBy: principal.userAccountId,
+      }),
+    })
+  })
+
+  return { list, install, change, remove } satisfies ApplicationService
+})
+
+export const ApplicationsLive = Layer.effect(ApplicationService, makeApplicationService)

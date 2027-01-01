@@ -1,4 +1,5 @@
 export {
+  ApplicationAdmission,
   AuthService,
   CreateTenantInput,
   EmergencyAdmission,
@@ -53,3 +54,15 @@ export {
   StepUpNotRequired,
   StepUpService,
 } from "./src/step-up.ts"
+
+export {
+  importSigningKey,
+  InvalidTokenFormat,
+  isJsonObject,
+  isSignedBy,
+  isSigningKey,
+  type PublicJwk,
+  readUnverified,
+  SigningAlgorithm,
+  type UnverifiedToken,
+} from "./src/signed-token.ts"

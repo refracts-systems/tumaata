@@ -11,6 +11,13 @@ import {
   ExternalIdentity,
   IdentityProvider,
   type IdentityProviderContract,
+  importSigningKey,
+  InvalidTokenFormat,
+  isJsonObject,
+  isSignedBy,
+  isSigningKey,
+  type PublicJwk,
+  readUnverified,
   SignInProofReader,
   type SignInProofReaderContract,
   SignInRulesProvider,
@@ -22,89 +29,17 @@ import {
 import type {
   OidcAuthenticationConfiguration,
   OidcIssuerConfiguration,
-  SigningAlgorithm,
   TumaataRuntimeConfiguration,
 } from "../config.ts"
 import { makeZitadelSignInRules, zitadelSignInId } from "./zitadel.ts"
 
-type JsonObject = Schema.JsonObject
-
-type Jwk = JsonObject & {
-  readonly kid?: string
-  readonly kty?: string
-  readonly alg?: string
-  readonly use?: string
-}
-
-type SignatureScheme = {
-  readonly kty: string
-  readonly key: RsaHashedImportParams | EcKeyImportParams | Algorithm
-  readonly verify: EcdsaParams | Algorithm
-}
-
-const rsa = (hash: string): SignatureScheme => ({
-  kty: "RSA",
-  key: { name: "RSASSA-PKCS1-v1_5", hash },
-  verify: { name: "RSASSA-PKCS1-v1_5" },
-})
-
-const ecdsa = (namedCurve: string, hash: string): SignatureScheme => ({
-  kty: "EC",
-  key: { name: "ECDSA", namedCurve },
-  verify: { name: "ECDSA", hash },
-})
-
-const sameName = (kty: string, name: string): SignatureScheme => ({
-  kty,
-  key: { name },
-  verify: { name },
-})
-
-const signatureSchemes: Readonly<Record<SigningAlgorithm, SignatureScheme>> = {
-  RS256: rsa("SHA-256"),
-  RS384: rsa("SHA-384"),
-  RS512: rsa("SHA-512"),
-  ES256: ecdsa("P-256", "SHA-256"),
-  ES384: ecdsa("P-384", "SHA-384"),
-  ES512: ecdsa("P-521", "SHA-512"),
-  EdDSA: sameName("OKP", "Ed25519"),
-  "ML-DSA-65": sameName("AKP", "ML-DSA-65"),
-  "ML-DSA-87": sameName("AKP", "ML-DSA-87"),
-}
-
-const MinimumRsaBits = 2_048
-
 /** An unknown key ID reloads the keys, so without a pause any caller could make the API flood the issuer. */
 const ReloadPauseMillis = 10_000
 
-class InvalidTokenFormat extends Error {}
-
 class ProviderUnavailable extends Error {}
 
-const isObject = (value: unknown): value is JsonObject =>
-  Predicate.isObjectOrArray(value) && !Array.isArray(value)
-
-const decodeBase64Url = (value: string): Uint8Array<ArrayBuffer> => {
-  if (!/^[A-Za-z0-9_-]+$/.test(value)) throw new InvalidTokenFormat()
-
-  const padded =
-    value.replaceAll("-", "+").replaceAll("_", "/") + "=".repeat((4 - (value.length % 4)) % 4)
-
-  const decoded = atob(padded)
-
-  return Uint8Array.from(decoded, (character) => character.charCodeAt(0))
-}
-
-const decodeJsonPart = (value: string): JsonObject => {
-  const parsed: unknown = JSON.parse(new TextDecoder().decode(decodeBase64Url(value)))
-
-  if (!isObject(parsed)) throw new InvalidTokenFormat()
-
-  return parsed
-}
-
 /** The keys an issuer publishes now; an issuer without any cannot sign anybody in. */
-const fetchKeys = async ({ jwksUri }: OidcIssuerConfiguration): Promise<readonly Jwk[]> => {
+const fetchKeys = async ({ jwksUri }: OidcIssuerConfiguration): Promise<readonly PublicJwk[]> => {
   const response = await fetch(jwksUri, {
     headers: { Accept: "application/json" },
     credentials: "omit",
@@ -116,9 +51,9 @@ const fetchKeys = async ({ jwksUri }: OidcIssuerConfiguration): Promise<readonly
 
   const document = await readTextJson(response)
 
-  if (!isObject(document) || !Array.isArray(document.keys)) throw new ProviderUnavailable()
-  // SAFETY: Jwk only adds optional members to a JSON object; each is compared before use.
-  const keys = document.keys.filter(isObject) as readonly Jwk[]
+  if (!isJsonObject(document) || !Array.isArray(document.keys)) throw new ProviderUnavailable()
+  // SAFETY: PublicJwk only adds optional members to a JSON object; each is compared before use.
+  const keys = document.keys.filter(isJsonObject) as readonly PublicJwk[]
 
   if (keys.length === 0) throw new ProviderUnavailable()
 
@@ -148,7 +83,7 @@ const hasAudience = (audience: Schema.Json | undefined, expected: string): boole
 /** The issuer a token names, before anything about it is verified: only to choose who verifies it. */
 const claimedIssuer = (assertion: string) => {
   try {
-    const { iss } = decodeJsonPart(assertion.split(".")[1] ?? "")
+    const { iss } = readUnverified(assertion).payload
 
     return Predicate.isString(iss) ? iss : undefined
   } catch {
@@ -158,11 +93,11 @@ const claimedIssuer = (assertion: string) => {
 
 /** The claims of a token that this issuer signed for this audience and that is valid now. */
 const makeTokenReader = (configuration: OidcIssuerConfiguration, expectedAudience: string) => {
-  let cachedKeys: readonly Jwk[] | undefined
+  let cachedKeys: readonly PublicJwk[] | undefined
   let cachedUntil = 0
   let loadedAt = 0
 
-  const loadKeys = async (force = false): Promise<readonly Jwk[]> => {
+  const loadKeys = async (force = false): Promise<readonly PublicJwk[]> => {
     const usableUntil = force ? loadedAt + ReloadPauseMillis : cachedUntil
 
     if (cachedKeys !== undefined && usableUntil > Date.now()) return cachedKeys
@@ -176,21 +111,13 @@ const makeTokenReader = (configuration: OidcIssuerConfiguration, expectedAudienc
   }
 
   const verify = async (assertion: string) => {
-    if (assertion.length > 16_384) throw new InvalidTokenFormat()
-    const parts = assertion.split(".")
-    const [encodedHeader, encodedPayload, encodedSignature, ...rest] = parts
-
-    if (!encodedHeader || !encodedPayload || !encodedSignature || rest.length > 0) {
-      throw new InvalidTokenFormat()
-    }
-
-    const header = decodeJsonPart(encodedHeader)
-    const payload = decodeJsonPart(encodedPayload)
+    const token = readUnverified(assertion)
+    const { header, payload } = token
 
     const algorithm = configuration.algorithms.find((allowed) => allowed === header.alg)
 
     if (algorithm === undefined || !Predicate.isString(header.kid)) throw new InvalidTokenFormat()
-    const scheme = signatureSchemes[algorithm]
+    const { kid } = header
 
     if (
       payload.iss !== configuration.issuerUrl ||
@@ -217,38 +144,16 @@ const makeTokenReader = (configuration: OidcIssuerConfiguration, expectedAudienc
 
     if (payload.iat > now + 60) throw new InvalidTokenFormat()
 
-    // The import below refuses a key whose own algorithm or curve is another one.
-    const isSigningKey = (key: Jwk) =>
-      key.kid === header.kid &&
-      key.kty === scheme.kty &&
-      (key.use === undefined || key.use === "sig")
-
-    const jwk = (await loadKeys()).find(isSigningKey) ?? (await loadKeys(true)).find(isSigningKey)
+    const isNamedKey = (key: PublicJwk) => isSigningKey(key, algorithm, kid)
+    const jwk = (await loadKeys()).find(isNamedKey) ?? (await loadKeys(true)).find(isNamedKey)
 
     if (jwk === undefined) throw new ProviderUnavailable()
 
-    const key = await crypto.subtle
-      .importKey("jwk", jwk, scheme.key, false, ["verify"])
-      .catch(() => {
-        throw new ProviderUnavailable()
-      })
+    const key = await importSigningKey(jwk, algorithm).catch(() => {
+      throw new ProviderUnavailable()
+    })
 
-    if (
-      "modulusLength" in key.algorithm &&
-      Predicate.isNumber(key.algorithm.modulusLength) &&
-      key.algorithm.modulusLength < MinimumRsaBits
-    ) {
-      throw new InvalidTokenFormat()
-    }
-
-    const valid = await crypto.subtle
-      .verify(
-        scheme.verify,
-        key,
-        decodeBase64Url(encodedSignature),
-        new TextEncoder().encode(`${encodedHeader}.${encodedPayload}`),
-      )
-      .catch(() => false)
+    const valid = await isSignedBy(token, key, algorithm)
 
     if (!valid) throw new InvalidTokenFormat()
 

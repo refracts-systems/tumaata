@@ -5,6 +5,7 @@ import * as Schema from "effect/Schema"
 import { TimeZone } from "../../../foundation/mod.ts"
 
 export {
+  ApplicationAdmission,
   EmergencyAdmission,
   EmergencyIssuer,
   ExternalIdentity,
@@ -42,14 +43,17 @@ export const Session = Schema.Struct({
 })
 
 export const Principal = Schema.Struct({
+  /** Who acts: the account of a person, or the installation of an application (ADR-0311). */
   userAccountId: Schema.String,
   sessionId: Schema.String,
-  authentication: Schema.optionalKey(Schema.Literals(["local", "external", "emergency"])),
+  authentication: Schema.optionalKey(
+    Schema.Literals(["local", "external", "emergency", "application"]),
+  ),
   externalIssuer: Schema.optionalKey(Schema.String),
   externalSubject: Schema.optionalKey(Schema.String),
   /** Which sign-in the token came from, to look up how the person signed in (ADR-0244). */
   signInId: Schema.optionalKey(Schema.String),
-  /** The only tenants an emergency sign-in reaches (ADR-0239). */
+  /** The only tenants an emergency sign-in (ADR-0239) or an application reaches. */
   tenantIds: Schema.optionalKey(Schema.Array(Schema.String)),
 })
 

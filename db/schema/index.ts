@@ -33,6 +33,8 @@ export {
 export { authSchema, sessions, stepUps, tenants } from "./auth.ts"
 
 export {
+  applicationCapabilities,
+  applications,
   authorizationSchema,
   memberships,
   accessPolicies,

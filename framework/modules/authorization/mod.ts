@@ -47,6 +47,9 @@ export type {
 } from "./src/contract.ts"
 
 export {
+  ApplicationAlreadyInstalled,
+  ApplicationNotFound,
+  ApplicationRefused,
   AuthorizationDenied,
   GrantLegalEntityNotFound,
   GrantWarehouseNotFound,
@@ -327,3 +330,15 @@ export {
   UpkeepLive,
   UpkeepRecorderLive,
 } from "./src/upkeep-service.ts"
+
+export { ApplicationAdmissionLive } from "./src/application-admission.ts"
+
+export {
+  Application,
+  ApplicationManifest,
+  ApplicationService,
+  ApproveApplicationPayload,
+  RemoveApplicationPayload,
+} from "./src/application-contract.ts"
+
+export { ApplicationsLive } from "./src/application-service.ts"

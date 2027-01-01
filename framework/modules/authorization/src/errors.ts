@@ -319,3 +319,33 @@ export class AccessRequestRefused extends Schema.TaggedError<AccessRequestRefuse
     ]),
   },
 ) {}
+
+/** The tenant has no such application, or removed it. */
+export class ApplicationNotFound extends Schema.TaggedError<ApplicationNotFound>()(
+  "ApplicationNotFound",
+  { tenantId: Schema.String, applicationId: Schema.String },
+) {}
+
+export class ApplicationAlreadyInstalled extends Schema.TaggedError<ApplicationAlreadyInstalled>()(
+  "ApplicationAlreadyInstalled",
+  { tenantId: Schema.String, name: Schema.String },
+) {}
+
+/** The approval cannot hold as it is, and these capabilities say where (ADR-0311). */
+export class ApplicationRefused extends Schema.TaggedError<ApplicationRefused>()(
+  "ApplicationRefused",
+  {
+    tenantId: Schema.String,
+    reason: Schema.Literals([
+      /** The name of a module of tumaata. */
+      "ApplicationNameReserved",
+      /** No application can have these. */
+      "ApplicationScopeNotOffered",
+      /** Approved, but the manifest does not ask for them as optional. */
+      "ApplicationScopeNotAsked",
+      /** They hold for the whole tenant only. */
+      "ApplicationScopeCannotBeLimited",
+    ]),
+    capabilities: Schema.Array(Capability),
+  },
+) {}
