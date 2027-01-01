@@ -1394,7 +1394,7 @@ describe("accounting contract", () => {
           eventType: "accounting.revenue.posted",
           eventVersion: 1,
           tenantId,
-          aggregateType: "journal_entry",
+          aggregateType: "accounting.journal",
           aggregateId: journal.id,
           commandId: input.commandId,
           correlationId: input.correlationId,

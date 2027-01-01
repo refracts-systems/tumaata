@@ -104,6 +104,8 @@ export const makeDocumentsService = Effect.gen(function* () {
     const documentRoot = Effect.fn("DocumentsService.documentRoot")(function* (invoiceId: string) {
       const entry = yield* billing.getDocument({ ...scope, invoiceId })
 
+      if (decoded.documentType !== `billing.${entry.kind}`) return yield* Effect.fail(missing)
+
       const base =
         entry.creditedInvoiceId === null
           ? entry
@@ -137,7 +139,10 @@ export const makeDocumentsService = Effect.gen(function* () {
           return yield* orderRoot(decoded.documentId)
         case "procurement.purchase_order":
           return yield* purchaseOrderRoot(decoded.documentId)
-        case "billing.document":
+        case "billing.customer_invoice":
+        case "billing.customer_credit_note":
+        case "billing.supplier_bill":
+        case "billing.supplier_credit_note":
           return yield* documentRoot(decoded.documentId)
       }
     })

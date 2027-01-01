@@ -28,7 +28,7 @@ it.effect("defines versioned post-commit event and leased job contracts", () =>
       eventType: "process.order_confirmation.completed",
       eventVersion: 1,
       tenantId: "018f3f77-0c5a-7cc0-8b62-6a163d214124",
-      aggregateType: "sales_order",
+      aggregateType: "sales.order",
       aggregateId: "018f3f77-0c5a-7cc0-8b62-6a163d214125",
       commandId: "command-1",
       correlationId: "correlation-1",

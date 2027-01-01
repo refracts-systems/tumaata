@@ -351,3 +351,5 @@ export {
   ApplicationListenersLive,
   eventName,
 } from "./src/application-events.ts"
+
+export { AuthorizationObjects } from "./src/objects.ts"

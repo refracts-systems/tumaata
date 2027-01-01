@@ -694,7 +694,7 @@ DomainEvent
 
   payloadSchema
   tenantScope
-  aggregateType
+  aggregateType          registered object name (ADR-0313)
   correlationFields
   filterableFields
   occurredAtSemantics

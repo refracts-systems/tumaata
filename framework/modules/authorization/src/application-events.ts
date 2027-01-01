@@ -6,7 +6,7 @@ import * as Schema from "effect/Schema"
 
 import { applicationCapabilities, applications } from "../../../../db/schema/authorization.ts"
 import { Database, DatabaseFailure } from "../../../foundation/mod.ts"
-import type { EventCatalogEntry } from "../../module/mod.ts"
+import type { EventCatalogEntry, ObjectType } from "../../module/mod.ts"
 import { isOfferedToApplications } from "./application-capabilities.ts"
 import { ApplicationManifest } from "./application-contract.ts"
 import { Capability } from "./contract.ts"
@@ -24,16 +24,16 @@ export const eventName = ({ id, version }: { readonly id: string; readonly versi
 /** What of the released events applications may be told of (ADR-0312). */
 export const applicationEventsOf = (
   released: ReadonlyArray<EventCatalogEntry>,
+  objects: ReadonlyArray<ObjectType>,
 ): ReadonlyArray<ApplicationEvent> =>
   released.flatMap((entry) => {
-    const { toApplications } = entry
-
-    if (toApplications === undefined) return []
-    const { object, read } = toApplications
+    if (entry.toApplications === undefined) return []
+    const { aggregateType: object } = entry
+    const read = objects.find(({ type }) => type === object)?.read
 
     // A module that offers an event behind a right that no application can have has made a mistake.
     if (!Schema.is(Capability)(read) || !isOfferedToApplications(read)) {
-      throw new Error(`${entry.id} is for applications, but none can have ${read}`)
+      throw new Error(`${entry.id} is for applications, but none can read ${object}`)
     }
 
     return [{ name: eventName(entry), object, read }]

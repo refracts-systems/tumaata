@@ -21,7 +21,7 @@ export const InventoryStockCorrectedEvent = defineEventCatalogEntry({
   compatibilityRange: { minimumVersion: 1, maximumVersion: 1 },
   payloadSchema: StockCorrectedEventPayload,
   scope: ["tenant"],
-  aggregateType: "stock_correction",
+  aggregateType: "inventory.stock_correction",
   correlationFields: ["correctionId"],
   filterableFields: ["correctionId", "warehouseId", "itemId"],
   occurredAtSemantics: "owner_commit_time",

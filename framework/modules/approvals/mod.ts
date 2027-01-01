@@ -95,3 +95,5 @@ export { ApprovalCapabilities } from "./src/capabilities.ts"
 export { ApprovalMemberWorkLive } from "./src/member-work.ts"
 
 export { ApprovalsLive, makeApprovalService } from "./src/service.ts"
+
+export { ApprovalObjects } from "./src/objects.ts"

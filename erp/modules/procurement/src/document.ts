@@ -26,7 +26,7 @@ export type DocumentParty = Schema.Schema.Type<typeof DocumentParty>
 
 /** What a confirmed order says, whatever changes afterwards in the records it was made from. */
 export const PurchaseOrderDocumentPayload = Schema.Struct({
-  documentType: Schema.Literal("purchase_order"),
+  documentType: Schema.Literal("procurement.purchase_order"),
   number: Schema.String,
   legalEntityId: Uuid,
   supplierAccountId: Uuid,
@@ -123,7 +123,7 @@ export const makePurchaseOrderDocumentSnapshot = (
     const payload = yield* Schema.decodeUnknownEffect(PurchaseOrderDocumentPayload)({
       ...decodedOrder,
       ...facts,
-      documentType: "purchase_order",
+      documentType: "procurement.purchase_order",
       lines: decodedOrder.lines.map((line) => ({
         ...line,
         productId: line.itemId,

@@ -121,7 +121,7 @@ const fixture = Effect.fnUntraced(function* (client: Parameters<typeof accessFix
       eventType: event,
       eventVersion: 1,
       tenantId: of,
-      aggregateType: "sales_order",
+      aggregateType: "sales.order",
       aggregateId: uuidv7(),
       commandId: "test",
       correlationId: "test",

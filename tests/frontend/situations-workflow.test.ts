@@ -27,7 +27,7 @@ const situation = (id: number, fields: Partial<Situation>): Situation => ({
   legalEntityId: "01900000-0000-7000-8000-000000000030",
   type: "receivable_overdue",
   flow: "order_to_cash",
-  subjectType: "billing.document",
+  subjectType: "billing.customer_invoice",
   subjectId: invoiceId,
   severity: "medium",
   ownerId: null,
@@ -86,7 +86,7 @@ it.effect(
             asked.push(route.request().postDataJSON())
 
             return fulfillJson(route, 200, [
-              stepFor(overdue, "open_overdue_invoice", "billing.document"),
+              stepFor(overdue, "open_overdue_invoice", "billing.customer_invoice"),
             ])
           },
           "POST /situations/assign": (route) => {

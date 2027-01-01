@@ -4,6 +4,7 @@
 - Implementation: Partial
 - Date: 2027-01-01
 - Amends: ADR-0311 (decision 8: a manifest can name events now)
+- Amended by: ADR-0313 (the name and the right come from the object that the module declares)
 - Compatible with: ADR-0019, ADR-0182, ADR-0187, ADR-0309
 - Supersedes: None
 - Superseded by: None
@@ -28,8 +29,8 @@ gone, and it must be able to tell a message of tumaata from a forged one.
 1. **A manifest names the events and one address.** The administrator approves both with the rest of it. The address is an `https` name on
    the internet. An application can listen only to an event about something that it also asks to read.
 
-2. **A module decides which of its events are for applications**, with `toApplications` in the catalog entry: the name of the object, and the
-   right to read it. That name is part of the contract. It does not follow names that are used inside, and it stays when those change.
+2. **A module decides which of its events are for applications**, with `toApplications` in the catalog entry. The name of the object is
+   the one that the module declares in its manifest, with the right to read it. That name is part of the contract.
 
 3. **A message says what happened and to which object, and nothing of its content.** The application reads the rest through the API, with what it
    may do at that moment. So a wrong address gets ids and no amounts, and there is one way out for business data.

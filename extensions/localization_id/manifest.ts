@@ -7,6 +7,18 @@ export const LocalizationIdModule = defineModule({
   dependsOn: ["accounting", "billing", "party", "product", "sales", "settlement", "tax"],
   schemas: ["localization_id"],
   capabilities: LocalizationIdCapabilities,
+  objects: [
+    {
+      type: "localization_id.withholding",
+      words: { id: "Pemotongan pajak", en: "Withholding" },
+      read: LocalizationIdCapabilities.withholdingRead,
+    },
+    {
+      type: "localization_id.withholding_cancellation",
+      words: { id: "Pembatalan pemotongan pajak", en: "Cancelled withholding" },
+      read: LocalizationIdCapabilities.withholdingRead,
+    },
+  ],
   actions: [],
   events: [],
   consumes: [],

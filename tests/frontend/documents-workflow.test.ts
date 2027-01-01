@@ -181,8 +181,8 @@ it.effect(
         const items = flow.getByRole("listitem")
         assert.equal(await items.count(), 5)
         assert.deepEqual(chainRequests, [
-          `billing.document:${invoiceId}`,
-          `billing.document:${invoiceId}`,
+          `billing.customer_invoice:${invoiceId}`,
+          `billing.customer_invoice:${invoiceId}`,
         ])
 
         // The current document is marked in words, and the others link to their workspaces.

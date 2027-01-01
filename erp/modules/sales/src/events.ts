@@ -2,7 +2,6 @@ import * as Schema from "effect/Schema"
 
 import { FinancialMajorAmount } from "../../../../framework/foundation/mod.ts"
 import { defineEventCatalogEntry } from "../../../../framework/modules/module/mod.ts"
-import { SalesCapabilities } from "./capabilities.ts"
 
 const Uuid = Schema.String.check(Schema.isUUID())
 const Money = FinancialMajorAmount
@@ -23,13 +22,13 @@ export const SalesOrderConfirmedEvent = defineEventCatalogEntry({
   compatibilityRange: { minimumVersion: 1, maximumVersion: 1 },
   payloadSchema: SalesOrderConfirmedEventPayload,
   scope: ["tenant"],
-  aggregateType: "sales_order",
+  aggregateType: "sales.order",
   correlationFields: ["orderId"],
   filterableFields: ["orderId"],
   occurredAtSemantics: "owner_commit_time",
   deliveryExpectation: "at_least_once",
   sensitivity: "business_internal_minimized",
-  toApplications: { object: "sales.order", read: SalesCapabilities.orderRead },
+  toApplications: true,
 })
 
 export const SalesDeliveryShippedEventPayload = Schema.Struct({
@@ -55,5 +54,5 @@ export const SalesDeliveryShippedEvent = defineEventCatalogEntry({
   occurredAtSemantics: "owner_commit_time",
   deliveryExpectation: "at_least_once",
   sensitivity: "business_internal_minimized",
-  toApplications: { object: "sales.delivery", read: SalesCapabilities.orderRead },
+  toApplications: true,
 })

@@ -2,7 +2,6 @@ import * as Schema from "effect/Schema"
 
 import { FinancialMajorAmount } from "../../../../framework/foundation/mod.ts"
 import { defineEventCatalogEntry } from "../../../../framework/modules/module/mod.ts"
-import { ProcurementCapabilities } from "./capabilities.ts"
 
 const Uuid = Schema.String.check(Schema.isUUID())
 
@@ -48,8 +47,5 @@ export const ProcurementPurchaseOrderConfirmedEvent = defineEventCatalogEntry({
   version: 2,
   compatibilityRange: { minimumVersion: 2, maximumVersion: 2 },
   payloadSchema: PurchaseOrderConfirmedEventPayload,
-  toApplications: {
-    object: "procurement.purchase_order",
-    read: ProcurementCapabilities.purchaseOrderRead,
-  },
+  toApplications: true,
 })

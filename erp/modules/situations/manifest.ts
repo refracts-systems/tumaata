@@ -8,6 +8,13 @@ export const SituationsModule = defineModule({
   dependsOn: ["billing", "process", "settlement"],
   schemas: ["situations"],
   capabilities: SituationsCapabilities,
+  objects: [
+    {
+      type: "situations.situation",
+      words: { id: "Situasi", en: "Situation" },
+      read: SituationsCapabilities.situationRead,
+    },
+  ],
   actions: [],
   events: SituationsTypedEventCatalog,
   consumes: [],

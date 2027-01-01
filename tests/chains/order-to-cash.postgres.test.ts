@@ -470,7 +470,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             tenantId,
             eventType: "billing.invoice.issued",
             eventVersion: 1,
-            aggregateType: "customer_invoice",
+            aggregateType: "billing.customer_invoice",
             aggregateId: conflictedInvoiceId,
             commandId: "test.conflict",
             correlationId: "test.conflict",
@@ -787,7 +787,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           // The document chain reads the same story from any document in it.
           const flow = yield* documents.chain({
             ...scope,
-            documentType: "billing.document",
+            documentType: "billing.customer_invoice",
             documentId: firstInvoice.id,
           })
 
@@ -820,10 +820,17 @@ it.effect.skipIf(databaseUrl === undefined)(
             ["SO", "00001"],
           )
 
+          // A name that is not that of the document finds nothing (ADR-0313).
+          const misnamed = yield* documents
+            .chain({ ...scope, documentType: "billing.supplier_bill", documentId: firstInvoice.id })
+            .pipe(Effect.flip)
+
+          assert.strictEqual(misnamed._tag, "DocumentNotFound")
+
           for (const [documentType, documentId] of [
             ["sales.quotation", quotation.id],
             ["sales.order", orderId],
-            ["billing.document", creditNote.id],
+            ["billing.customer_credit_note", creditNote.id],
           ] as const) {
             const same = yield* documents.chain({
               ...scope,

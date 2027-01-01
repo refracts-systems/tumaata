@@ -9,6 +9,28 @@ export const ProcurementModule = defineModule({
   dependsOn: ["accounting", "inventory", "party", "product", "tax"],
   schemas: ["procurement"],
   capabilities: ProcurementCapabilities,
+  objects: [
+    {
+      type: "procurement.purchase_order",
+      words: { id: "Pesanan pembelian", en: "Purchase order" },
+      read: ProcurementCapabilities.purchaseOrderRead,
+    },
+    {
+      type: "procurement.receipt",
+      words: { id: "Penerimaan barang", en: "Goods receipt" },
+      read: ProcurementCapabilities.purchaseOrderRead,
+    },
+    {
+      type: "procurement.return",
+      words: { id: "Retur pembelian", en: "Purchase return" },
+      read: ProcurementCapabilities.purchaseOrderRead,
+    },
+    {
+      type: "procurement.supplier_account",
+      words: { id: "Akun pembelian pemasok", en: "Purchasing account of a supplier" },
+      read: ProcurementCapabilities.purchaseOrderRead,
+    },
+  ],
   actions: ProcurementTypedActionCatalog,
   events: ProcurementTypedEventCatalog,
   consumes: [],

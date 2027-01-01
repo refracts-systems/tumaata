@@ -257,7 +257,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           const shown = yield* read([
             { type: "sales.order", id: order.id },
             { type: "sales.delivery", id: delivery.id },
-            { type: "billing.document", id: invoice.id },
+            { type: "billing.customer_invoice", id: invoice.id },
             { type: "settlement.payment", id: payment.id },
           ])
 
@@ -315,7 +315,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           // ---- What the caller may not read is said, never shown as empty or zero.
           const [partial, refused] = yield* read(
             [
-              { type: "billing.document", id: invoice.id },
+              { type: "billing.customer_invoice", id: invoice.id },
               { type: "sales.order", id: order.id },
             ],
             { principal: biller, tenantId },
@@ -343,7 +343,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               [
                 { type: "sales.order", id: order.id },
                 { type: "sales.delivery", id: delivery.id },
-                { type: "billing.document", id: invoice.id },
+                { type: "billing.customer_invoice", id: invoice.id },
                 { type: "settlement.payment", id: payment.id },
                 { type: "procurement.purchase_order", id: drafted.purchaseOrderId },
                 request,

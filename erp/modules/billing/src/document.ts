@@ -129,7 +129,7 @@ export const makeInvoiceDocumentAst = Effect.fn("Billing.makeInvoiceDocumentAst"
   return yield* createDocumentAst({
     astId,
     snapshotId: decoded.snapshotId,
-    documentType: "customer_invoice",
+    documentType: "billing.customer_invoice",
     astVersion: 2,
     layout: (form ?? standardInvoiceForm(decoded)).layout,
   })

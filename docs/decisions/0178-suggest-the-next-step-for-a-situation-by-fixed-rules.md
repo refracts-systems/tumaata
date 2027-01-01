@@ -5,6 +5,7 @@
 - Implemented in: `a5fafba9` (2026-12-17), `69d95d7a` (2026-12-19)
 - Date: 2026-12-17
 - Amends: None
+- Amended by: ADR-0313 (the target of an overdue invoice is `billing.customer_invoice`)
 - Compatible with: ADR-0063, ADR-0129, ADR-0144, ADR-0145
 - Supersedes: None
 - Superseded by: None

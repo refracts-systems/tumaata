@@ -3,7 +3,6 @@ import * as Schema from "effect/Schema"
 
 import { defineEventCatalogEntry } from "../../../../framework/modules/module/mod.ts"
 import type { MessagingService } from "../../../../framework/modules/messaging/mod.ts"
-import { PartyCapabilities } from "./capabilities.ts"
 
 const Uuid = Schema.String.check(Schema.isUUID())
 
@@ -29,7 +28,7 @@ export const PartyCreatedEvent = defineEventCatalogEntry({
   occurredAtSemantics: "owner_commit_time",
   deliveryExpectation: "at_least_once",
   sensitivity: "business_internal_minimized",
-  toApplications: { object: "party.party", read: PartyCapabilities.partyRead },
+  toApplications: true,
 })
 
 export interface PartyEventPublisher {

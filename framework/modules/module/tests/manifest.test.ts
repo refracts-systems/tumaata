@@ -73,6 +73,29 @@ describe("module registry", () => {
     assert.isTrue(failures.some((failure) => failure.includes("releases sales.order.confirmed")))
   })
 
+  it("accepts objects that the module owns and can read, each once", () => {
+    const order = {
+      type: "orders.order",
+      words: { id: "Pesanan", en: "Order" },
+      read: "orders.read",
+    }
+
+    const failures = (...objects: NonNullable<ModuleManifest["objects"]>) =>
+      failuresOf([{ ...empty, name: "orders", capabilities: { read: "orders.read" }, objects }])
+
+    assert.deepStrictEqual(failures(order), [])
+    assert.deepStrictEqual(failures(order, order), ["orders declares object orders.order twice"])
+    assert.deepStrictEqual(failures({ ...order, type: "sales.order" }), [
+      'orders object "sales.order" must look like orders.some_name',
+    ])
+    assert.deepStrictEqual(failures({ ...order, read: "orders.order.read" }), [
+      "orders object orders.order is read with undeclared orders.order.read",
+    ])
+    assert.deepStrictEqual(failures({ ...order, words: { id: "Pesanan", en: " " } }), [
+      "orders object orders.order needs a word in Indonesian and in English",
+    ])
+  })
+
   it("accepts an extension point on the module's own document and rejects another's", () => {
     const sales = defineModule({
       ...empty,

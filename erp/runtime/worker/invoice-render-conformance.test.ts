@@ -146,7 +146,7 @@ it.effect(
       const evidence = yield* checkInvoiceRender(rehearsalRenderer(), "INV-2026-0042")
 
       assert.deepStrictEqual(evidence, {
-        fingerprint: "1f707990aa4472b85b97be2577b2e9c20c220221fe456da7bb34bd862f0edf9d",
+        fingerprint: "e3ac73c7ea36ef6ddf829fc9741f773d25474c9d52588697f6b0eccbc74bac45",
         contentHash: "0be80a655c4ff6100dfd64141444de1c1b193949968b83f724131246f9760702",
       })
     }),
@@ -163,7 +163,7 @@ it.effect(
       })
 
       assert.deepStrictEqual(evidence, {
-        fingerprint: "d01b08e647e8e0abf454f038a51d075c97fbfbcd1959a0a8c81d2ae4a493cc7b",
+        fingerprint: "2b6bd680568323e34075571aa1fcc9bf7882854d0d0d567a1129efc8ec5033c4",
         contentHash: "bd39f253ff4dc9067b4cb3e2652df66d9eb50b72db259caee45a5a78cd6ba7dc",
       })
     }),

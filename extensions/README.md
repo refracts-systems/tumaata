@@ -31,6 +31,11 @@ in `adds` how far each can be limited (`capabilityLimits`), roles to copy (`role
 is changed by hand. An extension that is not released with tumaata starts the names of its roles and situations with its
 own name. Its situations appear once `runtime.ts` contributes what detects them.
 
+`objects` lists each kind of thing that others point at, such as `helpdesk.ticket`: its name, its word in Indonesian and
+in English, and the capability that reads it
+([ADR-0313](../docs/decisions/0313-give-every-kind-of-thing-one-name-that-its-owner-declares.md)). Events, situations,
+lists, number series, approvals, and the sources of entries use that name, and the repository check refuses another one.
+
 ## Rules
 
 An extension owns its database objects in its own chain

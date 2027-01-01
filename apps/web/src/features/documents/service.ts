@@ -8,7 +8,10 @@ import type { ObjectType } from "../../ui/primitives/type-tag.tsx"
 export const FlowEntryType = Schema.Literals([
   "sales.quotation",
   "sales.order",
-  "billing.document",
+  "billing.customer_invoice",
+  "billing.customer_credit_note",
+  "billing.supplier_bill",
+  "billing.supplier_credit_note",
   "procurement.purchase_order",
 ])
 

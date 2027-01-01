@@ -302,7 +302,7 @@ function DocumentDetail(props: {
       </section>
       <DocumentFlow
         feature="billing"
-        documentType="billing.document"
+        documentType={`billing.${props.document.kind}`}
         documentId={props.document.id}
       />
     </section>

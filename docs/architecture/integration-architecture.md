@@ -351,7 +351,9 @@ older than five minutes, answers with a 2xx within 15 seconds, and does its work
 | `billing.invoice.issued@1` | `billing.customer_invoice` | `billing.document.read` | `/billing/documents/<id>` |
 | `party.created@1` | `party.party` | `party.read` | `/parties/<id>` |
 
-A module offers an event with `toApplications` in its catalog entry, and so does an extension.
+A module offers an event with `toApplications` in its catalog entry, and so does an extension. The subject is the object
+of the event, and what it needs is the right that reads this object, both as the module declares them in its manifest
+([ADR-0313](../decisions/0313-give-every-kind-of-thing-one-name-that-its-owner-declares.md)).
 
 ## AsyncAPI Role
 

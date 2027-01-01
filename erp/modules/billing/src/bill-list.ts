@@ -166,7 +166,7 @@ const creditNotes = (side: "customer" | "supplier") => {
       },
       credited: {
         kind: "reference",
-        target: "billing.document",
+        target: side === "customer" ? "billing.customer_invoice" : "billing.supplier_bill",
         nullable: true,
         column: invoices.creditedInvoiceId,
       },
