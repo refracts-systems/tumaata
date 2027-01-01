@@ -210,6 +210,7 @@ services:
       TUMAATA_DEPLOYMENT_PROFILE: ${TUMAATA_DEPLOYMENT_PROFILE}
       TUMAATA_FINANCIAL_AUTHORITY: ${TUMAATA_FINANCIAL_AUTHORITY}
       TUMAATA_STEP_UP: ${TUMAATA_STEP_UP:-off}
+      TUMAATA_EMAIL_SENDING: ${TUMAATA_EMAIL_SENDING:-false}
       PORT: ${PORT}
     volumes:
       - ../..:/app
@@ -266,7 +267,8 @@ services:
       identity-secrets:
         condition: service_completed_successfully
 
-  # Run by hand, once: it creates the first tenant and gives the administrator every capability in it.
+  # Run by hand, once: it creates the first tenant, gives the administrator every capability in it, and makes the
+  # accounts of the workers below. Run it again after an upgrade that gives a worker more to do.
   bootstrap:
     image: node:24-slim
     working_dir: /app
@@ -274,9 +276,11 @@ services:
     environment:
       DATABASE_URL: ${TUMAATA_ENTRY_DATABASE_URL}
       TUMAATA_DEPLOYMENT_PROFILE: ${TUMAATA_DEPLOYMENT_PROFILE}
+      TUMAATA_BOOTSTRAP_WORKER_SETTINGS: /workers/workers.env
     volumes:
       - ../..:/app
       - tumaata-entry-identity-settings:/identity/settings:ro
+      - tumaata-entry-workers:/workers
     command: ["sh", "-c", "set -a && . /identity/settings/oidc.env && exec node --run auth:bootstrap"]
     depends_on:
       migrate:
@@ -284,24 +288,74 @@ services:
       identity-setup:
         condition: service_completed_successfully
 
-  worker:
+  # Delivers the committed events of every tenant (ADR-0182). Without it they wait.
+  event-worker:
     image: node:24-slim
     working_dir: /app
-    environment:
+    restart: unless-stopped
+    environment: &worker-environment
       DATABASE_URL: ${TUMAATA_ENTRY_DATABASE_URL}
       TUMAATA_DEPLOYMENT_PROFILE: ${TUMAATA_DEPLOYMENT_PROFILE}
       TUMAATA_FINANCIAL_AUTHORITY: ${TUMAATA_FINANCIAL_AUTHORITY}
-      WORKER_TENANT_ID: ${WORKER_TENANT_ID}
-      WORKER_ID: ${TUMAATA_ENTRY_WORKER_ID}
     volumes:
       - ../..:/app
       - tumaata-entry-identity-settings:/identity/settings:ro
-    command: ["sh", "-c", "set -a && . /identity/settings/oidc.env && exec node --run worker"]
-    depends_on:
+    command: ["sh", "-c", "set -a && . /identity/settings/oidc.env && exec node --run event-worker"]
+    depends_on: &worker-depends-on
       migrate:
         condition: service_completed_successfully
       identity-setup:
         condition: service_completed_successfully
+
+  # The workers from here on serve the tenant of `bootstrap`, and wait until it has run.
+  worker:
+    image: node:24-slim
+    working_dir: /app
+    restart: unless-stopped
+    environment:
+      <<: *worker-environment
+      WORKER_ID: ${TUMAATA_ENTRY_WORKER_ID}
+    volumes: &tenant-worker-volumes
+      - ../..:/app
+      - tumaata-entry-identity-settings:/identity/settings:ro
+      - tumaata-entry-workers:/workers:ro
+    command: ["sh", "deploy/entry/tenant-worker.sh", "worker"]
+    depends_on: *worker-depends-on
+
+  # Finds what is late or waits for somebody, escalates it, and expires quotations.
+  situations-worker:
+    image: node:24-slim
+    working_dir: /app
+    restart: unless-stopped
+    environment:
+      <<: *worker-environment
+      WORKER_ID: entry-situations-worker
+      SITUATIONS_SWEEP_INTERVAL_MS: ${SITUATIONS_SWEEP_INTERVAL_MS:-300000}
+    volumes: *tenant-worker-volumes
+    command: ["sh", "deploy/entry/tenant-worker.sh", "situations-worker"]
+    depends_on: *worker-depends-on
+
+  # Sends e-mail, and needs a relay (docs/operations/email-delivery.md). It starts with `--profile email`.
+  email-worker:
+    image: node:24-slim
+    working_dir: /app
+    profiles: [email]
+    restart: unless-stopped
+    environment:
+      <<: *worker-environment
+      WORKER_ID: entry-email-worker
+      TUMAATA_EMAIL_SENDING: ${TUMAATA_EMAIL_SENDING:-false}
+      TUMAATA_EMAIL_SENDER_ADDRESS: ${TUMAATA_EMAIL_SENDER_ADDRESS:-}
+      TUMAATA_EMAIL_SENDER_NAME: ${TUMAATA_EMAIL_SENDER_NAME:-}
+      TUMAATA_EMAIL_REPLY_TO: ${TUMAATA_EMAIL_REPLY_TO:-}
+      TUMAATA_SMTP_HOST: ${TUMAATA_SMTP_HOST:-}
+      TUMAATA_SMTP_PORT: ${TUMAATA_SMTP_PORT:-465}
+      TUMAATA_SMTP_SECURITY: ${TUMAATA_SMTP_SECURITY:-tls}
+      TUMAATA_SMTP_USER: ${TUMAATA_SMTP_USER:-}
+      TUMAATA_SMTP_PASSWORD: ${TUMAATA_SMTP_PASSWORD:-}
+    volumes: *tenant-worker-volumes
+    command: ["sh", "deploy/entry/tenant-worker.sh", "email-worker"]
+    depends_on: *worker-depends-on
 
 configs:
   identity-routes:
@@ -332,3 +386,4 @@ volumes:
   tumaata-entry-identity-secrets:
   tumaata-entry-identity-login:
   tumaata-entry-identity-settings:
+  tumaata-entry-workers:

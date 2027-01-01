@@ -8,22 +8,21 @@ import { omitUndefined } from "../../../framework/foundation/mod.ts"
 import {
   AuthService,
   type Principal,
+  type Tenant,
   TenantAlreadyExists,
 } from "../../../framework/modules/auth/mod.ts"
-import {
-  AuthorizationService,
-  CapabilityAlreadyGranted,
-  TenantMembershipNotFound,
-} from "../../../framework/modules/authorization/mod.ts"
-import {
-  UserAccountAlreadyExists,
-  UserAccountService,
-} from "../../../framework/modules/identity/mod.ts"
+import { UserAccountService } from "../../../framework/modules/identity/mod.ts"
 import { asPostgresClient, validatePostgresVersion } from "../../../framework/platform/mod.ts"
 import { isMain } from "../../../tooling/entrypoint.ts"
 import { bootstrapCapabilities, bootstrapTenant } from "../api/bootstrap.ts"
 import { readRuntimeConfiguration } from "../config.ts"
 import { serviceLayers } from "../layers.ts"
+import {
+  ensureMember,
+  findOrCreateAccount,
+  provisionWorkerAccounts,
+  writeWorkerSettings,
+} from "./worker-accounts.ts"
 
 const NonBlank = Schema.String.check(Schema.isPattern(/\S/))
 
@@ -42,6 +41,7 @@ const BootstrapEnvironment = Schema.Struct({
   postingEnabled: Schema.Boolean,
   externalIssuer: Schema.optionalKey(NonBlank),
   externalSubject: Schema.optionalKey(NonBlank),
+  workerSettingsFile: Schema.optionalKey(NonBlank),
 })
 
 type BootstrapEnvironment = Schema.Schema.Type<typeof BootstrapEnvironment>
@@ -68,32 +68,9 @@ const readEnvironment = () =>
       postingEnabled: env("TUMAATA_BOOTSTRAP_POSTING_ENABLED", "false") === "true",
       externalIssuer: env("TUMAATA_BOOTSTRAP_EXTERNAL_ISSUER"),
       externalSubject: env("TUMAATA_BOOTSTRAP_EXTERNAL_SUBJECT"),
+      workerSettingsFile: env("TUMAATA_BOOTSTRAP_WORKER_SETTINGS"),
     }),
   )
-
-const findOrCreateUser = (input: BootstrapEnvironment) =>
-  Effect.gen(function* () {
-    const users = yield* UserAccountService
-    const email = input.email.trim().toLowerCase()
-    const existing = (yield* users.list()).find((user) => user.email === email)
-
-    if (existing !== undefined) return existing
-
-    return yield* users.create({ email }).pipe(
-      Effect.catch((error) =>
-        error instanceof UserAccountAlreadyExists
-          ? Effect.map(users.list(), (accounts) =>
-              accounts.find((account) => account.email === email),
-            )
-          : Effect.fail(error),
-      ),
-      Effect.flatMap((account) =>
-        account === undefined
-          ? Effect.fail(new Error("bootstrap account disappeared"))
-          : Effect.succeed(account),
-      ),
-    )
-  })
 
 const bindExternalSubject = (input: BootstrapEnvironment, userAccountId: string) =>
   Effect.gen(function* () {
@@ -114,59 +91,18 @@ const bindExternalSubject = (input: BootstrapEnvironment, userAccountId: string)
     yield* users.bindExternalSubject({ issuer, subject: input.externalSubject, userAccountId })
   })
 
-const ensureMembershipAndCapabilities = (principal: Principal, tenantId: string) =>
-  Effect.gen(function* () {
-    const authorization = yield* AuthorizationService
-
-    const member = yield* authorization
-      .getMember({
-        userAccountId: principal.userAccountId,
-        tenantId,
-      })
-      .pipe(
-        Effect.catch((error) =>
-          error instanceof TenantMembershipNotFound
-            ? Effect.succeed(undefined)
-            : Effect.fail(error),
-        ),
+/** With a file to write, the workers of the tenant get their accounts, and the file says which. */
+const provisionWorkers = (input: BootstrapEnvironment, tenant: Pick<Tenant, "id" | "slug">) =>
+  input.workerSettingsFile === undefined
+    ? Effect.void
+    : Effect.flatMap(provisionWorkerAccounts(tenant), (settings) =>
+        writeWorkerSettings(input.workerSettingsFile!, settings),
       )
-
-    if (member === undefined) {
-      yield* authorization.addMember({
-        userAccountId: principal.userAccountId,
-        tenantId,
-      })
-    } else if (member.status === "suspended") {
-      yield* authorization.activateMember({ userAccountId: principal.userAccountId, tenantId })
-    }
-
-    const grants = yield* authorization.listDirectGrants({
-      userAccountId: principal.userAccountId,
-      tenantId,
-    })
-
-    for (const capability of bootstrapCapabilities) {
-      if (grants.some((grant) => grant.capability === capability)) continue
-      yield* authorization
-        .grant({
-          userAccountId: principal.userAccountId,
-          tenantId,
-          capability,
-        })
-        .pipe(
-          Effect.catch((error) =>
-            error instanceof CapabilityAlreadyGranted
-              ? Effect.succeed(undefined)
-              : Effect.fail(error),
-          ),
-        )
-    }
-  })
 
 const provision = (input: BootstrapEnvironment) =>
   Effect.gen(function* () {
     const auth = yield* AuthService
-    const user = yield* findOrCreateUser(input)
+    const user = yield* findOrCreateAccount(input.email)
     yield* bindExternalSubject(input, user.id)
 
     const principal = {
@@ -177,7 +113,8 @@ const provision = (input: BootstrapEnvironment) =>
     const existing = yield* auth.findTenantBySlug(input.tenantSlug)
 
     if (existing !== undefined) {
-      yield* ensureMembershipAndCapabilities(principal, existing.id)
+      yield* ensureMember({ userAccountId: user.id, tenantId: existing.id }, bootstrapCapabilities)
+      yield* provisionWorkers(input, existing)
       console.log(`tumaata bootstrap already exists for tenant '${existing.slug}'.`)
 
       return
@@ -208,9 +145,14 @@ const provision = (input: BootstrapEnvironment) =>
     if (result === undefined) {
       const tenant = yield* auth.findTenantBySlug(input.tenantSlug)
 
-      if (tenant !== undefined) yield* ensureMembershipAndCapabilities(principal, tenant.id)
+      if (tenant !== undefined) {
+        yield* ensureMember({ userAccountId: user.id, tenantId: tenant.id }, bootstrapCapabilities)
+        yield* provisionWorkers(input, tenant)
+      }
+
       console.log(`tumaata bootstrap already exists for tenant '${input.tenantSlug}'.`)
     } else {
+      yield* provisionWorkers(input, result.tenant)
       console.log(`tumaata bootstrap provisioned tenant '${result.tenant.slug}' for ${user.email}.`)
     }
   })

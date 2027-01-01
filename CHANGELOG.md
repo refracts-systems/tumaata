@@ -34,7 +34,7 @@ major version is 0, a minor version may break what came before.
 **Breaking**
 
 - The former product name is gone from variables, headers, and packages.
-- The entry profile signs in through ZITADEL, and events need a worker of their own.
+- The entry profile signs in through ZITADEL, and events need a worker of their own, which it starts.
 - A change of a credit limit, payment term, or another rule needs a reason.
 
 [Full notes](./.github/release-notes/v0.5.0.md)

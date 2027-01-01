@@ -18,7 +18,7 @@ rotates the tables.
 pnpm run event-worker
 ```
 
-Every installation needs at least one. It serves all tenants, needs only `DATABASE_URL`, and several
+Every installation needs at least one, and the entry profile starts it. It serves all tenants, needs only `DATABASE_URL`, and several
 may run at once. While none runs, events wait and nothing is lost.
 
 When it starts, it subscribes each consumer. A consumer that is new to PgQue also gets the outbox events

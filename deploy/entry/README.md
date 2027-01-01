@@ -3,7 +3,7 @@
 This Compose profile is the executable self-hosted `entry + postgresql` path.
 It starts PostgreSQL 19.0, applies migrations, starts ZITADEL as the identity provider
 ([ADR-0169](../../docs/decisions/0169-select-the-identity-provider-by-deployment-model.md)), then
-starts the API and worker.
+starts the API and the [workers](#workers). It does not serve the web application yet.
 TigerBeetle settings are intentionally absent.
 
 ```sh
@@ -48,6 +48,9 @@ Start the web application with `pnpm --filter @tumaata/web run dev`, open `http:
 and sign in as `admin@example.test`. ZITADEL asks for a new password. Set `TUMAATA_BOOTSTRAP_EMAIL`
 before the first start to use another address. A person added in ZITADEL later has no access until
 tumaata maps their issuer and subject to an account with a membership.
+
+`bootstrap` also makes the accounts of the workers and writes the tenant they serve. Until it has run, they wait and
+say so in their log.
 
 To run the API from the source on the host instead, stop the one in Compose and take over its
 settings, which hold no secret:
@@ -105,6 +108,29 @@ pnpm exec varlock run -- docker compose -f deploy/entry/compose.yaml run --rm --
 
 The key for this, `operator.key` in the `tumaata-entry-identity-secrets` volume, can change any user in ZITADEL. The
 API never sees it.
+
+## Workers
+
+| Service | What stops without it | Serves |
+| --- | --- | --- |
+| `event-worker` | [Events](../../docs/operations/event-delivery.md) wait, so an escalation causes no e-mail | Every tenant |
+| `worker` | Financial operations wait | The tenant of `bootstrap` |
+| `situations-worker` | Nothing late is found or escalated, and quotations do not expire | The tenant of `bootstrap` |
+| `email-worker` | Orders, reminders, and escalations are not sent | The tenant of `bootstrap` |
+
+The first three start by themselves. E-mail needs a relay: set the variables of
+[E-mail delivery](../../docs/operations/email-delivery.md), all but the tenant and the account, and start it with
+
+```sh
+pnpm exec varlock run -- docker compose -f deploy/entry/compose.yaml --profile email up
+```
+
+`bootstrap` makes two accounts in the first tenant, `situations-worker@<tenant>.invalid` and
+`email-worker@<tenant>.invalid`, each with the rights its work needs. Nobody can sign in with them; leave it so, because
+the first one holds rights to decide on access, which it needs to see what waits for a decision. When a log says
+`situations worker may not read this type`, run `bootstrap` once more.
+
+**A stack from before 2027-01-01:** run `bootstrap` once more, or `worker` waits. `WORKER_TENANT_ID` is not read here any more.
 
 ## Emergency sign-in
 

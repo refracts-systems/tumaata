@@ -82,12 +82,16 @@ const runDetector = (input: Input, payload: Schema.Json) =>
 
     const situations = yield* SituationsService
 
-    yield* situations.detect({
+    const { outcomes } = yield* situations.detect({
       principal: input.principal,
       tenantId: input.tenantId,
       legalEntityId,
       type,
     })
+
+    if (outcomes.some(({ status }) => status === "denied")) {
+      yield* Effect.logWarning("situations worker may not read this type", type)
+    }
 
     // A worker that was away skips the windows it missed.
     const current = Math.floor((yield* databaseNow) / input.windowMs)
