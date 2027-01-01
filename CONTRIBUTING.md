@@ -26,15 +26,7 @@ Use the [commit-message standard](./docs/development/commit-message-guidelines.m
 for every commit created in this repository. After installing dependencies, run
 `pnpm run lefthook:install` to enable the local formatter and commit-message checks.
 
-## Pull Request Checklist
+## Pull requests
 
-- [ ] The scope is clear and contains no unrelated refactor.
-- [ ] Module ownership is preserved.
-- [ ] Business failures remain typed and exhaustive.
-- [ ] Transactions and invariants were reviewed.
-- [ ] Authorization and tenant isolation were reviewed.
-- [ ] Tests cover behavior, edge cases, and failure paths.
-- [ ] Documentation was updated or marked unnecessary.
-- [ ] Commit messages follow the repository standard.
-- [ ] An ADR was added when architecture changed.
-- [ ] No secrets or sensitive data were introduced.
+A new pull request starts with the [template](./.github/pull_request_template.md), which holds the checklist. Report a
+vulnerability as [`SECURITY.md`](./SECURITY.md) says, never in a pull request.

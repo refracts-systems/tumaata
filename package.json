@@ -37,7 +37,7 @@
     "fallow:boundaries": "npx --no-install fallow dead-code --boundary-violations",
     "fallow:fix:dry-run": "npx --no-install fallow fix --dry-run",
     "skills:check": "tsx tooling/check-agent-skills.ts",
-    "release:metadata": "varlock run -- tsx tooling/release-check.ts",
+    "release:metadata": "node tooling/release-check.ts",
     "fmt:check": "oxfmt --check --no-error-on-unmatched-pattern \"**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,jsonc,json5}\"",
     "fmt": "oxfmt --write --no-error-on-unmatched-pattern \"**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,jsonc,json5}\"",
     "lint": "oxlint --disable-nested-config --deny-warnings --report-unused-disable-directives .",
@@ -47,6 +47,7 @@
     "boundary:lint": "varlock run -- ast-grep scan apps framework erp extensions tooling tests && pnpm run fallow:boundaries && pnpm run architecture:check && varlock run -- tsx tooling/schema-ownership.ts && varlock run -- tsx tooling/tailwind-classes.ts && varlock run -- tsx tooling/typed-fields.ts",
     "postgres19:rehearse": "varlock run -- tsx tooling/postgresql-19/rehearse.ts",
     "production:artifacts": "varlock run -- tsx tooling/production/artifacts.ts",
+    "production:try": "varlock run -- vitest run --project repository tests/production erp/runtime/worker/invoice-render-conformance.test.ts",
     "boundary:test": "ast-grep test --skip-snapshot-tests",
     "check": "varlock run -- pnpm run contracts && varlock run -- tsc --noEmit -p tsconfig.json && varlock run -- tsc --noEmit -p packages/skullet/tsconfig.json && varlock run -- tsc --noEmit -p packages/lingui-solid/tsconfig.json && varlock run -- tsc --noEmit -p packages/squircle-solid/tsconfig.json && varlock run -- tsc --noEmit -p packages/elkjs/tsconfig.json && varlock run -- pnpm --filter @tumaata/web run check"
   },

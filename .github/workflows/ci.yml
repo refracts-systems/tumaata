@@ -5,10 +5,17 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The release workflow runs the same checks on the commit that it is about to publish.
+  workflow_call:
+    inputs:
+      ref:
+        description: "The commit to check"
+        required: true
+        type: string
 
 # A newer commit on the same pull request cancels the run it replaces; main runs are never cancelled.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ inputs.ref && format('release-{0}', inputs.ref) || github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -24,6 +31,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.ref }}
           fetch-depth: 0
 
       - name: Setup Node
@@ -41,6 +49,8 @@ jobs:
         run: pnpm exec varlock load --agent
 
       - name: Commit and PR message validation
+        # Every commit of a release passed this on its way to main.
+        if: ${{ !inputs.ref }}
         env:
           BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.event.after }}
@@ -120,6 +130,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -163,6 +175,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.ref }}
           fetch-depth: 0
 
       - name: Look for a change of the engine
@@ -192,6 +205,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Install Nix
         uses: cachix/install-nix-action@v31

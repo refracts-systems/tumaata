@@ -121,12 +121,19 @@ export const superviseInvoiceRenderChild = (
     })
   })
 
+/** The production bundle has the child next to it as JavaScript, which needs no loader. */
+const childPath = fileURLToPath(
+  import.meta.url.endsWith(".ts")
+    ? new URL("./invoice-render-child.ts", import.meta.url)
+    : new URL("./invoice-render-child.js", import.meta.url),
+)
+
 /** One process for one invoice, without the environment of the worker. */
-export const spawnInvoiceRenderChild = () =>
-  fork(fileURLToPath(new URL("./invoice-render-child.ts", import.meta.url)), [], {
+export const spawnInvoiceRenderChild = (path = childPath) =>
+  fork(path, [], {
     // V8 counts the memory of the engine too: at 256 it collects without end, and 1,000 lines take
     // three times as long. What bounds the process is its memory cgroup.
-    execArgv: ["--max-old-space-size=384", "--import", "tsx"],
+    execArgv: ["--max-old-space-size=384", ...(path.endsWith(".ts") ? ["--import", "tsx"] : [])],
     env: {
       PATH: process.env["PATH"] ?? "",
       SystemRoot: process.env["SystemRoot"] ?? "",

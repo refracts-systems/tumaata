@@ -1,0 +1,16 @@
+name: Something is missing
+description: Work that tumaata cannot do yet
+labels: [enhancement]
+body:
+  - type: textarea
+    id: work
+    attributes:
+      label: What work are you trying to do?
+      description: Describe the work, not the screen. Who does it, how often, and what goes wrong without it?
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How do you do it today?
+      description: A spreadsheet, another system, or paper. This tells us more than a list of features.
