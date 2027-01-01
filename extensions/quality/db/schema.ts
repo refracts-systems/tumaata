@@ -102,6 +102,10 @@ export const categoryInspectionRules = qualitySchema.table(
   ],
 )
 
+/** What a search reads of an inspection; the expression of its index. */
+export const inspectionSearchText = (table: { readonly number: AnyPgColumn }) =>
+  sql`${table.number}`
+
 /** Goods that wait for a decision, with the rule as it was when they came. */
 export const inspections = qualitySchema.table(
   "inspections",
@@ -139,6 +143,13 @@ export const inspections = qualitySchema.table(
     index("inspections_supplier_idx")
       .on(table.tenantId, table.itemId, table.supplierPartyId, table.createdAt)
       .where(sql`${table.supplierPartyId} is not null`),
+    index("inspections_source_idx")
+      .on(table.tenantId, table.sourceId)
+      .where(sql`${table.sourceId} is not null`),
+    index("inspections_search_idx").using(
+      "gin",
+      sql`system.search_vector(${inspectionSearchText(table)})`,
+    ),
     check("inspections_quantity_check", sql`${table.quantity} > 0`),
     check(
       "inspections_sample_check",
@@ -284,6 +295,13 @@ export const recallContactMethod = qualitySchema.enum("recall_contact_method", [
   "message",
 ])
 
+/** What a search reads of a recall; the expression of its index. */
+export const recallSearchText = (table: {
+  readonly number: AnyPgColumn
+  readonly reference: AnyPgColumn
+  readonly reason: AnyPgColumn
+}) => sql`(${table.number} || ' ' || coalesce(${table.reference}, '') || ' ' || ${table.reason})`
+
 /** Goods taken back from the market (ADR-0230). Who has them is read from their movements, not kept here. */
 export const recalls = qualitySchema.table(
   "recalls",
@@ -310,6 +328,7 @@ export const recalls = qualitySchema.table(
     unique("recalls_tenant_id_id_key").on(table.tenantId, table.id),
     unique("recalls_number_key").on(table.tenantId, table.legalEntityId, table.number),
     index("recalls_open_idx").on(table.tenantId, table.openedAt),
+    index("recalls_search_idx").using("gin", sql`system.search_vector(${recallSearchText(table)})`),
     check("recalls_reason_check", sql`${table.reason} ~ '\\S'`),
     check("recalls_reference_check", sql`${table.reference} ~ '\\S'`),
     check(

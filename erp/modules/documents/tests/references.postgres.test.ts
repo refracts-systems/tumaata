@@ -168,6 +168,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             type: "procurement.purchase_order" as const,
             id: drafted.purchaseOrderId,
             number: null,
+            name: null,
             state: "draft",
             legalEntityId,
             partyId: vendor.partyId,

@@ -163,6 +163,11 @@ meanwhile stays where it is. Returning needs a reason and changes no ticket.
 A ticket whose subject type starts with `approvals.` is refused (`TicketSubjectRefused`), and the
 database check `tickets_subject_not_approval_check` refuses it when written directly.
 
+### `HD-OBJ-1` A ticket shows beside its document only to who may read the ticket
+
+The chain of a document, the search, and a list of work show a ticket to its requester, its assignee, and whoever may
+read the tickets of its legal entity (ADR-0314). For everybody else it is not there, also when they may read the document.
+
 ### `HD-RET-1` A ticket opens a customer return and leaves it to Sales
 
 The assignee, or whoever may resolve the ticket, opens a customer return from an unresolved ticket. Sales

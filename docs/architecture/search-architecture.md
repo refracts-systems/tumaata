@@ -124,7 +124,10 @@ modules.
 
 The search of Ctrl K asks the public list of every owner and copies nothing
 ([ADR-0300](../decisions/0300-search-numbers-and-names-by-asking-every-list.md)). Each owner checks the rights of
-the caller, and a new document is found at once. Serials come from Inventory by any part of them, through a trigram index. A projection as below replaces it only when a measurement
+the caller, and a new document is found at once. Serials come from Inventory by any part of them, through a trigram index.
+An installed extension adds its own kinds, such as tickets, with a source that checks the rights in the same way
+([ADR-0314](../decisions/0314-let-an-extension-show-its-things-in-the-search-and-beside-documents.md)).
+A projection as below replaces it only when a measurement
 shows the need, or for texts that no list has, such as attachments.
 
 ```text

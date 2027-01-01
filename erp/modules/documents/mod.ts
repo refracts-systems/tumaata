@@ -17,6 +17,7 @@ export {
   ReceivableStage,
   ReferencedDocument,
   ReferencesInput,
+  RelatedObject,
   LotTrace,
   LotTraceInput,
   SerialLookupInput,
@@ -35,6 +36,17 @@ export type {
 export { DocumentNotFound } from "./src/errors.ts"
 
 export { DocumentsLive, makeDocumentsService } from "./src/layers.ts"
+
+export {
+  contributeObjects,
+  NoObjectSourcesLive,
+  type ObjectEntry,
+  ObjectKind,
+  type ObjectScope,
+  type ObjectSource,
+  ObjectSources,
+  ObjectTypes,
+} from "./src/objects.ts"
 
 export { DocumentsModule } from "./manifest.ts"
 

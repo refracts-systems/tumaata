@@ -1,3 +1,4 @@
+import * as Arr from "effect/Array"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
@@ -16,6 +17,7 @@ import { ProductList } from "../../product/mod.ts"
 import { SalesLists } from "../../sales/mod.ts"
 import { PaymentList } from "../../settlement/mod.ts"
 import { type CommonFailure, DocumentsService, LookupCandidate } from "./contract.ts"
+import { type ObjectSource, ObjectSources } from "./objects.ts"
 
 /** The most results of one list; the rest is in the list itself, with the same words. */
 export const maxFoundPerList = 5
@@ -49,7 +51,8 @@ export const Search = Schema.Struct({
   found: Schema.Array(
     Schema.Struct({
       /**
-       * The list to open for the rest, for example `sales.order`. `inventory.serial` has none: the units
+       * The list to open for the rest, for example `sales.order`, or the kind of an extension, such as
+       * `helpdesk.ticket`. `inventory.serial` has none: the units
        * are found by a part of their serial, and a longer part finds fewer.
        */
       list: Schema.String,
@@ -114,6 +117,36 @@ const asking =
     )
   }
 
+/** Asks the source of an extension, like a list (ADR-0314). */
+const askSource = (
+  { principal, tenantId, legalEntityId, text }: Schema.Schema.Type<typeof SearchInput>,
+  { type, search }: ObjectSource,
+) =>
+  search === undefined
+    ? Effect.succeed([])
+    : search({ principal, tenantId, legalEntityId }, { text, limit: maxFoundPerList + 1 }).pipe(
+        Effect.map((entries) => [
+          {
+            list: type,
+            more: entries.length > maxFoundPerList,
+            results: entries
+              .slice(0, maxFoundPerList)
+              .map(({ id, number, name, state, date }): SearchResult => ({
+                ...unknown,
+                id,
+                number,
+                name,
+                state,
+                date,
+              })),
+          },
+        ]),
+        Effect.catchTag("AuthorizationDenied", () => Effect.succeed([])),
+      )
+
+/** The most references that one question takes. */
+const maxReferences = 100
+
 /** Not a list to open: units are found by their number only. */
 const serialList = "inventory.serial"
 
@@ -136,6 +169,7 @@ export const DocumentSearchLive = Layer.effect(
     const payments = yield* PaymentList
     const journals = yield* JournalList
     const stock = yield* StockKeepingService
+    const sources = yield* ObjectSources
 
     /** Serials by a part of them: a number, so nothing is corrected (ADR-0306). */
     const serials = ({ principal, tenantId, text }: Schema.Schema.Type<typeof SearchInput>) =>
@@ -180,13 +214,14 @@ export const DocumentSearchLive = Layer.effect(
         ...units.flatMap(({ issuedBy }) => (issuedBy?.type === "sales.delivery" ? [issuedBy] : [])),
       ]
 
-      const answers =
-        references.length === 0
-          ? []
-          : yield* documents.references({ principal, tenantId, references })
+      const answers = yield* Effect.forEach(Arr.chunksOf(references, maxReferences), (part) =>
+        documents.references({ principal, tenantId, references: part }),
+      )
 
       return new Map(
-        answers.flatMap(({ id, document }) => (document === null ? [] : [[id, document] as const])),
+        answers
+          .flat()
+          .flatMap(({ id, document }) => (document === null ? [] : [[id, document] as const])),
       )
     })
 
@@ -196,7 +231,7 @@ export const DocumentSearchLive = Layer.effect(
         const ask = asking(input)
         const { principal, tenantId, text } = input
 
-        const [exact, units, lists] = yield* Effect.all(
+        const [exact, units, lists, contributed] = yield* Effect.all(
           [
             documents.lookup({ principal, tenantId, number: text }).pipe(
               Effect.map(({ candidates }) => candidates),
@@ -254,21 +289,29 @@ export const DocumentSearchLive = Layer.effect(
               ],
               { concurrency: 4 },
             ),
+            Effect.forEach(sources, (source) => askSource(input, source), { concurrency: 2 }).pipe(
+              Effect.map((answers) => answers.flat().filter(({ results }) => results.length > 0)),
+            ),
           ],
           { concurrency: 2 },
         )
 
         const [first, ...others] = lists
 
-        // Only a caller who may read none of them is told so.
+        // Only a caller who may read none of them is told so; an extension may show a person their own work.
         if (
+          contributed.length === 0 &&
           first.denial !== undefined &&
           [...others, units.asked].every(({ denial }) => denial !== undefined)
         ) {
           return yield* Effect.fail(first.denial)
         }
 
-        const found = [...lists, units.asked].filter(({ results }) => results.length > 0)
+        const found = [
+          ...[...lists, units.asked].filter(({ results }) => results.length > 0),
+          ...contributed,
+        ]
+
         const details = yield* describe(input, found, units.units)
         const deliveries = new Map(units.units.map(({ id, issuedBy }) => [id, issuedBy?.id]))
         const shown = new Set(found.flatMap(({ results }) => results.map(({ id }) => id)))

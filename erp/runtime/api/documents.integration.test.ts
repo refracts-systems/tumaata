@@ -13,10 +13,12 @@ import {
   DocumentNotFound,
   DocumentSearch,
   DocumentsService,
+  ObjectTypes,
   type DocumentChainType,
   type DocumentsServiceContract,
 } from "../../modules/documents/mod.ts"
 import { DocumentsHttpHandlers } from "../../modules/documents/http.ts"
+import { objectTypes } from "../objects.ts"
 import { ApiNotFound, BearerAuth, CurrentPrincipal, TumaataApi } from "./api.ts"
 
 const tenantId = "018f5000-0000-7000-8000-000000000001"
@@ -37,6 +39,8 @@ const chain: DocumentChainType = {
       current: true,
     },
   ],
+  related: [],
+  moreRelated: false,
 }
 
 const TestHttpServices = Layer.mergeAll(Path.layer, Etag.layerWeak, HttpPlatform.layer).pipe(
@@ -87,6 +91,7 @@ it.layer(TestHttpServices)("document chain API contract", (it) => {
         Layer.provide(bearer),
         Layer.provide(Layer.succeed(DocumentsService, documents)),
         Layer.provide(Layer.succeed(DocumentSearch, partial<DocumentSearch>()({}))),
+        Layer.provide(Layer.succeed(ObjectTypes, objectTypes)),
       )
 
       const client = yield* HttpApiTest.groups(TumaataApi, ["Documents"]).pipe(
@@ -111,6 +116,17 @@ it.layer(TestHttpServices)("document chain API contract", (it) => {
       assert.deepStrictEqual(
         yield* client.Documents.documentReferences({ headers, payload: { references } }),
         [{ type: "sales.order", id: orderId, access: "denied", document: null }],
+      )
+
+      const kinds = yield* client.Documents.objectTypes({})
+
+      assert.deepStrictEqual(
+        kinds.find(({ type }) => type === "sales.order"),
+        {
+          type: "sales.order",
+          words: { id: "Pesanan penjualan", en: "Sales order" },
+          read: "sales.order.read",
+        },
       )
 
       const absent = yield* Effect.flip(

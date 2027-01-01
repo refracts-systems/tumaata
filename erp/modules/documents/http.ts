@@ -27,6 +27,8 @@ import {
   FlowEntryType,
   LotTrace,
   Lookup,
+  ObjectKind,
+  ObjectTypes,
   PayableStage,
   Pipeline,
   ReceivableStage,
@@ -136,6 +138,13 @@ export const DocumentsHttpGroup = HttpApiGroup.make("Documents")
       error: ApiErrors,
     }).middleware(BearerAuth),
   )
+  .add(
+    // The same for every tenant: what this build of tumaata has (ADR-0313).
+    HttpApiEndpoint.get("objectTypes", "/documents/object-types", {
+      success: Schema.Array(ObjectKind),
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
 
 const DocumentsHttpApi = moduleApi(DocumentsHttpGroup)
 
@@ -152,6 +161,7 @@ export const DocumentsHttpHandlers = HttpApiBuilder.group(
     Effect.gen(function* () {
       const documents = yield* DocumentsService
       const everywhere = yield* DocumentSearch
+      const kinds = yield* ObjectTypes
 
       return handlers
         .handle(
@@ -270,5 +280,6 @@ export const DocumentsHttpHandlers = HttpApiBuilder.group(
             )
           }),
         )
+        .handle("objectTypes", () => Effect.succeed(kinds))
     }),
 )

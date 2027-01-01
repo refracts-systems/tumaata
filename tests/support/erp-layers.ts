@@ -56,7 +56,12 @@ import {
   PartyBalancesLive,
   BillPayableTerms,
 } from "../../erp/modules/billing/mod.ts"
-import { DocumentSearchLive, DocumentsLive } from "../../erp/modules/documents/mod.ts"
+import {
+  DocumentSearchLive,
+  DocumentsLive,
+  NoObjectSourcesLive,
+  type ObjectSource,
+} from "../../erp/modules/documents/mod.ts"
 import { GovernanceLive } from "../../extensions/governance/mod.ts"
 import {
   HelpdeskLive,
@@ -171,6 +176,12 @@ export const erpChainLayers = (
   grants: ReadonlyArray<Grant>,
   /** Replaces the given grants, for a test that needs grants stored in PostgreSQL. */
   stored?: AuthorizationServiceContract,
+  /** What extensions show; their tables have to be there, so a test names them. */
+  objects: Layer.Layer<
+    ReadonlyArray<ObjectSource>,
+    never,
+    AuthorizationServiceContract | typeof Database.Service
+  > = NoObjectSourcesLive,
 ) => {
   const database = Layer.succeed(Database, makePostgresDatabase(client))
 
@@ -469,6 +480,8 @@ export const erpChainLayers = (
     ),
   )
 
+  const objectSources = objects.pipe(Layer.provide(platform))
+
   const documents = DocumentsLive.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -482,12 +495,13 @@ export const erpChainLayers = (
         approvals,
         party,
         exchangeRates,
+        objectSources,
       ),
     ),
   )
 
   const documentSearch = DocumentSearchLive.pipe(
-    Layer.provide(Layer.mergeAll(documents, billList, documentLists, stock)),
+    Layer.provide(Layer.mergeAll(documents, billList, documentLists, stock, objectSources)),
   )
 
   const orgUnits = OrgUnitsLive.pipe(Layer.provide(platform))

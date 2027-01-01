@@ -26,7 +26,9 @@ CREATE TABLE "helpdesk"."tickets" (
   CONSTRAINT "tickets_title_check" CHECK ("title" ~ '[^[:space:]]')
 );
 --> statement-breakpoint
-CREATE INDEX "tickets_idx" ON "helpdesk"."tickets" ("tenant_id");`
+CREATE INDEX "tickets_idx" ON "helpdesk"."tickets" ("tenant_id");
+--> statement-breakpoint
+CREATE INDEX "tickets_search_idx" ON "helpdesk"."tickets" USING gin (system.search_vector(("number" || ' ' || "title")));`
 
     assert.deepStrictEqual(failuresOf(sql), [])
   }),
@@ -42,6 +44,10 @@ it.effect("refuses each way an extension can reach into core", () =>
       `CREATE TABLE "a" ("tenant_id" uuid);`,
       `CREATE SCHEMA "other";`,
       `CREATE EXTENSION ltree;`,
+      // ADR-0314 opens one function of the core, and only to an index.
+      `CREATE INDEX "i" ON "helpdesk"."tickets" (system.search_number("number"));`,
+      `CREATE INDEX "i" ON "system"."migrations" USING gin (system.search_vector("name"));`,
+      `CREATE VIEW "helpdesk"."v" AS SELECT system.search_vector("title") FROM "helpdesk"."tickets";`,
       `GRANT SELECT ON "helpdesk"."tickets" TO someone;`,
       `CREATE TABLE "helpdesk"."no_tenant" ("id" uuid);`,
     ]

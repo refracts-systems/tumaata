@@ -31,4 +31,6 @@ export {
 
 export { GovernanceLive, makeGovernanceService } from "./src/layers.ts"
 
+export { DecisionObjectsLive } from "./src/objects.ts"
+
 export { GovernanceModule } from "./manifest.ts"

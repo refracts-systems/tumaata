@@ -4,7 +4,7 @@ import { HelpdeskCapabilities } from "./src/capabilities.ts"
 export const HelpdeskModule = defineModule({
   name: "helpdesk",
   layer: "extensions",
-  dependsOn: ["sales", "situations"],
+  dependsOn: ["documents", "sales", "situations"],
   schemas: ["helpdesk"],
   capabilities: HelpdeskCapabilities,
   objects: [

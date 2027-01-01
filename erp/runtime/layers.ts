@@ -172,7 +172,7 @@ import {
   PaymentListLive,
   SettlementLive,
 } from "../modules/settlement/mod.ts"
-import { DocumentSearchLive, DocumentsLive } from "../modules/documents/mod.ts"
+import { DocumentSearchLive, DocumentsLive, ObjectTypes } from "../modules/documents/mod.ts"
 import {
   SituationMemberWorkLive,
   SituationsLive,
@@ -200,6 +200,7 @@ import {
 } from "../modules/party/mod.ts"
 import { OnboardingLive } from "../modules/onboarding/mod.ts"
 import { approvalSubjectsOf, ExtensionContributionsLive } from "./extensions.ts"
+import { objectTypes } from "./objects.ts"
 import { ErpExtensionServicesLive } from "./extensions.gen.ts"
 import { XlsxReaderLive } from "./spreadsheet/xlsx-reader.ts"
 
@@ -742,6 +743,7 @@ export const serviceLayers = (
         ApprovalServiceLive,
         PartyLive,
         ExchangeRateServiceLive,
+        ContributionsLive,
       ),
     ),
   )
@@ -753,6 +755,7 @@ export const serviceLayers = (
         BillListServiceLive,
         DocumentListsLive,
         StockKeepingServiceLive,
+        ContributionsLive,
       ),
     ),
   )
@@ -969,6 +972,7 @@ export const serviceLayers = (
     SettlementServiceLive,
     DocumentSearchServiceLive,
     DocumentsServiceLive,
+    Layer.succeed(ObjectTypes, objectTypes),
     SituationsServiceLive,
     EmailPreferenceLive.pipe(Layer.provide(BusinessRequirements)),
     EscalationEmailServiceLive,

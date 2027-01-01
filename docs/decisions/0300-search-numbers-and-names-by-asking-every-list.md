@@ -7,6 +7,7 @@
 - Compatible with: ADR-0015, ADR-0027, ADR-0167, ADR-0201, ADR-0288, ADR-0299
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0314 (the sources of extensions are asked too)
 - Changes: `docs/architecture/search-architecture.md`
 
 > **Related documents**

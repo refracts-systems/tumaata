@@ -4,7 +4,7 @@ import { GovernanceCapabilities } from "./src/capabilities.ts"
 export const GovernanceModule = defineModule({
   name: "governance",
   layer: "extensions",
-  dependsOn: [],
+  dependsOn: ["documents"],
   schemas: ["governance"],
   capabilities: GovernanceCapabilities,
   objects: [
