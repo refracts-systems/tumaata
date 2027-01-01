@@ -528,7 +528,7 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 <main style="max-width:1080px;margin:0;padding:40px 28px 32px">
 <div class="eyebrow">Cari</div>
 <h1 class="minc" style="margin:8px 0 6px;font-size:34px;font-weight:600;line-height:1.2">Cari dokumen, pihak, barang, atau beri perintah</h1>
-<p style="margin:0 0 18px;font-size:16px;line-height:1.5;color:#4A4A52;max-width:820px">Ketik nomor, nama, atau kalimat biasa, salah ketik juga boleh. Hasil dan perintah mengikuti izin Anda.</p>
+<p style="margin:0 0 18px;font-size:16px;line-height:1.5;color:#4A4A52;max-width:820px">Ketik nomor, nama, atau kalimat biasa, salah ketik juga boleh. Untuk nomor seri, sebagian saja cukup. Hasil dan perintah mengikuti izin Anda.</p>
 
 <div data-sb="1" data-sk="ok" class="qrow">
 <label for="q" style="position:absolute;left:-9999px">Cari objek atau beri perintah</label>
@@ -677,7 +677,17 @@ class Component extends DCLogic {
     const PO371 = { g: 'Dokumen', tag: 'PRC', code: 'PO/2026/00371', what: 'Sinar Jaya, Rp 184,5 jt, menunggu persetujuan', hint: 'buka dokumen', href: D, st: 'Menunggu persetujuan', per: 'Desember 2026', pk: 'Sinar Jaya', be: JKT, tgl: '2026-12-08', nilai: 184.5 };
     const B518 = { g: 'Dokumen', tag: 'FIN', code: 'BILL/2026/00518', what: 'Sinar Jaya, Rp 46,2 jt, jatuh tempo 28 Nov, lewat 12 hari', hint: 'buka dokumen', href: D, st: 'Belum dibayar', per: 'November 2026', pk: 'Sinar Jaya', be: JKT, tgl: '2026-11-14', nilai: 46.2 };
     const SJ = { g: 'Pihak', tag: 'Org', code: 'Sinar Jaya', what: 'Pemasok material, 6 PO tahun ini, utang terbuka Rp 59 jt', hint: 'buka pihak', href: 'E28-daftar-data.dc.html#pemasok', pk: 'Sinar Jaya' };
+    // Nomor seri: cukup potongannya, tanpa tanda baca dan besar kecil huruf. Tidak pernah ditebak, karena nomor yang mirip adalah unit lain.
+    const SN = (code, what, st, o) => R(Object.assign({ g: 'Barang', tag: 'INV', code, what: 'Kipas angin KA-40, ' + what, hint: 'buka unit', href: 'L5-riwayat-serial.dc.html#' + code, st, sn: true }, o));
+    const UNIT = [
+      SN('KA40-0001', 'dikirim ke PT Abadi Sentosa 24 Nov 2026', 'Sudah keluar', { pk: 'PT Abadi Sentosa', tgl: '2026-11-24' }),
+      SN('KA40-0107', 'masih di gudang', 'Di stok'),
+      SN('KA40-0222', 'sudah keluar', 'Sudah keluar'),
+      SN('KA40-0310', 'diretur ke pemasok', 'Diretur ke pemasok'),
+      SN('KA40-0999', 'hilang', 'Hilang')
+    ];
     const SC = {
+      '40-01': { label: '40-01', mode: 'nomor', items: [Object.assign({}, UNIT[1], { why: 'Sebagian nomor seri', wk: 'exact', hlc: '40-01' })] },
       'po/2026/003': {
         label: 'PO/2026/003', mode: 'nomor',
         items: [
@@ -734,7 +744,7 @@ class Component extends DCLogic {
       R({ g: 'Dokumen', tag: 'FIN', code: 'INV/2026/01093', what: 'Faktur PT Abadi Sentosa, jatuh tempo besok, Rp 72 jt', hint: 'buka dokumen', href: D, st: 'Belum dibayar', per: 'November 2026', pk: 'PT Abadi Sentosa', be: JKT, tgl: '2026-11-11', nilai: 72 }),
       R({ g: 'Dokumen', tag: 'SAL', code: 'SO/2026/00412', what: 'Sales order PT Abadi Sentosa, Rp 412 jt', hint: 'buka dokumen', href: D, st: 'Dikonfirmasi', per: 'Desember 2026', pk: 'PT Abadi Sentosa', be: JKT, tgl: '2026-12-01', nilai: 412 }),
       R({ g: 'Dokumen', tag: 'SAL', code: 'RET/2026/00031', what: 'Retur 2 unit KA-40 dari PT Abadi Sentosa, Rp 4,8 jt', hint: 'buka di Pantau alur', href: 'E3-pantau-alur.dc.html', st: 'Diproses', per: 'Desember 2026', pk: 'PT Abadi Sentosa', be: SBY, tgl: '2026-12-06', nilai: 4.8 }),
-      R({ g: 'Barang', tag: 'INV', code: 'KA40-0001', what: 'Serial, dikirim ke PT Abadi Sentosa lewat DO/2026/00981', hint: 'riwayat serial', href: 'L5-riwayat-serial.dc.html', pk: 'PT Abadi Sentosa', be: SBY }),
+      ...UNIT,
       R({ g: 'Barang', tag: 'INV', code: 'SKU-0221', what: 'Semen Portland 50 kg, stok 38, di bawah batas aman 120', hint: 'buka barang', href: D, be: JKT }),
       R({ g: 'Aksi', tag: 'Aksi', code: 'Buka Pelanggan', what: 'Semua pelanggan PT ini', hint: 'layar', href: 'E28-daftar-data.dc.html#pelanggan' }),
       R({ g: 'Aksi', tag: 'Aksi', code: 'Buka Daftar harga', what: 'Harga jual per daftar', hint: 'layar', href: 'E14-daftar-harga.dc.html' }),
@@ -751,10 +761,11 @@ class Component extends DCLogic {
     const sc = SC[needle];
     const lev = (a, b) => { const m = a.length, n = b.length; const d = Array.from({ length: m + 1 }, (_, i) => [i].concat(Array(n).fill(0))); for (let j = 1; j <= n; j++) d[0][j] = j; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; };
     const VOCAB = Array.from(new Set(ALL.map((x) => (x.code + ' ' + x.what).toLowerCase()).join(' ').split(/[^a-z0-9/]+/).filter((w) => w.length > 3)));
-    const fixWord = (w) => { if (w.length < 4 || VOCAB.includes(w)) return w; let best = w, bd = 3; for (const v of VOCAB) { const d = lev(w, v); if (d < bd) { bd = d; best = v; } } return bd <= 2 ? best : w; };
+    const fixWord = (w) => { if (w.length < 4 || /\d/.test(w) || VOCAB.includes(w)) return w; let best = w, bd = 3; for (const v of VOCAB) { const d = lev(w, v); if (d < bd) { bd = d; best = v; } } return bd <= 2 ? best : w; };
     const words = (t) => t.split(/\s+/).filter(Boolean);
-    const match = (t) => ALL.filter((x) => { const hay = (x.code + ' ' + x.what).toLowerCase(); return words(t).every((w) => hay.includes(w)); }).map((x) => {
-      const inCode = words(t).every((w) => x.code.toLowerCase().includes(w));
+    const inti = (t) => t.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const match = (t) => ALL.filter((x) => { if (x.sn) return inti(t).length >= 3 && inti(x.code).includes(inti(t)); const hay = (x.code + ' ' + x.what).toLowerCase(); return words(t).every((w) => hay.includes(w)); }).map((x) => {
+      const inCode = words(t).every((w) => x.code.toLowerCase().includes(w)) || (!!x.sn && inti(x.code).includes(inti(t)));
       const at = (s) => { for (const w of [t].concat(words(t).sort((a, b) => b.length - a.length))) { const i = s.toLowerCase().indexOf(w); if (i >= 0) return s.slice(i, i + w.length); } return ''; };
       return Object.assign({}, x, { why: inCode ? 'Nomor atau nama' : 'Kata', wk: inCode ? 'exact' : '', hlc: at(x.code), hlw: inCode ? '' : at(x.what) });
     });
@@ -817,7 +828,7 @@ class Component extends DCLogic {
       .map(([t, src]) => ({ pre: t.slice(0, needle.length), rest: t.slice(needle.length), src, pick: () => set(Object.assign({ q: t }, reset)) })) : [];
 
     const isCmd = /^buat po/.test(needle);
-    const modeLabel = !needle ? '' : sc ? { nomor: 'nomor', kata: ts ? 'kata · salah ketik' : 'kata', kalimat: ts ? 'kalimat' : 'kata', perintah: 'perintah' }[sc.mode] : (corrected ? 'kata · salah ketik' : 'kata');
+    const modeLabel = !needle ? '' : sc ? { nomor: 'nomor', kata: ts ? 'kata · salah ketik' : 'kata', kalimat: ts ? 'kalimat' : 'kata', perintah: 'perintah' }[sc.mode] : base.length && base.every((x) => x.sn) ? 'nomor' : (corrected ? 'kata · salah ketik' : 'kata');
     const pgText = !ts && (engine === 'mati' || (sc && (sc.mode === 'kalimat' || sc.fix)))
       ? (engine === 'mati' ? 'Pencarian cepat sedang tidak jalan. Nomor dan nama tetap bisa dicari. ' : '') + 'Kalimat dicari kata demi kata. Salah ketik ditanyakan dulu, tidak langsung dibetulkan.'
       : '';
@@ -873,7 +884,8 @@ class Component extends DCLogic {
 // Status backend: hanya untuk peninjau kanvas. Isinya hasil pencocokan dengan kode, bukan bagian dari produk.
 {
   const P = Component.prototype, asli = P.renderVals, KATA = { ok: 'Ada', adj: 'Sesuaikan', new: 'Baru' };
-  const ISI = [["ok", "Cari nomor dokumen dan nomor seri", "/documents/lookup, /documents/serial"],
+  const ISI = [["ok", "Cari nomor dokumen", "/documents/lookup"],
+    ["ok", "Nomor seri dari potongannya, paling sedikit tiga huruf atau angka", "/documents/search (INV-TRK-13)"],
     ["ok", "Cari nama pihak, pelanggan, dan produk dari awal kata", "/parties, /sales/customers, /product/products (search)"],
     ["ok", "Hasil hanya yang boleh dibaca, dan izin dicek lagi saat dibuka", "ADR-0201"],
     ["ok", "Satu kotak untuk nomor dan nama, paling banyak lima hasil dari tiap daftar", "/documents/search (ADR-0300)"],

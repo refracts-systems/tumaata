@@ -80,7 +80,7 @@ The primary visual reference for the web application
     ([ADR-0161](../../decisions/0161-place-work-outside-flows-by-its-access-pattern.md)):
     `L1-insight`, `L2-persetujuan` (all approvals), and `L3-situasi` (all situations), opened from
     "Perlu tindakan"; `L4-tutup-buku-grup`, the group close with the scope picker;
-    `L5-riwayat-serial`, one serial's history from search; `L6-kasus-layanan`, service cases in
+    `L5-riwayat-serial`, the page of one unit, opened from search by its serial; `L6-kasus-layanan`, service cases in
     the service role's spine; `L7-email-eskalasi`, the escalation e-mail, opened from
     `L3-situasi`; and `L8-lot-dan-pelacakan`, lots and their expiry, receipts with lots or
     serials, and how each item is tracked, opened from search.
