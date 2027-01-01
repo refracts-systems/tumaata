@@ -8,6 +8,7 @@ export const RuleReadersLive = ruleReadersOf({
   "approvals.exception_team": "approvals.policy.read",
   "approvals.policy": "approvals.policy.read",
   "authorization.access_policy": "authorization.role.read",
+  "authorization.application": "authorization.tenant_membership.read",
   "authorization.duty_rule": "authorization.duty_rule.read",
   "authorization.sign_in_rules": "authorization.sign_in_rules.configure",
   "billing.bill_lookalikes": "billing.document.read",

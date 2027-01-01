@@ -12,6 +12,7 @@ import {
 } from "../../identity/mod.ts"
 import { omitUndefined } from "../../../foundation/mod.ts"
 import {
+  ApplicationAdmission,
   AuthService,
   CreateTenantInput,
   EmergencyAdmission,
@@ -56,6 +57,7 @@ export const makeAuthService = Effect.gen(function* () {
   const clock = yield* Clock.Clock
   const identityProvider = yield* Effect.serviceOption(IdentityProvider)
   const emergencyAdmission = yield* Effect.serviceOption(EmergencyAdmission)
+  const applicationAdmission = yield* Effect.serviceOption(ApplicationAdmission)
   const now = () => new Date(clock.currentTimeMillisUnsafe())
 
   const findTenantBySlug = Effect.fn("auth.findTenantBySlug")(function* (slug: string) {
@@ -242,10 +244,30 @@ export const makeAuthService = Effect.gen(function* () {
     } satisfies Schema.Schema.Type<typeof Principal>
   })
 
+  /** An application acts in the one tenant that installed it, and each request has to name that tenant. */
+  const authenticateApplication = (
+    admission: NonNullable<ReturnType<ApplicationAdmission["admit"]>>,
+    requested: string | undefined,
+  ) =>
+    Effect.flatMap(admission, ({ applicationId, tenantId }) =>
+      requested === tenantId
+        ? Effect.succeed({
+            userAccountId: applicationId,
+            sessionId: `application:${applicationId}`,
+            authentication: "application" as const,
+            tenantIds: [tenantId],
+          })
+        : Effect.fail(new InvalidSessionToken({})),
+    )
+
   const authenticate: AuthService["authenticate"] = Effect.fn("auth.authenticate")(function* (
     token: string,
     tenantId?: string,
   ) {
+    const application = Option.getOrUndefined(applicationAdmission)?.admit(token)
+
+    if (application !== undefined) return yield* authenticateApplication(application, tenantId)
+
     return yield* Option.match(identityProvider, {
       onNone: (): ReturnType<AuthService["authenticate"]> => authenticateLocal(token),
       onSome: (provider) => authenticateExternal(provider, token, tenantId),

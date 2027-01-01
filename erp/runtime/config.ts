@@ -1,6 +1,7 @@
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 import { omitUndefined } from "../../framework/foundation/mod.ts"
+import { SigningAlgorithm } from "../../framework/modules/auth/mod.ts"
 
 export const DeploymentProfile = Schema.Literals(["entry", "standard", "scale", "enterprise"])
 
@@ -11,20 +12,6 @@ const AuthenticationProfile = Schema.Literals(["transitional-local", "oidc"])
 type AuthenticationProfile = Schema.Schema.Type<typeof AuthenticationProfile>
 
 /** Signatures an issuer may be allowed to use. `none` and shared-secret `HS*` can never be listed. */
-const SigningAlgorithm = Schema.Literals([
-  "RS256",
-  "RS384",
-  "RS512",
-  "ES256",
-  "ES384",
-  "ES512",
-  "EdDSA",
-  "ML-DSA-65",
-  "ML-DSA-87",
-])
-
-export type SigningAlgorithm = Schema.Schema.Type<typeof SigningAlgorithm>
-
 const isSigningAlgorithm = Schema.is(SigningAlgorithm)
 
 export type TransitionalLocalAuthenticationConfiguration = {

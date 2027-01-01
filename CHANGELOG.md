@@ -26,6 +26,7 @@ major version is 0, a minor version may break what came before.
 - Imports of products, prices, addresses, payment terms, and opening stock, with a sign-off of the cutover.
 - Helpdesk, quality, governance, and the Indonesian localization as extensions that a build can leave out.
 - An extension of anybody brings its own permissions, roles, situations, and steps for flows, without a change in tumaata.
+- Outside applications sign in with a key of their own, for what an administrator approved, until they are removed.
 - Changes that a company turns on itself, upgrades rehearsed on a copy, and a build in every release.
 
 **Fixed**

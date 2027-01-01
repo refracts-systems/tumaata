@@ -97,6 +97,12 @@ Ending access does not end work. `GET /tenant-memberships/:userAccountId/work` c
 name, per kind and counted by its owner, for whoever holds `authorization.tenant_membership.read`. A situation whose owner
 can no longer own it goes back and escalates again (ADR-0229).
 
+An outside application is no member ([ADR-0311](../decisions/0311-let-an-outside-application-sign-in-with-its-own-key.md)). It holds
+only what an administrator approved from its manifest, in the whole tenant or in some legal entities. It is never in a list of holders, and no
+role, team, or direct grant reaches it. What an application can be given at all is the list in
+`framework/modules/authorization/src/application-capabilities.ts`, which leaves out paying, posting, stock, approvals, and access.
+`GET /applications` shows the last day it used each capability.
+
 Roles bundle capabilities but do not make the final decision. Scope is metadata on a grant or
 policy, not part of the role or capability identifier.
 

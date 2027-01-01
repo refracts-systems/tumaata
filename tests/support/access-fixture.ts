@@ -10,6 +10,8 @@ import { PartyGrantLegalEntitiesLive } from "../../erp/modules/party/mod.ts"
 import { MemberManagersLive } from "../../erp/runtime/adapters/access-review-managers.ts"
 import { IdentityMembershipAccessLive } from "../../erp/runtime/adapters/identity-membership-access.ts"
 import {
+  ApplicationService,
+  ApplicationsLive,
   AuthorizationService,
   type CapabilityType,
   makeAuthorizationService,
@@ -28,7 +30,7 @@ import {
   MembershipManagerService,
 } from "../../framework/modules/identity/mod.ts"
 
-type Access = "membership" | "role" | "team" | "denied"
+type Access = "membership" | "role" | "team" | "application" | "denied"
 
 const GrantPlacesLive = Layer.merge(PartyGrantLegalEntitiesLive, InventoryGrantWarehousesLive)
 
@@ -88,6 +90,12 @@ export const accessFixture = Effect.fnUntraced(function* <Name extends string>(
   )
 
   const teams = yield* makeTeamService.pipe(
+    Effect.provideService(Database, database),
+    Effect.provideService(AuthorizationService, authorization),
+  )
+
+  const applications = yield* ApplicationService.pipe(
+    Effect.provide(ApplicationsLive.pipe(Layer.provide(PartyGrantLegalEntitiesLive))),
     Effect.provideService(Database, database),
     Effect.provideService(AuthorizationService, authorization),
   )
@@ -155,6 +163,7 @@ export const accessFixture = Effect.fnUntraced(function* <Name extends string>(
     reviews,
     requests,
     teams,
+    applications,
     tenantId,
     people,
     allow,

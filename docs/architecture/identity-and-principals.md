@@ -207,6 +207,22 @@ composite keys and RLS remain defense in depth and an independent tenant boundar
 
 ## Machine identities
 
+### Applications of others
+
+An outside application is installed in one tenant and signs its own tokens
+([ADR-0311](../decisions/0311-let-an-outside-application-sign-in-with-its-own-key.md)). tumaata keeps its public keys and what an
+administrator approved. At each request it reads both, so a removal holds at once. A token looks like this:
+
+```text
+header   typ: tumaata-application+jwt   alg: EdDSA | ES256 | ML-DSA-65   kid: a key of the manifest
+claims   iss: the installation id       aud: tumaata   iat, exp: at most 300 seconds apart
+```
+
+Each request also names the tenant in `x-tenant-id`, and any other tenant is refused. The Principal has the installation id as
+`userAccountId` and `application` as `authentication`. An application has no membership, no session, and no tenant of its own to choose.
+
+### Machines of the operator
+
 Machine identities are explicit `ServicePrincipal` values. They use the selected IdentityProvider's
 machine credentials/client authentication, map to a tumaata service identity, and receive only named
 business capabilities such as:

@@ -8,7 +8,8 @@
 - Compatible with: ADR-0030, ADR-0164, ADR-0167
 - Supersedes: None
 - Amended by: ADR-0171 (a mapped directory group may also add a team membership), ADR-0239 (how emergency
-  accounts are admitted), ADR-0240 (how a fresh sign-in is proved)
+  accounts are admitted), ADR-0240 (how a fresh sign-in is proved),
+  ADR-0311 (an installed application signs its own tokens)
 - Superseded by: None
 - Changes: `docs/architecture/identity-and-principals.md`, `docs/architecture/api.md`,
   `docs/architecture/authorization.md`,

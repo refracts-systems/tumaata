@@ -389,6 +389,9 @@ payment:refund
 shipment:create
 ```
 
+An application that calls tumaata, instead of being called by it, signs its own tokens and is installed by an administrator
+([ADR-0311](../decisions/0311-let-an-outside-application-sign-in-with-its-own-key.md)).
+
 User-authorized applications use OAuth 2.0 Authorization Code with PKCE where
 interactive delegation is required.
 

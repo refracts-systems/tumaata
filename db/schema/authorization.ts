@@ -975,3 +975,65 @@ export const accessReviewAnswers = authorizationSchema.table(
     }).onDelete("cascade"),
   ],
 )
+
+/**
+ * An outside application that an administrator installed in a tenant (ADR-0311). It is no member, so no role,
+ * team, or direct grant reaches it. A removed one stays, because records name it; installing it again makes
+ * another row.
+ */
+export const applications = authorizationSchema.table(
+  "applications",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    /** What the manifest calls itself, such as `kurir_cepat`. */
+    name: text("name").notNull(),
+    /** As it was approved, with the public keys that open the API now. */
+    manifest: jsonb("manifest").notNull(),
+    installedBy: uuid("installed_by").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedBy: uuid("removed_by"),
+  },
+  (table) => [
+    unique("applications_tenant_id_id_key").on(table.tenantId, table.id),
+    uniqueIndex("applications_name_key")
+      .on(table.tenantId, table.name)
+      .where(sql`${table.removedAt} is null`),
+    check("applications_name_check", sql`${table.name} ~ '^[a-z][a-z0-9_]*$'`),
+    check(
+      "applications_removal_check",
+      sql`(${table.removedAt} is null) = (${table.removedBy} is null)`,
+    ),
+    foreignKey({
+      columns: [table.tenantId],
+      foreignColumns: [tenants.id],
+      name: "applications_tenant_id_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
+/** What an application may do now, in the whole tenant or in one legal entity, and the last day it did. */
+export const applicationCapabilities = authorizationSchema.table(
+  "application_capabilities",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    applicationId: uuid("application_id").notNull(),
+    capability: text("capability").notNull(),
+    legalEntityId: uuid("legal_entity_id"),
+    lastUsedOn: date("last_used_on", { mode: "string" }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    unique("application_capabilities_key")
+      .on(table.tenantId, table.applicationId, table.capability, table.legalEntityId)
+      .nullsNotDistinct(),
+    foreignKey({
+      columns: [table.tenantId, table.applicationId],
+      foreignColumns: [applications.tenantId, applications.id],
+      name: "application_capabilities_application_fkey",
+    }).onDelete("cascade"),
+  ],
+)

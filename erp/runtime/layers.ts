@@ -14,6 +14,8 @@ import {
   AuthorizationLive as AuthorizationServiceLayer,
   DutyRulesLive as DutyRulesServiceLayer,
   EmergencyAccessLive as EmergencyAccessServiceLayer,
+  ApplicationAdmissionLive,
+  ApplicationsLive as ApplicationsServiceLayer,
   EmergencyAdmissionLive,
   EmergencySignInLive as EmergencySignInServiceLayer,
   SignInHistoryLive as SignInHistoryServiceLayer,
@@ -251,6 +253,8 @@ export const serviceLayers = (
 
   const RolesLive = RolesServiceLayer.pipe(Layer.provide(GrantRequirements))
 
+  const ApplicationsLive = ApplicationsServiceLayer.pipe(Layer.provide(GrantRequirements))
+
   const RoleTemplatesLive = RoleTemplatesServiceLayer.pipe(
     Layer.provide(Layer.merge(BusinessRequirements, RolesLive)),
   )
@@ -276,6 +280,7 @@ export const serviceLayers = (
         IdentityLive,
         IdentityProviderLive,
         EmergencyAdmissionLive.pipe(Layer.provide(DatabaseLive)),
+        ApplicationAdmissionLive.pipe(Layer.provide(DatabaseLive)),
       ),
     ),
   )
@@ -976,6 +981,7 @@ export const serviceLayers = (
     MemberWorkServiceLive,
     RoleTemplatesLive,
     RolesLive,
+    ApplicationsLive,
     TeamsLive,
     MembershipManagersLive,
     PurchaseDocumentServiceLive,

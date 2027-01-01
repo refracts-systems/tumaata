@@ -23,6 +23,9 @@ import {
 } from "../../../framework/modules/approvals/mod.ts"
 import {
   AddTeamMemberPayload,
+  Application,
+  ApproveApplicationPayload,
+  RemoveApplicationPayload,
   Capability,
   CapabilityCatalog,
   AcceptRoleTemplatePayload,
@@ -742,6 +745,40 @@ const RuleHistoryGroup = HttpApiGroup.make("RuleHistory").add(
   }).middleware(BearerAuth),
 )
 
+const InstalledApplication = Application.pipe(HttpApiSchema.status(201))
+
+const ApplicationsGroup = HttpApiGroup.make("Applications").add(
+  HttpApiEndpoint.get("listApplications", "/applications", {
+    headers: tenantHeaders,
+    success: Schema.Array(Application),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("installApplication", "/applications", {
+    headers: tenantHeaders,
+    payload: ApproveApplicationPayload,
+    success: InstalledApplication,
+    error: errors,
+  })
+    .middleware(BearerAuth)
+    .annotate(NeedsStepUp, true),
+  HttpApiEndpoint.put("changeApplication", "/applications/:id", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: ApproveApplicationPayload,
+    success: Application,
+    error: errors,
+  })
+    .middleware(BearerAuth)
+    .annotate(NeedsStepUp, true),
+  // A POST, because it says why (ADR-0277). It takes rights away, so it waits for no second factor.
+  HttpApiEndpoint.post("removeApplication", "/applications/:id/removal", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: RemoveApplicationPayload,
+    error: errors,
+  }).middleware(BearerAuth),
+)
+
 const UpkeepGroup = HttpApiGroup.make("Upkeep").add(
   HttpApiEndpoint.get("getUpkeep", "/upkeep", {
     headers: tenantHeaders,
@@ -1002,6 +1039,7 @@ export const TumaataApi = HttpApi.make(TumaataApiId)
     SignInHistoryGroup,
     UpkeepGroup,
     RuleHistoryGroup,
+    ApplicationsGroup,
     AccessReviewsGroup,
     AccessRequestsGroup,
     RoleTemplatesGroup,
