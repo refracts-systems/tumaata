@@ -40,7 +40,8 @@ The primary visual reference for the web application
     documents, ADR-0296; the search for documents that escape its rules, ADR-0297;
     the diagram beside one panel with five tabs, ADR-0298; the page of each step, the stages in the menu, and the three
     rights to change a flow, ADR-0301; the levels of an approval, ADR-0302;
-    a step that one document may skip, ADR-0303, which is asked for and decided in `E2-dokumen`), `E5-cari` (search), `E6-rekap-hari-ini` (day recap), `E7-entri-padat` (dense entry),
+    a step that one document may skip, ADR-0303, and steps that a person chooses while a document runs, with parallel work, waits,
+    and timers, ADR-0304, both also in `E2-dokumen`), `E5-cari` (search), `E6-rekap-hari-ini` (day recap), `E7-entri-padat` (dense entry),
     `E8-grid-data` (data grid), `E9-keadaan-tab` (tab states: unsaved, failed save, more tabs
     than fit, the thirteenth tab, lost access), `E10-tindakan-massal` (bulk actions: a preview
     and a result per row, run in the background), `E11-pengaturan` (settings, whose list
