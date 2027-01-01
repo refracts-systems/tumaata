@@ -519,7 +519,7 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 <span class="who"><span class="ava" aria-hidden="true">HT</span><span><span class="who-n">Hendra T.</span><span class="who-r">Direktur Keuangan</span></span></span></div>
 </header>
 <div class="rvw"><button class="sb7b" type="button" aria-pressed="{{ sb7.p }}" onClick="{{ sb7.k }}"><i class="sb7d {{sb7.w}}" aria-hidden="true"></i>Status backend</button><div class="k7demo" role="group" aria-label="Keadaan hasil, untuk peninjau">Keadaan <sc-for list="{{views}}" as="s" hint-placeholder-count="4"><button class="st {{s.cls}}" type="button" aria-pressed="{{ s.on }}" onClick="{{ s.pick }}">{{s.label}}</button></sc-for></div>
-<div class="k7demo" role="group" aria-label="Mesin cari penerapan ini, untuk peninjau">Mesin <sc-for list="{{engines}}" as="e" hint-placeholder-count="2"><button class="st {{e.cls}}" type="button" aria-pressed="{{ e.on }}" onClick="{{ e.pick }}">{{e.label}}</button></sc-for></div>
+<div class="k7demo" role="group" aria-label="Tempat pemasangan, untuk peninjau">Dipasang di <sc-for list="{{engines}}" as="e" hint-placeholder-count="2"><button class="st {{e.cls}}" type="button" aria-pressed="{{ e.on }}" onClick="{{ e.pick }}">{{e.label}}</button></sc-for></div>
 </div>
 
 
@@ -818,8 +818,8 @@ class Component extends DCLogic {
 
     const isCmd = /^buat po/.test(needle);
     const modeLabel = !needle ? '' : sc ? { nomor: 'nomor', kata: ts ? 'kata · salah ketik' : 'kata', kalimat: ts ? 'kalimat' : 'kata', perintah: 'perintah' }[sc.mode] : (corrected ? 'kata · salah ketik' : 'kata');
-    const pgText = !ts && sc && (sc.mode === 'kalimat' || sc.fix)
-      ? 'Penerapan ini memakai pencarian PostgreSQL saja. Kalimat dicari sebagai kata, tanpa saringan otomatis, tanpa pencocokan makna, dan tanpa toleransi salah ketik. Pencarian nomor dan nama tetap sama.'
+    const pgText = !ts && (engine === 'mati' || (sc && (sc.mode === 'kalimat' || sc.fix)))
+      ? (engine === 'mati' ? 'Pencarian cepat sedang tidak jalan. Nomor dan nama tetap bisa dicari. ' : '') + 'Kalimat dicari kata demi kata. Salah ketik ditanyakan dulu, tidak langsung dibetulkan.'
       : '';
     const pgFix = !ts && sc && sc.fix ? sc.fix : suggestPg;
     const sorts = [['cocok', 'Paling cocok'], ['baru', 'Terbaru'], ['nilai', 'Nilai terbesar']];
@@ -847,7 +847,7 @@ class Component extends DCLogic {
       sorts: sorts.map(([id, label]) => ({ label, on: sort === id ? 'true' : 'false', cls: sort === id ? 'on' : '', pick: () => set({ sort: id }) })),
       foot: {
         count: shown.length + ' hasil · ' + sorts.find(([id]) => id === sort)[1].toLowerCase(),
-        engine: ts ? 'Typesense · satu multi-search ke 4 koleksi (dokumen, pihak, barang, aksi) · kata dan makna digabung · 24 md' : 'PostgreSQL · kata · 41 md'
+        engine: ''
       },
       sugg: { label: pgFix, pick: () => set(Object.assign({ q: pgFix }, reset)) },
       cmd: {
@@ -866,7 +866,7 @@ class Component extends DCLogic {
       },
       retry: () => set({ view: 'Normal' }),
       views: ['Normal', 'Memuat', 'Kosong', 'Gagal'].map((s) => ({ label: s, on: view === s, cls: view === s ? 'on' : '', pick: () => set({ view: s }) })),
-      engines: [['ts', 'Typesense'], ['pg', 'PostgreSQL saja']].map(([id, label]) => ({ label, on: engine === id ? 'true' : 'false', cls: engine === id ? 'on' : '', pick: () => set({ engine: id, facet: 'Semua', sel: {} }) }))
+      engines: [['ts', 'Self-hosted'], ['pg', 'Cloudflare'], ['mati', 'Typesense mati']].map(([id, label]) => ({ label, on: engine === id ? 'true' : 'false', cls: engine === id ? 'on' : '', pick: () => set({ engine: id, facet: 'Semua', sel: {} }) }))
     };
   }
 }
@@ -877,7 +877,7 @@ class Component extends DCLogic {
     ["ok", "Cari nama pihak, pelanggan, dan produk dari awal kata", "/parties, /sales/customers, /product/products (search)"],
     ["ok", "Hasil hanya yang boleh dibaca, dan izin dicek lagi saat dibuka", "ADR-0201"],
     ["ok", "Satu kotak untuk nomor dan nama, paling banyak lima hasil dari tiap daftar", "/documents/search (ADR-0300)"],
-    ["new", "Kalimat biasa dan salah ketik", "sengaja tidak dibuat (ADR-0201)"],
+    ["new", "Salah ketik dan kalimat biasa: Typesense di self-hosted, pertanyaan Maksud Anda dari Postgres di Cloudflare", "ADR-0306"],
     ["new", "Saringan hasil beserta jumlahnya, dan urutan", "belum ada indeks"],
     ["new", "Isi lampiran PDF", "belum ada indeks lampiran"],
     ["new", "Pencarian terakhir dan yang sering dicari", "belum disimpan"]];
