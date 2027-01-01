@@ -8,6 +8,7 @@
 - Compatible with: ADR-0020
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0307 (versions with a channel, notes shared by the channels of one version, and the build that a release carries)
 
 > **Related documents**
 >

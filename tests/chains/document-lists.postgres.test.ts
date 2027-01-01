@@ -21,11 +21,10 @@ import {
   type ListCondition,
   ListConditionRefused,
 } from "../../framework/modules/list-filters/mod.ts"
-import { runMigrations } from "../../framework/platform/mod.ts"
 import { seedErpFixture, seedLegalEntity } from "../support/erp-fixture.ts"
 import { erpChainLayers } from "../support/erp-layers.ts"
 import { migrationSteps } from "../support/migration-steps.ts"
-import { withTemporaryDatabase } from "../support/postgres-database.ts"
+import { withEmptyDatabase, withTemporaryDatabase } from "../support/postgres-database.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 const reader = { userAccountId: "ana", sessionId: "ana-session" }
@@ -132,7 +131,7 @@ const names = (documents: ReadonlyArray<{ readonly id: string }>) =>
 it.effect.skipIf(databaseUrl === undefined)(
   "lists the documents of sales and procurement by page, by field, and by line",
   () =>
-    withTemporaryDatabase(databaseUrl!, (client) =>
+    withEmptyDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
         // ---- A receipt from before gets the legal entity of its orders.
         const { run, before, fromHere } = migrationSteps(client, "document_lists")
@@ -391,7 +390,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId, legalEntityId } = yield* seedErpFixture(client)
 
         yield* Effect.gen(function* () {

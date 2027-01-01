@@ -18,7 +18,6 @@ import { SettlementCapabilities, SettlementService } from "../../erp/modules/set
 import { TaxCapabilities } from "../../erp/modules/tax/mod.ts"
 import { uuidv7 } from "../../framework/foundation/mod.ts"
 import { ApprovalCapabilities, ApprovalService } from "../../framework/modules/approvals/mod.ts"
-import { runMigrations } from "../../framework/platform/mod.ts"
 import { seedErpFixture } from "../support/erp-fixture.ts"
 import { erpChainLayers } from "../support/erp-layers.ts"
 import { withTemporaryDatabase } from "../support/postgres-database.ts"
@@ -57,7 +56,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId, legalEntityId } = yield* seedErpFixture(client)
         const scope = { principal: clerk, tenantId }
 
@@ -158,7 +156,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId, legalEntityId } = yield* seedErpFixture(client)
         const scope = { principal: clerk, tenantId }
 
@@ -375,7 +372,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId, legalEntityId } = yield* seedErpFixture(client)
         const scope = { principal: clerk, tenantId }
         const legal = { ...scope, legalEntityId }
@@ -553,7 +549,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId, legalEntityId } = yield* seedErpFixture(client)
         const scope = { principal: clerk, tenantId }
         const legal = { ...scope, legalEntityId }
@@ -690,7 +685,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId, legalEntityId } = yield* seedErpFixture(client)
         const scope = { principal: clerk, tenantId }
 

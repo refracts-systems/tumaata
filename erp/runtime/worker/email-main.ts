@@ -10,7 +10,7 @@ import {
   layerSmtpEmailTransport,
   type SmtpRelayConfiguration,
 } from "../../../framework/modules/integrations/mod.ts"
-import { isMain } from "../../../tooling/entrypoint.ts"
+import { isMain, requiredDatabaseUrl } from "../../../tooling/entrypoint.ts"
 import {
   readRuntimeConfiguration,
   type RuntimeEnvironment,
@@ -123,12 +123,7 @@ export const startEmailWorker = (
  * `docs/operations/email-delivery.md`). Several may run at once.
  */
 if (isMain(import.meta.url)) {
-  const url = process.env["DATABASE_URL"]
-
-  if (url === undefined || url.trim() === "") {
-    console.error("DATABASE_URL is required")
-    process.exit(1)
-  }
+  const url = requiredDatabaseUrl()
 
   Effect.gen(function* () {
     const { tenantId, workerId, userAccountId, sender, ...relay } = yield* readEmailWorkerSettings({

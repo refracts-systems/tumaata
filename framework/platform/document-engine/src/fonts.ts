@@ -60,3 +60,9 @@ const scriptFonts = [
 /** The font files the characters of a text need beyond `fontFiles`; most documents need none. */
 export const scriptFontFiles = (text: string): ReadonlyArray<string> =>
   scriptFonts.flatMap(({ needs, files }) => (needs.test(text) ? files : []))
+
+/** Every font file the engine can ask for, which a build must carry. */
+export const allFontFiles: ReadonlyArray<string> = [
+  ...Object.values(fontFiles).flat(),
+  ...scriptFonts.flatMap(({ files }) => files),
+]

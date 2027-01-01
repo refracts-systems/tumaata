@@ -6,6 +6,7 @@ import {
   type LocalizedText,
 } from "../../../foundation/document-template/mod.ts"
 import type { ActionCatalogEntry, EventCatalogEntry } from "./catalog.ts"
+import { productVersion } from "./product-version.ts"
 
 /**
  * A module's declared footprint (ADR-0094). It references the module's own capability object and
@@ -31,6 +32,28 @@ export interface ModuleManifest {
   readonly pages: ReadonlyArray<string>
   /** Extension points this module releases on its own documents (ADR-0094, ADR-0109, ADR-0173, ADR-0176, ADR-0235). */
   readonly extensionPoints?: ReadonlyArray<ExtensionPoint>
+  /** Changes to existing work that a company turns on when it is ready (ADR-0308). */
+  readonly features?: ReadonlyArray<Feature>
+  /** Only for an extension that is not released with tumaata: its own version, and where it fits. */
+  readonly release?: ExtensionRelease
+}
+
+/** A change that comes turned off. Its id, `<module>.<name>`, is never used again for something else. */
+export interface Feature {
+  readonly id: string
+  readonly title: LocalizedText
+  /** What is different at work once it is on, for the person who decides. */
+  readonly change: LocalizedText
+  /** A company that starts on this day or later never knew the old way, so it has the feature on. */
+  readonly deliveredOn: string
+  /** From this day it is on for everybody and can no longer be turned off. */
+  readonly onForAllFrom: string
+}
+
+/** The versions of tumaata that an extension was tested with: `from` included, `before` not. */
+export interface ExtensionRelease {
+  readonly version: string
+  readonly tumaata: { readonly from: string; readonly before: string }
 }
 
 export type ExtensionPoint =
@@ -239,6 +262,65 @@ const templateFailures = (
   ]
 }
 
+const isDay = (value: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  new Date(`${value}T00:00:00Z`).toJSON()?.slice(0, 10) === value
+
+const featureFailures = ({ name, features = [] }: ModuleManifest) => {
+  const seen = new Set<string>()
+
+  return features.flatMap(({ id, deliveredOn, onForAllFrom }) => {
+    const repeated = seen.has(id)
+    seen.add(id)
+
+    return [
+      ...(id.startsWith(modulePrefix(name)) && /^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/.test(id)
+        ? []
+        : [`${name} feature ${JSON.stringify(id)} must look like ${name}.some_name`]),
+      ...(repeated ? [`${name} declares feature ${id} twice`] : []),
+      ...(isDay(deliveredOn) && isDay(onForAllFrom) && deliveredOn < onForAllFrom
+        ? []
+        : [`${name} feature ${id} must be delivered on a day before it is on for all`]),
+    ]
+  })
+}
+
+const versionParts = (text: string) =>
+  /^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}$/.test(text) ? text.split(".").map(Number) : undefined
+
+const isBefore = (left: ReadonlyArray<number>, right: ReadonlyArray<number>) => {
+  const index = left.findIndex((part, position) => part !== right[position])
+
+  return index !== -1 && left[index]! < right[index]!
+}
+
+const covers = ({ from, before }: ExtensionRelease["tumaata"], product: string) => {
+  const [first, end, current] = [from, before, product].map(versionParts)
+
+  if (first === undefined || end === undefined || current === undefined || !isBefore(first, end)) {
+    return undefined
+  }
+
+  return !isBefore(current, first) && isBefore(current, end)
+}
+
+const releaseFailures = ({ name, layer, release }: ModuleManifest, product: string) => {
+  if (release === undefined) return []
+
+  if (layer !== "extensions") return [`${name} is part of tumaata and has no version of its own`]
+
+  const { version, tumaata } = release
+  const fits = versionParts(version) === undefined ? undefined : covers(tumaata, product)
+
+  if (fits === undefined) {
+    return [`${name} must name its version and the versions of tumaata it fits, such as 1.2.0`]
+  }
+
+  const range = `${tumaata.from} up to, but not including, ${tumaata.before}`
+
+  return fits ? [] : [`${name} ${version} fits tumaata ${range}; this is ${product}`]
+}
+
 const consumptionFailures = ({ name, dependsOn, consumes }: ModuleManifest, modules: Modules) =>
   consumes
     .filter(
@@ -276,6 +358,7 @@ const ownershipFailures = (manifests: ReadonlyArray<ModuleManifest>) =>
 /** Returns every rule violation in an installed module set; an empty list means it is valid. */
 export const validateModuleRegistry = (
   manifests: ReadonlyArray<ModuleManifest>,
+  product: string = productVersion,
 ): readonly string[] => {
   const modules: Modules = new Map(manifests.map((manifest) => [manifest.name, manifest]))
   const cycle = findCycle(modules)
@@ -287,6 +370,8 @@ export const validateModuleRegistry = (
       ...namespaceFailures(manifest),
       ...extensionPointFailures(manifest),
       ...consumptionFailures(manifest, modules),
+      ...featureFailures(manifest),
+      ...releaseFailures(manifest, product),
     ]),
     ...ownershipFailures(manifests),
     ...(cycle === undefined ? [] : [`module dependency cycle: ${cycle.join(" -> ")}`]),

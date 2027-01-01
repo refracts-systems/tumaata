@@ -4,7 +4,7 @@ import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
 
 import { Database, uuidv7 } from "../../../foundation/mod.ts"
-import { makePostgresDatabase, runMigrations } from "../../../platform/mod.ts"
+import { makePostgresDatabase } from "../../../platform/mod.ts"
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
 import { makeMessagingService } from "../../messaging/mod.ts"
 import {
@@ -31,7 +31,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const service = yield* makeDatabaseService(client)
         const created = yield* service.create({ email: "  USER@Example.COM " })
 
@@ -125,7 +124,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const database = makePostgresDatabase(client)
 
         const [tenant] = yield* Effect.promise(
@@ -193,7 +191,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const service = yield* makeDatabaseService(client)
         yield* service.create({ email: "duplicate@example.com" })
 
@@ -228,7 +225,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const service = yield* makeDatabaseService(client)
         const created = yield* service.create({ email: "status@example.test" })
 
@@ -279,7 +275,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const service = yield* makeDatabaseService(client)
         const missingId = "00000000-0000-0000-0000-000000000000"
 

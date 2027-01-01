@@ -11,7 +11,10 @@ import {
 import { typstRendererVersion } from "../../../framework/platform/mod.ts"
 import { makeInvoiceBubblewrapEvaluationRenderer } from "../../../tests/support/invoice-bubblewrap-evaluation.ts"
 import { makeInvoiceDocumentAst, makeInvoiceDocumentSnapshot } from "../../modules/billing/mod.ts"
-import { makeIsolatedInvoiceEvaluationRenderer } from "./invoice-render-isolated.ts"
+import {
+  makeIsolatedInvoiceEvaluationRenderer,
+  spawnInvoiceRenderChild,
+} from "./invoice-render-isolated.ts"
 import { pdfPages } from "../../../tests/support/pdf-text.ts"
 
 const checkInvoiceRender = (
@@ -123,10 +126,18 @@ const checkInvoiceRender = (
 
 const resourceRehearsal = process.env["TUMAATA_TEST_INVOICE_CGROUP"] === "1"
 
-const rehearsalRenderer = () =>
-  resourceRehearsal
-    ? makeInvoiceBubblewrapEvaluationRenderer(true)
-    : makeIsolatedInvoiceEvaluationRenderer()
+/** A folder of `pnpm run production:artifacts`: its renderer must give the same bytes. */
+const build = process.env["TUMAATA_TEST_BUILD"]
+
+const rehearsalRenderer = () => {
+  if (resourceRehearsal) return makeInvoiceBubblewrapEvaluationRenderer(true)
+
+  return build === undefined || build === ""
+    ? makeIsolatedInvoiceEvaluationRenderer()
+    : makeIsolatedInvoiceEvaluationRenderer(30_000, () =>
+        spawnInvoiceRenderChild(`${build}/runtime/invoice-render-child.js`),
+      )
+}
 
 it.effect(
   "renders every line and the totals of a multi-page Billing invoice",

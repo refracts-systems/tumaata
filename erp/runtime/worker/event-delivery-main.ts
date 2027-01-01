@@ -3,7 +3,7 @@ import * as NodeRuntime from "@effect/platform-node/NodeRuntime"
 import * as Effect from "effect/Effect"
 import postgres from "postgres"
 
-import { isMain } from "../../../tooling/entrypoint.ts"
+import { isMain, requiredDatabaseUrl } from "../../../tooling/entrypoint.ts"
 import { readRuntimeConfiguration, type TumaataRuntimeConfiguration } from "../config.ts"
 import { serviceLayers } from "../layers.ts"
 import {
@@ -53,12 +53,7 @@ export const startEventDeliveryWorker = (
  * committed events wait. It serves all tenants, and several may run at once.
  */
 if (isMain(import.meta.url)) {
-  const url = process.env["DATABASE_URL"]
-
-  if (url === undefined || url.trim() === "") {
-    console.error("DATABASE_URL is required")
-    process.exit(1)
-  }
+  const url = requiredDatabaseUrl()
 
   Effect.gen(function* () {
     yield* startEventDeliveryWorker(url, yield* readRuntimeConfiguration())

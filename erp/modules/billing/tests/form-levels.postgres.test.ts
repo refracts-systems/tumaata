@@ -12,7 +12,6 @@ import {
   DocumentTemplateInvalid,
   DocumentTemplateService,
 } from "../../../../framework/modules/document-templates/mod.ts"
-import { runMigrations } from "../../../../framework/platform/mod.ts"
 import { grantsFor, seedErpFixture } from "../../../../tests/support/erp-fixture.ts"
 import { erpChainLayers } from "../../../../tests/support/erp-layers.ts"
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
@@ -32,7 +31,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId } = yield* seedErpFixture(client)
 
         const grants = grantsFor(designer.userAccountId, tenantId, [
@@ -144,7 +142,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId } = yield* seedErpFixture(client)
 
         const grants = grantsFor(designer.userAccountId, tenantId, [

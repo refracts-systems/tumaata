@@ -2,7 +2,7 @@ import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 
 import { Database, uuidv7 } from "../../../../framework/foundation/mod.ts"
-import { makePostgresDatabase, runMigrations } from "../../../../framework/platform/mod.ts"
+import { makePostgresDatabase } from "../../../../framework/platform/mod.ts"
 import {
   assertFinancialLedgerConformance,
   LARGE_FINANCIAL_MAJOR,
@@ -25,7 +25,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const database = makePostgresDatabase(client)
 
         const [tenant] = yield* Effect.promise(

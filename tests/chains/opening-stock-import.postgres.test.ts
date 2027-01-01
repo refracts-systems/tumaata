@@ -2,7 +2,6 @@ import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 
-import { runMigrations } from "../../framework/platform/mod.ts"
 import {
   AccountingCapabilities,
   GeneralLedgerService,
@@ -37,7 +36,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId, legalEntityId } = yield* seedErpFixture(client)
 
         yield* Effect.promise(

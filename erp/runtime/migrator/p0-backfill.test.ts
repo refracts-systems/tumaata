@@ -1,7 +1,6 @@
 import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 
-import { runMigrations } from "../../../framework/platform/mod.ts"
 import { withTemporaryDatabase } from "../../../tests/support/postgres-database.ts"
 import {
   applyP0Backfill,
@@ -52,7 +51,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const tenantId = "00000000-0000-4000-8000-000000000001"
         const firstLegalEntityId = "00000000-0000-4000-8000-000000000002"
         const secondLegalEntityId = "00000000-0000-4000-8000-000000000003"

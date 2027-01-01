@@ -2,7 +2,6 @@ import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 
 import { omitUndefined, uuidv7 } from "../../../../framework/foundation/mod.ts"
-import { runMigrations } from "../../../../framework/platform/mod.ts"
 import { erpChainLayers } from "../../../../tests/support/erp-layers.ts"
 import { seedErpFixture } from "../../../../tests/support/erp-fixture.ts"
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
@@ -39,8 +38,6 @@ const withTrackedStock = <A, E>(
 ) =>
   withTemporaryDatabase(databaseUrl!, (client) =>
     Effect.gen(function* () {
-      yield* runMigrations(client)
-
       const { tenantId, legalEntityId } = yield* seedErpFixture(client, {
         periodEndsOn: "2027-12-31",
       })

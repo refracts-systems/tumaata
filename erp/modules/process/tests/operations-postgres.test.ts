@@ -4,7 +4,7 @@ import * as Schema from "effect/Schema"
 import type { Sql } from "postgres"
 
 import { Database, uuidv7 } from "../../../../framework/foundation/mod.ts"
-import { makePostgresDatabase, runMigrations } from "../../../../framework/platform/mod.ts"
+import { makePostgresDatabase } from "../../../../framework/platform/mod.ts"
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
 import {
   makePostgresProcessCheckpointStore,
@@ -20,8 +20,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client: Sql) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
-
         const [tenant] = yield* Effect.promise(
           () =>
             client<{ id: string }[]>`

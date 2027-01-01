@@ -14,11 +14,7 @@ import {
   sha256Hex,
   uuidv7,
 } from "../../../../framework/foundation/mod.ts"
-import {
-  makePostgresDatabase,
-  typstRendererVersion,
-  runMigrations,
-} from "../../../../framework/platform/mod.ts"
+import { makePostgresDatabase, typstRendererVersion } from "../../../../framework/platform/mod.ts"
 import {
   AuthorizationDenied,
   AuthorizationService,
@@ -73,7 +69,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const fixture = yield* seedErpFixture(client)
         const invoiceId = uuidv7()
         const journalEntryId = uuidv7()

@@ -2,7 +2,6 @@ import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 
 import { AuthorizationDenied } from "../../framework/modules/authorization/mod.ts"
-import { runMigrations } from "../../framework/platform/mod.ts"
 import {
   AccountingCapabilities,
   ChartTemplateNotFound,
@@ -31,7 +30,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId, legalEntityId, organizationId } = yield* seedErpFixture(client)
 
         const grants = [

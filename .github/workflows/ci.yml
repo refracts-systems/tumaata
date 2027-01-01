@@ -1,14 +1,22 @@
 name: CI
 
-# Pull requests run once on the pull_request event; branch pushes other than main are covered by it.
+# Pull requests run once on the pull_request event; branch pushes other than main and release lines
+# are covered by it.
 on:
   push:
-    branches: [main]
+    branches: [main, "release/**"]
   pull_request:
+  # The release workflow runs the same checks on the commit that it is about to publish.
+  workflow_call:
+    inputs:
+      ref:
+        description: "The commit to check"
+        required: true
+        type: string
 
 # A newer commit on the same pull request cancels the run it replaces; main runs are never cancelled.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ inputs.ref && format('release-{0}', inputs.ref) || github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -24,6 +32,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.ref }}
           fetch-depth: 0
 
       - name: Setup Node
@@ -41,6 +50,8 @@ jobs:
         run: pnpm exec varlock load --agent
 
       - name: Commit and PR message validation
+        # Every commit of a release passed this on its way to main.
+        if: ${{ !inputs.ref }}
         env:
           BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.event.after }}
@@ -95,15 +106,18 @@ jobs:
           - name: repository 1/2
             args: --project repository --project proof --project lingui-solid --shard=1/2
             browser: false
+            postgres: postgres:19.0-bookworm
           - name: repository 2/2
             args: --project repository --project proof --project lingui-solid --shard=2/2
             browser: false
+            postgres: postgres:19.0-bookworm
           - name: frontend
             args: --project frontend --project skullet --project squircle-solid
             browser: true
     services:
       postgres:
-        image: postgres:19.0-bookworm
+        # Without an image, the browser shard starts no database.
+        image: ${{ matrix.postgres }}
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -112,14 +126,16 @@ jobs:
           - 5432:5432
         options: >-
           --health-cmd "pg_isready -U postgres -d tumaata"
-          --health-interval 10s
+          --health-interval 2s
           --health-timeout 5s
-          --health-retries 10
+          --health-retries 30
     env:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/tumaata
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -151,6 +167,15 @@ jobs:
       - name: Generate contracts
         run: pnpm run contracts
 
+      # The databases of the tests are thrown away, so nothing has to survive a crash of the machine.
+      - name: Let PostgreSQL skip the disk
+        if: matrix.postgres
+        run: |
+          for setting in fsync synchronous_commit full_page_writes; do
+            docker exec ${{ job.services.postgres.id }} psql -U postgres -qc "alter system set $setting = off"
+          done
+          docker exec ${{ job.services.postgres.id }} psql -U postgres -qc "select pg_reload_conf()"
+
       - name: Tests
         run: pnpm exec varlock run -- vitest run ${{ matrix.args }}
 
@@ -163,6 +188,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.ref }}
           fetch-depth: 0
 
       - name: Look for a change of the engine
@@ -192,6 +218,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Install Nix
         uses: cachix/install-nix-action@v31

@@ -7,7 +7,6 @@ import { uuidv7 } from "../../../../framework/foundation/mod.ts"
 import { makeAuthorizationTestLayer } from "../../../../framework/modules/authorization/mod.ts"
 import { makeMessagingTestLayer } from "../../../../framework/modules/messaging/mod.ts"
 import { makeNumberingTestLayer } from "../../../../framework/modules/numbering/mod.ts"
-import { runMigrations } from "../../../../framework/platform/mod.ts"
 import { seedErpFixture } from "../../../../tests/support/erp-fixture.ts"
 import { erpChainLayers } from "../../../../tests/support/erp-layers.ts"
 import { AccountingCapabilities } from "../../accounting/mod.ts"
@@ -161,7 +160,6 @@ it.effect.skipIf(databaseUrl === undefined)(
       // PostgreSQL store, through the same service contract.
       const fromPostgres = yield* withTemporaryDatabase(databaseUrl!, (client) =>
         Effect.gen(function* () {
-          yield* runMigrations(client)
           const { tenantId, legalEntityId } = yield* seedErpFixture(client)
 
           const grants = [

@@ -2,128 +2,142 @@
 
 > **Status:** Canonical release workflow
 >
-> **Owns:** product release preparation, SemVer authority, source-only release caveats, artifact
-> build evidence, and release-record requirements.
+> **Owns:** product release preparation, the channels of a version, the build of a release, and
+> release-record requirements.
 >
 > **Related documents**
 >
 > - Product release authority:
 >   [`../decisions/0066-adopt-single-product-semver-authority.md`](../decisions/0066-adopt-single-product-semver-authority.md)
+> - Channels and the build:
+>   [`../decisions/0307-publish-one-version-in-channels-with-its-build.md`](../decisions/0307-publish-one-version-in-channels-with-its-build.md)
 > - Capability release governance:
 >   [`../decisions/0020-adopt-capability-release-and-runtime-governance.md`](../decisions/archive/0020-adopt-capability-release-and-runtime-governance.md)
 > - Commit-message standard: [`./commit-message-guidelines.md`](./commit-message-guidelines.md)
+> - Upgrading an installation: [`../operations/upgrading.md`](../operations/upgrading.md)
 > - Roadmap index: [`../roadmap/README.md`](../roadmap/README.md)
 > - Artifact evidence: [`../operations/release-artifact-evidence.json`](../operations/release-artifact-evidence.json)
 
 ## Product version authority
 
-tumaata product releases are annotated Git tags using SemVer: `vX.Y.Z`. The tag and its target commit
-are the product release identity. Branch names, package versions, dependency versions, migration
-names, and capability versions are not product release authorities.
+A product version is an annotated Git tag: `vX.Y.Z`, or the same with `-alpha.N`, `-beta.N`, or `-rc.N`. The tag and its
+target commit are the identity of the release. Branch names, package versions, dependency versions, migration names, and
+capability versions are not. [ADR-0307](../decisions/0307-publish-one-version-in-channels-with-its-build.md) says what
+each channel means.
 
-Curated release notes live in `.github/release-notes/<tag>.md`, the path used by release validation
-and publication. Each notes file is committed before its tag is created.
+Everything before `1.0.0` is a pre-release, with or without a channel.
 
 ## Release status
 
-Published release records:
+| Release  | Source target                              | Published         |
+| -------- | ------------------------------------------ | ----------------- |
+| `v0.1.0` | `7befeb495567e926e32ab85a926c96d20c92ec37` | August 31, 2026   |
+| `v0.2.0` | `72d233e006faaadee30a57b194b9752b32f79d68` | August 31, 2026   |
+| `v0.3.0` | `8053dc81080826ef56f656d819de650d57180f73` | November 24, 2026 |
+| `v0.4.0` | `dc293c018eb757a468edeecc475c007235aa393b` | November 24, 2026 |
+| `v0.5.0` | in preparation                             |                   |
 
-| Release  | Source target                                                               | Status                |
-| -------- | --------------------------------------------------------------------------- | --------------------- |
-| `v0.1.0` | `7befeb495567e926e32ab85a926c96d20c92ec37`, August 13, 2026 01:35:28 +07:00 | Published pre-release |
-| `v0.2.0` | `72d233e006faaadee30a57b194b9752b32f79d68`, August 31, 2026                 | Published pre-release |
-| `v0.3.0` | `8053dc81080826ef56f656d819de650d57180f73`, October 18, 2026                | Published pre-release |
-| `v0.4.0` | `dc293c018eb757a468edeecc475c007235aa393b`, November 24, 2026               | Published pre-release |
+The first four are source-only snapshots without a supported upgrade path. From `v0.5.0` on, a release carries a build.
 
-`v0.1.0` and `v0.2.0` were published on August 31, 2026, and `v0.3.0` and `v0.4.0` on November 24, 2026,
-all as pre-release, source-only snapshots. They do not
-promise a build artifact, package distribution, production deployment, or supported upgrade path.
+## Release a version
 
-The current source tree also provides an artifact-backed build path:
+1. **Write the notes** in `.github/release-notes/vX.Y.Z.md`, with the title `# tumaata vX.Y.Z`. The alpha, beta, and candidates
+   of that version share the file. Add a few lines to [`CHANGELOG.md`](../../CHANGELOG.md). Merge both to `main`.
+2. **Rehearse.** On GitHub, open **Actions**, then **Release tumaata**, then **Run workflow**. Type the version, such as
+   `0.5.0-alpha.1`, and leave "publish" off. It checks and builds everything and keeps the archive with the run, but makes no
+   tag and no release.
+3. **Publish.** Run it again with the same version and "publish" on. It makes the tag on the newest commit of `main` after all
+   checks pass, then the release.
+
+| To go from         | Type          | The commit                         |
+| ------------------ | ------------- | ---------------------------------- |
+| v0.4.0 to alpha    | 0.5.0-alpha.1 | the newest of `main`               |
+| alpha to beta      | 0.5.0-beta.1  | the newest of `main`               |
+| beta to candidate  | 0.5.0-rc.1    | the newest of `main`               |
+| candidate to final | 0.5.0         | that of the last candidate, always |
+| a fix afterwards   | 0.5.1         | the newest of `main`               |
+
+The version in
+[`product-version.ts`](../../framework/modules/module/src/product-version.ts) has to be the same, without the channel. Raise it with
+the notes of the next version.
+
+Pushing an annotated tag by hand starts the same workflow and publishes when the checks pass.
+
+Do not move or reuse a tag. Correct a mistaken release with the next version.
+
+## Fix an older line
+
+A change of tax rules cannot wait for the next version, and a company on the older one should not get new features with it.
+
+1. A new tax rate needs no release. Rates have dates: the company enters the new one with its first day.
+2. For a new form or rule, make the branch `release/0.5` from the tag `v0.5.0` the first time it is needed.
+3. Merge the fix to `main`, then bring it to the branch, with `product-version.ts` at `0.5.1` and its notes.
+4. Run the workflow from that branch with the version `0.5.1`. The branch publishes patches of 0.5 only.
+
+## Deliver a change of existing work
+
+Declare it under `features` in the manifest of its module, so that a company turns it on when it is ready
+([ADR-0308](../decisions/0308-turn-changes-on-by-company-and-rehearse-upgrades.md)). Name it in the notes with the day on which it is on for
+all. After that day, remove the old way and the declaration.
+
+## What the workflow checks
+
+- The version is well formed, higher than the others of its line, and its commit is on `main`.
+- The notes exist, and mention migration, upgrade, and, before 1.0.0, pre-release.
+- All the checks of `main` pass on that commit, such as types, boundaries, and tests.
+- The archive works outside the repository: it migrates an empty PostgreSQL 19, starts the API, and renders an invoice.
+
+Check a tag that exists, or one that you plan, on your own machine:
 
 ```sh
-pnpm run check
+pnpm run release:metadata v0.4.0
+RELEASE_PLANNED_TARGET=HEAD pnpm run release:metadata 0.5.0-alpha.1
+```
+
+## The build
+
+`tumaata-<version>.tar.gz` holds the API, the workers, the migrator, the migrations of the core and the extensions, the web
+application, and the fonts and layout engine for documents. Its `manifest.json` lists every file with its hash, and
+`THIRD-PARTY-LICENSES.txt` holds the license texts of the packages, fonts, and crates of others. After a change of the crates of the
+document engine, run `node tooling/production/licenses.ts` on a machine with Rust. Anyone can check where the archive was built:
+
+```sh
+sha256sum --check tumaata-0.5.0-alpha.1.tar.gz.sha256
+gh attestation verify tumaata-0.5.0-alpha.1.tar.gz --repo refracts-systems/tumaata
+```
+
+Make and try the same folder on your own machine. Copy it out of the repository first, so that it finds nothing by luck:
+
+```sh
 pnpm run production:artifacts
+TUMAATA_TEST_BUILD=/path/to/the/copy pnpm run production:try
 ```
 
-The command produces reproducible API, worker, migrator, migration, and frontend artifacts under
-`deploy/artifacts/output/<source-revision>/` and records their hashes in
-`deploy/artifacts/manifest.json`. This path does not itself grant production deployment or profile
-approval; those remain separate reviewed gates.
-
-## Preparation checklist
-
-1. Confirm the intended source tip and review the changed files.
-2. Confirm the product version is the next intended SemVer tag; do not infer it from a package,
-   migration, capability, or dependency version.
-3. Update or add `.github/release-notes/vX.Y.Z.md` with curated, historical changes and explicit
-   caveats.
-4. Run repository checks appropriate to the release. At minimum, validate Markdown links and the
-   release notes path when those checks are available.
-5. Create an annotated tag only after review, pointing at the exact intended commit:
-
-   ```sh
-   git tag -a vX.Y.Z <commit> -m "release vX.Y.Z"
-   git show vX.Y.Z
-   ```
-
-6. Verify the tag is annotated, resolves to a commit, and matches the notes file before publication.
-7. Push the tag to `origin`; the release workflow validates it and publishes a pre-release.
-
-For the historical `v0.1.0` tag, the release workflow uses the current default branch for its
-release tooling and curated notes, then publishes the release against the historical tag target.
-This keeps the old source snapshot immutable without requiring release automation to exist in that
-old commit.
-
-Do not rewrite an existing release tag. Correct a mistaken release with a new release decision and
-an explicitly documented replacement process.
-
-## Automated release gate
-
-Run the full release gate with PostgreSQL 19 or newer available:
-
-```sh
-pnpm exec varlock run -- pnpm run migrate
-pnpm exec varlock run -- pnpm run release:check
-```
-
-After creating the annotated tag, validate its metadata locally:
-
-```sh
-pnpm run release:metadata vX.Y.Z
-```
-
-The gate covers formatting, linting, type checking, migration graph validation, roadmap measurement,
-skill validation, boundaries, tests, and Fallow. Open roadmap gates report product/activation
-readiness without blocking a source-only release; malformed or contradictory roadmap evidence fails
-the gate. The metadata check verifies the annotated tag, target commit, curated notes, and required
-pre-release/migration caveats.
+The build grants no production approval. That stays with the gates of the
+[production roadmap](../roadmap/production.md).
 
 ## Migration and upgrade caveats
 
-A product tag is a source snapshot, not a database upgrade promise. Before using a release against
+A release is not a promise that a database can be upgraded. Before using a release against
 data or an existing deployment:
 
 - review the migration graph and required PostgreSQL version;
-- rehearse migrations and rollback/manual-recovery procedures on a copy of the target data;
+- rehearse the upgrade on a copy of the data, as [Upgrading](../operations/upgrading.md) says;
 - verify package, API, capability, and Process Studio compatibility separately;
 - preserve backups and reconciliation evidence for invariant-sensitive data;
-- treat missing build artifacts, deployment manifests, and documented upgrade automation as a reason
-  to stop rather than infer support;
-- retain `deploy/artifacts/manifest.json` and the generated artifact output together for an
-  artifact-backed release.
+- treat missing deployment manifests and documented upgrade automation as a reason to stop rather than infer support.
 
-No automatic compatibility claim follows from any release so far (`v0.1.0` to `v0.4.0`). Migration and upgrade support
+No automatic compatibility claim follows from any release so far. Migration and upgrade support
 must be documented explicitly when it becomes available.
 
 ## Release notes requirements
 
 Each notes file should contain:
 
-- the tag and source target status;
-- a short curated summary of user-relevant changes;
-- notable constraints or intentionally deferred scope;
-- pre-release/source-only and no-build-artifact caveats;
+- a short summary, and who the version is for;
+- the changes by module, in words for the people who use it;
+- what needs action, such as renamed settings;
+- known limits and what was left out on purpose;
 - migration and upgrade caveats;
 - references to the canonical roadmap or architecture documents where useful.
 

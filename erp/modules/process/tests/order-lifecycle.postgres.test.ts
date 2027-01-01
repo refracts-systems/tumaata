@@ -6,7 +6,7 @@ import * as Result from "effect/Result"
 import type { Sql } from "postgres"
 
 import { Database, uuidv7 } from "../../../../framework/foundation/mod.ts"
-import { makePostgresDatabase, runMigrations } from "../../../../framework/platform/mod.ts"
+import { makePostgresDatabase } from "../../../../framework/platform/mod.ts"
 import { bindCustomerToLegalEntity } from "../../../../tests/support/erp-fixture.ts"
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
 import {
@@ -257,8 +257,6 @@ const makeFixture = (client: Sql, tenantId: string, label: string) =>
 
 const prepare = (client: Sql, label: string) =>
   Effect.gen(function* () {
-    yield* runMigrations(client)
-
     const [tenant] = yield* Effect.promise(
       () =>
         client<{ id: string }[]>`
@@ -1741,8 +1739,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
-
         const [tenant, otherTenant, fulfillmentTenant, otherFulfillmentTenant] =
           yield* Effect.promise(
             () =>

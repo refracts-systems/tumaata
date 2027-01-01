@@ -2,6 +2,7 @@ import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as Fiber from "effect/Fiber"
 import * as Layer from "effect/Layer"
+import type { Sql } from "postgres"
 
 import { AccountingCapabilities, GeneralLedgerService } from "../../erp/modules/accounting/mod.ts"
 import {
@@ -17,7 +18,6 @@ import {
 } from "../../erp/modules/inventory/mod.ts"
 import { ProductCapabilities, ProductService } from "../../erp/modules/product/mod.ts"
 import { omitUndefined, uuidv7 } from "../../framework/foundation/mod.ts"
-import { runMigrations } from "../../framework/platform/mod.ts"
 import { seedErpFixture } from "../support/erp-fixture.ts"
 import { erpChainLayers } from "../support/erp-layers.ts"
 import { withTemporaryDatabase } from "../support/postgres-database.ts"
@@ -193,7 +193,7 @@ type Condition = "available" | "inspection" | "blocked"
 const withErp = <A, E, R>(
   body: (
     context: Effect.Success<ReturnType<typeof scenario>> & {
-      readonly client: Parameters<typeof runMigrations>[0]
+      readonly client: Sql
       readonly tenantId: string
     },
   ) => Effect.Effect<A, E, R>,
@@ -201,7 +201,6 @@ const withErp = <A, E, R>(
 ) =>
   withTemporaryDatabase(databaseUrl!, (client) =>
     Effect.gen(function* () {
-      yield* runMigrations(client)
       const { tenantId, legalEntityId } = yield* seedErpFixture(client)
 
       const grants = [

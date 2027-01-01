@@ -6,7 +6,6 @@ import type { Sql } from "postgres"
 
 import { startingForm } from "../../../../framework/foundation/document-template/mod.ts"
 import { DocumentTemplateService } from "../../../../framework/modules/document-templates/mod.ts"
-import { runMigrations } from "../../../../framework/platform/mod.ts"
 import { seedErpFixture, seedLegalEntity } from "../../../../tests/support/erp-fixture.ts"
 import { erpChainLayers } from "../../../../tests/support/erp-layers.ts"
 import { postgresConstraint } from "../../../../tests/support/postgres-error.ts"
@@ -128,7 +127,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId, legalEntityId } = yield* seedErpFixture(client)
 
         const other = yield* Effect.promise(() => seedLegalEntity(client, tenantId, "PT Lain"))
@@ -294,7 +292,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId, legalEntityId } = yield* seedErpFixture(client)
         const other = yield* Effect.promise(() => seedLegalEntity(client, tenantId, "PT Lain"))
 
@@ -480,7 +477,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId, legalEntityId } = yield* seedErpFixture(client)
         const other = yield* Effect.promise(() => seedLegalEntity(client, tenantId, "PT Lain"))
 

@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect"
 
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
 import { Database, uuidv7 } from "../../../foundation/mod.ts"
-import { makePostgresDatabase, runMigrations } from "../../../platform/mod.ts"
+import { makePostgresDatabase } from "../../../platform/mod.ts"
 import { makeNumberingService } from "../mod.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
@@ -17,8 +17,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
-
         const [tenant] = yield* Effect.promise(
           () =>
             client<

@@ -209,6 +209,10 @@ A plugin manifest must define:
 - execution/deployment topology;
 - declared action, event, workflow, route, connector, and UI contributions.
 
+Of these, `release` in the module manifest exists today: the version of an extension that is not released with tumaata, and the
+range of tumaata versions it fits. The migrator refuses any other combination
+([ADR-0307](../decisions/0307-publish-one-version-in-channels-with-its-build.md)).
+
 Each host-facing contribution MUST reference its owner-published contract and compatible version:
 action/event entries use their catalog identities and versions, connector adapters use integration-
 owned versioning, and UI entries identify the host-published extension point and contract version.

@@ -13,7 +13,6 @@ import {
 import { ProductCapabilities, ProductService } from "../../erp/modules/product/mod.ts"
 import { SituationsCapabilities, SituationsService } from "../../erp/modules/situations/mod.ts"
 import { uuidv7 } from "../../framework/foundation/mod.ts"
-import { runMigrations } from "../../framework/platform/mod.ts"
 import { seedErpFixture } from "../support/erp-fixture.ts"
 import { erpChainLayers } from "../support/erp-layers.ts"
 import { withTemporaryDatabase } from "../support/postgres-database.ts"
@@ -27,7 +26,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId, legalEntityId } = yield* seedErpFixture(client)
 
         const grants = [

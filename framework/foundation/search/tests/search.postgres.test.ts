@@ -1,7 +1,6 @@
 import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 
-import { runMigrations } from "../../../platform/mod.ts"
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
 import { matchesWords, searchWords } from "../mod.ts"
 
@@ -52,8 +51,6 @@ it("finds a name by the start of its words", () => {
 it.effect.skipIf(databaseUrl === undefined)("finds the same names in the database", () =>
   withTemporaryDatabase(databaseUrl!, (client) =>
     Effect.gen(function* () {
-      yield* runMigrations(client)
-
       for (const name of names) {
         const [row] = yield* Effect.promise(
           () => client<{ words: string[] }[]>`select system.search_words(${name}) as words`,

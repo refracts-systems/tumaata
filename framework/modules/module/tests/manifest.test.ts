@@ -136,4 +136,45 @@ describe("module registry", () => {
       ),
     )
   })
+
+  it("accepts an extension only within the versions of tumaata that it names", () => {
+    const against = (product: string, from = "0.5.0", before = "0.7.0") =>
+      validateModuleRegistry(
+        [
+          {
+            ...empty,
+            layer: "extensions",
+            name: "royalty",
+            release: { version: "2.1.0", tumaata: { from, before } },
+          },
+        ],
+        product,
+      )
+
+    assert.deepStrictEqual(against("0.5.0"), [])
+    assert.deepStrictEqual(against("0.6.10"), [])
+    assert.match(against("0.4.9")[0] ?? "", /royalty 2\.1\.0 fits tumaata 0\.5\.0/)
+    assert.lengthOf(against("0.7.0"), 1)
+    assert.lengthOf(against("0.10.0"), 1)
+    assert.match(against("0.5.0", "0.7.0", "0.5.0")[0] ?? "", /must name/)
+    assert.match(against("0.5.0", "0.5", "1")[0] ?? "", /must name/)
+  })
+
+  it("rejects a feature with a foreign name or days in the wrong order", () => {
+    const text = { id: "Uji", en: "Test" }
+
+    const feature = (id: string, deliveredOn: string, onForAllFrom: string) =>
+      failuresOf([
+        {
+          ...empty,
+          name: "orders",
+          features: [{ id, title: text, change: text, deliveredOn, onForAllFrom }],
+        },
+      ])
+
+    assert.deepStrictEqual(feature("orders.split", "2027-02-01", "2027-08-01"), [])
+    assert.lengthOf(feature("mail.split", "2027-02-01", "2027-08-01"), 1)
+    assert.lengthOf(feature("orders.split", "2027-08-01", "2027-08-01"), 1)
+    assert.lengthOf(feature("orders.split", "2027-02-30", "2027-08-01"), 1)
+  })
 })

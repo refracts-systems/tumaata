@@ -1,6 +1,21 @@
 import { spawnSync } from "node:child_process"
-import { copyFile, mkdir, readdir, readFile, realpath, rm, stat, writeFile } from "node:fs/promises"
-import { resolve } from "node:path"
+import { existsSync } from "node:fs"
+import {
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  realpath,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { dirname, join, resolve } from "node:path"
+
+import { thirdPartyLicenses } from "./licenses.ts"
+import { allFontFiles } from "../../framework/platform/document-engine/src/fonts.ts"
 
 // Keep gate comparisons portable: Windows `realpath` returns backslash-separated paths.
 const toPosixPath = (value: string) => value.replace(/\\/gu, "/")
@@ -13,7 +28,7 @@ type ArtifactFile = {
 
 type Artifact = {
   readonly id: string
-  readonly kind: "node-bundle" | "migration-assets" | "vite-dist"
+  readonly kind: "node-bundle" | "migration-assets" | "runtime-assets" | "vite-dist"
   readonly source: string
   readonly path: string
   readonly files: readonly ArtifactFile[]
@@ -32,6 +47,8 @@ await rm(outputPath, { recursive: true })
 
 await mkdir(outputPath, { recursive: true })
 
+// The folder is laid out so that the files of the repository are found by the same relative paths:
+// run the programs with this folder as the working directory, such as `node runtime/migrator.js`.
 const bundles = [
   ["api", "erp/runtime/api/mod.ts"],
   // The API starts this file from its own folder (`xlsx-reader.ts`).
@@ -40,10 +57,25 @@ const bundles = [
   ["event-worker", "erp/runtime/worker/event-delivery-main.ts"],
   ["situations-worker", "erp/runtime/worker/situations-jobs-main.ts"],
   ["email-worker", "erp/runtime/worker/email-main.ts"],
+  // The worker starts this file from its own folder (`invoice-render-isolated.ts`).
+  ["invoice-render-child", "erp/runtime/worker/invoice-render-child.ts"],
+  ["sign-in-history", "erp/runtime/worker/sign-in-history-main.ts"],
+  ["upkeep", "erp/runtime/worker/upkeep-main.ts"],
+  ["bootstrap", "erp/runtime/auth/bootstrap.ts"],
   ["migrator", "erp/runtime/migrator/mod.ts"],
+  ["rehearse", "erp/runtime/migrator/rehearse.ts"],
 ] as const
 
+const requireBanner =
+  'import { createRequire as createBundleRequire } from "node:module"; const require = createBundleRequire(import.meta.url);'
+
+const bundledFiles: string[] = []
+
+const temporary = await mkdtemp(join(tmpdir(), "tumaata-build-"))
+
 for (const [name, entrypoint] of bundles) {
+  const metafile = join(temporary, `${name}.json`)
+
   await run("pnpm", [
     "exec",
     "esbuild",
@@ -51,11 +83,100 @@ for (const [name, entrypoint] of bundles) {
     "--bundle",
     "--platform=node",
     "--format=esm",
-    `--outfile=${outputPath}/${name}.js`,
+    // Packages in CommonJS form load Node's own modules with `require`, which an ES module lacks.
+    `--banner:js=${requireBanner}`,
+    `--metafile=${metafile}`,
+    `--outfile=${outputPath}/runtime/${name}.js`,
   ])
+
+  bundledFiles.push(...Object.keys(JSON.parse(await readFile(metafile, "utf8")).inputs))
 }
 
-await copyTree("db/migrations", `${outputPath}/migrations`)
+const extensions = (await readdir("extensions", { withFileTypes: true }))
+  .filter((entry) => entry.isDirectory() && existsSync(`extensions/${entry.name}/db/migrations`))
+  .map((entry) => entry.name)
+  .sort()
+
+const migrationFolders = [
+  "db/migrations",
+  ...extensions.map((name) => `extensions/${name}/db/migrations`),
+]
+
+for (const folder of migrationFolders) await copyMigrations(folder, `${outputPath}/${folder}`)
+
+// What the programs read at run time: the schema of their settings with the tool that loads it, the
+// layout engine, and its fonts.
+const settings = await readFile(".env.schema", "utf8")
+
+if (!settings.includes("TUMAATA_UPGRADE_POLICY=direct")) throw new Error("no upgrade policy")
+
+// Development upgrades directly; a build may hold the data of a company, so it asks for a rehearsal.
+await writeFile(
+  `${outputPath}/.env.schema`,
+  settings.replace("TUMAATA_UPGRADE_POLICY=direct", "TUMAATA_UPGRADE_POLICY=rehearsed"),
+)
+
+for (const name of ["LICENSE", "NOTICE"]) await copyFile(name, `${outputPath}/${name}`)
+
+const webPackages: Record<
+  string,
+  ReadonlyArray<{ readonly paths: ReadonlyArray<string> }>
+> = JSON.parse(
+  await run("pnpm", ["--filter", "@tumaata/web", "licenses", "list", "--prod", "--json"]),
+)
+
+// The web application is bundled by another tool: a second build names its source files. Styles are not
+// among them, so the packages that bring only styles are named here.
+const webMaps = join(temporary, "web")
+
+await run("pnpm", ["--filter", "@tumaata/web", "run", "build", "--sourcemap", "--outDir", webMaps])
+
+for (const file of await describeTree(webMaps)) {
+  if (!file.path.endsWith(".map")) continue
+
+  const { sources }: { readonly sources: ReadonlyArray<string> } = JSON.parse(
+    await readFile(join(webMaps, file.path), "utf8"),
+  )
+
+  // The paths are relative to a folder that the bundler chose; what follows the repository's root is certain.
+  bundledFiles.push(
+    ...sources.flatMap(
+      (source) => /(?:node_modules\/\.pnpm|packages)\/.*/u.exec(source)?.[0] ?? [],
+    ),
+  )
+}
+
+await writeFile(
+  `${outputPath}/THIRD-PARTY-LICENSES.txt`,
+  thirdPartyLicenses(bundledFiles, [
+    "apps/web/node_modules/@phosphor-icons/web",
+    "apps/web/node_modules/tailwindcss",
+    ...Object.values(webPackages).flatMap((found) => found.flatMap(({ paths }) => paths)),
+    "node_modules/varlock",
+    ...new Set(allFontFiles.map((file) => `node_modules/@expo-google-fonts/${file.split("/")[0]}`)),
+  ]),
+)
+
+await mkdir(`${outputPath}/document-engine`)
+
+await copyFile(
+  "framework/platform/document-engine/engine.wasm.gz",
+  `${outputPath}/document-engine/engine.wasm.gz`,
+)
+
+await copyTree("node_modules/varlock", `${outputPath}/node_modules/varlock`)
+
+for (const file of allFontFiles) {
+  const [family] = file.split("/")
+  const target = `${outputPath}/node_modules/@expo-google-fonts`
+  await mkdir(dirname(`${target}/${file}`), { recursive: true })
+  await copyFile(`node_modules/@expo-google-fonts/${file}`, `${target}/${file}`)
+
+  await copyFile(
+    `node_modules/@expo-google-fonts/${family}/package.json`,
+    `${target}/${family}/package.json`,
+  )
+}
 
 await run("pnpm", [
   "--filter",
@@ -73,18 +194,35 @@ for (const [name, entrypoint] of bundles) {
     id: name,
     kind: "node-bundle",
     source: entrypoint,
-    path: relativeToRoot(`${outputPath}/${name}.js`),
-    files: [await describeFile(`${outputPath}/${name}.js`)],
+    path: relativeToRoot(`${outputPath}/runtime/${name}.js`),
+    files: [await describeFile(`${outputPath}/runtime/${name}.js`)],
   })
 }
 
-artifacts.push({
-  id: "migrations",
-  kind: "migration-assets",
-  source: "db/migrations",
-  path: relativeToRoot(`${outputPath}/migrations`),
-  files: await describeTree(`${outputPath}/migrations`),
-})
+for (const folder of migrationFolders) {
+  artifacts.push({
+    id: folder === "db/migrations" ? "migrations" : `migrations-${folder.split("/")[1]}`,
+    kind: "migration-assets",
+    source: folder,
+    path: relativeToRoot(`${outputPath}/${folder}`),
+    files: await describeTree(`${outputPath}/${folder}`),
+  })
+}
+
+for (const [id, source] of [
+  ["document-engine", "framework/platform/document-engine"],
+  ["runtime-packages", "node_modules"],
+] as const) {
+  const folder = id === "document-engine" ? id : source
+
+  artifacts.push({
+    id,
+    kind: "runtime-assets",
+    source,
+    path: relativeToRoot(`${outputPath}/${folder}`),
+    files: await describeTree(`${outputPath}/${folder}`),
+  })
+}
 
 artifacts.push({
   id: "frontend",
@@ -96,6 +234,8 @@ artifacts.push({
 
 const manifest = {
   schemaVersion: 1,
+  // The product version when a release is built, and nothing for a build of any other commit.
+  release: process.env["RELEASE_TAG"] || null,
   sourceRevision: revision,
   lockfile: {
     path: "pnpm-lock.yaml",
@@ -110,15 +250,13 @@ const manifest = {
   },
   build: {
     commands: [
-      "pnpm exec esbuild --bundle --platform=node --format=esm erp/runtime/api/mod.ts",
-      "pnpm exec esbuild --bundle --platform=node --format=esm erp/runtime/worker/mod.ts",
-      "pnpm exec esbuild --bundle --platform=node --format=esm erp/runtime/worker/event-delivery-main.ts",
-      "pnpm exec esbuild --bundle --platform=node --format=esm erp/runtime/worker/situations-jobs-main.ts",
-      "pnpm exec esbuild --bundle --platform=node --format=esm erp/runtime/worker/email-main.ts",
-      "pnpm exec esbuild --bundle --platform=node --format=esm erp/runtime/migrator/mod.ts",
+      ...bundles.map(
+        ([, entrypoint]) => `pnpm exec esbuild --bundle --platform=node --format=esm ${entrypoint}`,
+      ),
       "pnpm --filter @tumaata/web run build",
     ],
-    migrations: "db/migrations is copied beside the migrator bundle",
+    migrations:
+      "the migrations of the core and of each extension keep their paths, without the snapshots of the generator",
   },
   artifacts,
   sourceOnlyCaveat:
@@ -127,7 +265,11 @@ const manifest = {
 
 await mkdir("deploy/artifacts", { recursive: true })
 
-await writeFile("deploy/artifacts/manifest.json", `${JSON.stringify(manifest, null, 2)}\n`, "utf8")
+const manifestText = `${JSON.stringify(manifest, null, 2)}\n`
+
+await writeFile("deploy/artifacts/manifest.json", manifestText, "utf8")
+
+await writeFile(`${outputPath}/manifest.json`, manifestText, "utf8")
 
 console.log(JSON.stringify({ sourceRevision: revision, artifactRoot: relativeToRoot(outputPath) }))
 
@@ -167,6 +309,20 @@ async function copyTree(source: string, destination: string): Promise<void> {
     } else if (entry.isFile()) {
       await copyFile(sourcePath, destinationPath)
     }
+  }
+}
+
+/** The migrator reads the SQL only; the snapshots are for the generator and are ten times as large. */
+async function copyMigrations(source: string, destination: string): Promise<void> {
+  for (const entry of await readdir(source, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue
+
+    await mkdir(`${destination}/${entry.name}`, { recursive: true })
+
+    await copyFile(
+      `${source}/${entry.name}/migration.sql`,
+      `${destination}/${entry.name}/migration.sql`,
+    )
   }
 }
 

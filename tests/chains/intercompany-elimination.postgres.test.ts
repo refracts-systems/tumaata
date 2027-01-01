@@ -3,7 +3,6 @@ import * as Effect from "effect/Effect"
 import * as TestClock from "effect/testing/TestClock"
 
 import { uuidv7 } from "../../framework/foundation/mod.ts"
-import { runMigrations } from "../../framework/platform/mod.ts"
 import { AccountingCapabilities, GeneralLedgerService } from "../../erp/modules/accounting/mod.ts"
 import { BillingCapabilities, BillingService } from "../../erp/modules/billing/mod.ts"
 import { InsightsService } from "../../erp/modules/insights/mod.ts"
@@ -41,7 +40,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const seller = yield* seedErpFixture(client)
         const { tenantId } = seller
         const buyer = yield* Effect.promise(() => seedLegalEntity(client, tenantId, "Subsidiary"))

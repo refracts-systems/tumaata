@@ -12,7 +12,7 @@ import {
   MessagingLive,
   MessagingService,
 } from "../../../framework/modules/messaging/mod.ts"
-import { makePostgresDatabase, runMigrations } from "../../../framework/platform/mod.ts"
+import { makePostgresDatabase } from "../../../framework/platform/mod.ts"
 import { withTemporaryDatabase } from "../../../tests/support/postgres-database.ts"
 import { rebuildEventDelivery } from "../migrator/rebuild-event-delivery.ts"
 
@@ -68,8 +68,6 @@ const withDelivery = <A, E>(
 ) =>
   withTemporaryDatabase(databaseUrl!, (client) =>
     Effect.gen(function* () {
-      yield* runMigrations(client)
-
       const database = Layer.succeed(Database, makePostgresDatabase(client))
       const messaging = MessagingLive.pipe(Layer.provideMerge(database))
       const services = EventDeliveryLive.pipe(Layer.provideMerge(messaging))

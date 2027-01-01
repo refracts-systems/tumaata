@@ -1,17 +1,21 @@
+# Publishes one product version: alpha, beta, release candidate, or final (ADR-0307). Start it from the
+# Actions page with a version, or push an annotated tag. Without "publish" it only rehearses: it checks
+# and builds everything, and makes no tag and no release. A patch of an older line, such as a change of tax
+# rules, runs from its branch release/X.Y.
 name: Release tumaata
 
 on:
   push:
     tags:
-      - "v*.*.*"
+      - "v*"
   workflow_dispatch:
     inputs:
-      tag:
-        description: "Existing annotated vX.Y.Z tag to release"
+      version:
+        description: "Version, such as 0.5.0-alpha.1, 0.5.0-beta.1, 0.5.0-rc.1 or 0.5.0"
         required: true
         type: string
       publish:
-        description: "Create the GitHub pre-release"
+        description: "Make the tag and publish the release; leave off to rehearse"
         required: true
         default: false
         type: boolean
@@ -20,11 +24,58 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+  group: release-${{ inputs.version || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
-  validate:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
+      target: ${{ steps.check.outputs.target }}
+      exists: ${{ steps.check.outputs.exists }}
+      prerelease: ${{ steps.check.outputs.prerelease }}
+      previous: ${{ steps.check.outputs.previous }}
+      notes: ${{ steps.check.outputs.notes }}
+    env:
+      LINE: ${{ startsWith(github.ref, 'refs/heads/release/') && github.ref_name || github.event.repository.default_branch }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # The checkout of a tag can leave a plain reference where the annotated tag belongs.
+      - name: Fetch the tags and the branch
+        run: |
+          set -euo pipefail
+          git fetch --force --tags origin
+          git fetch --force --no-tags origin "refs/heads/$LINE:refs/remotes/origin/$LINE"
+
+      # Only what is on the default branch, or on the branch of an older line, is published. A rehearsal may run on any branch.
+      - name: Check the version
+        id: check
+        env:
+          RELEASE_TAG: ${{ inputs.version || github.ref_name }}
+          RELEASE_PLANNED_TARGET: ${{ github.event_name == 'workflow_dispatch' && github.sha || '' }}
+          RELEASE_EXPECTED_TARGET: ${{ github.event_name == 'push' && github.sha || '' }}
+          RELEASE_BASE_REF: ${{ (github.event_name == 'push' || inputs.publish) && format('refs/remotes/origin/{0}', env.LINE) || '' }}
+          RELEASE_NOTES_REF: ${{ (github.event_name == 'push' || inputs.publish) && format('refs/remotes/origin/{0}', env.LINE) || '' }}
+        run: node tooling/release-check.ts
+
+  checks:
+    needs: plan
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.plan.outputs.target }}
+
+  build:
+    needs: plan
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -42,12 +93,12 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/tumaata
+      RELEASE_TAG: ${{ needs.plan.outputs.tag }}
     steps:
-      - name: Checkout release tooling
+      - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.repository.default_branch }}
-          fetch-depth: 0
+          ref: ${{ needs.plan.outputs.target }}
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -60,56 +111,93 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Install Playwright Chromium
-        run: pnpm exec playwright install --with-deps chromium
+      - name: Build
+        run: pnpm run production:artifacts
 
-      - name: Validate Varlock environment
-        run: pnpm exec varlock load --agent
-
-      - name: Apply database migrations
-        run: pnpm run migrate
-
-      - name: Fetch release refs
-        env:
-          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      - name: Pack
         run: |
           set -euo pipefail
-          git fetch --force origin "refs/tags/$RELEASE_TAG:refs/tags/$RELEASE_TAG"
-          git fetch --force --no-tags origin "refs/heads/$DEFAULT_BRANCH:refs/remotes/origin/$DEFAULT_BRANCH"
+          name="tumaata-${RELEASE_TAG#v}"
+          mkdir -p "$RUNNER_TEMP/release"
+          mv "deploy/artifacts/output/$(git rev-parse HEAD)" "$RUNNER_TEMP/$name"
+          tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$(git log -1 --format=%ct)" \
+            -C "$RUNNER_TEMP" -cf - "$name" | gzip -n > "$RUNNER_TEMP/release/$name.tar.gz"
+          cd "$RUNNER_TEMP/release"
+          sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
 
-      - name: Run release gate
-        run: pnpm run release:check
+      # The archive is unpacked outside the repository and has to work on its own.
+      - name: Try the archive
+        run: |
+          set -euo pipefail
+          name="tumaata-${RELEASE_TAG#v}"
+          mkdir -p "$RUNNER_TEMP/try"
+          tar -C "$RUNNER_TEMP/try" -xzf "$RUNNER_TEMP/release/$name.tar.gz"
+          export TUMAATA_TEST_BUILD="$RUNNER_TEMP/try/$name"
+          pnpm run production:try
 
-      - name: Validate release metadata
-        env:
-          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
-          RELEASE_EXPECTED_TARGET: ${{ github.event_name == 'push' && github.sha || '' }}
-          RELEASE_BASE_REF: refs/remotes/origin/${{ github.event.repository.default_branch }}
-          RELEASE_NOTES_REF: refs/remotes/origin/${{ github.event.repository.default_branch }}
-        run: pnpm run release:metadata
+      - name: Keep the archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+          compression-level: 0
 
   publish:
-    if: ${{ github.event_name == 'push' || inputs.publish == true }}
-    needs: validate
+    if: ${{ github.event_name == 'push' || inputs.publish }}
+    needs: [plan, checks, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.plan.outputs.tag }}
+      TARGET: ${{ needs.plan.outputs.target }}
     steps:
-      - name: Checkout release notes
+      - name: Checkout the release notes
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.repository.default_branch }}
-          fetch-depth: 1
+          ref: ${{ startsWith(github.ref, 'refs/heads/release/') && github.ref_name || github.event.repository.default_branch }}
+          fetch-depth: 0
 
-      - name: Create GitHub pre-release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+      - name: Fetch the archive
+        uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+
+      # Lets anyone verify that the archive was built here from this commit:
+      # gh attestation verify <archive> --repo <this repository>
+      - name: Sign where the archive comes from
+        uses: actions/attest@v4
+        with:
+          subject-path: ${{ runner.temp }}/release/*.tar.gz
+
+      - name: Make the annotated tag
+        if: needs.plan.outputs.exists == 'false'
         run: |
           set -euo pipefail
-          gh release create "$RELEASE_TAG" \
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" "$TARGET" -m "release $TAG"
+          git push origin "refs/tags/$TAG"
+
+      - name: Publish the release
+        env:
+          NOTES: ${{ needs.plan.outputs.notes }}
+          PREVIOUS: ${{ needs.plan.outputs.previous }}
+          PRERELEASE: ${{ needs.plan.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          cp "$NOTES" "$RUNNER_TEMP/notes.md"
+          if [ -n "$PREVIOUS" ]; then
+            printf '\n**Every change:** %s/%s/compare/%s...%s\n' \
+              "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$PREVIOUS" "$TAG" >> "$RUNNER_TEMP/notes.md"
+          fi
+          gh release create "$TAG" "$RUNNER_TEMP"/release/* \
             --verify-tag \
-            --prerelease \
-            --title "tumaata $RELEASE_TAG" \
-            --notes-file ".github/release-notes/$RELEASE_TAG.md"
+            --prerelease="$PRERELEASE" \
+            --title "tumaata $TAG" \
+            --notes-file "$RUNNER_TEMP/notes.md"

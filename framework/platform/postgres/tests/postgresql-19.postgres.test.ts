@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect"
 import postgres from "postgres"
 
 import { uuidv7 } from "../../../foundation/ids/mod.ts"
-import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
+import { withEmptyDatabase } from "../../../../tests/support/postgres-database.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 
@@ -13,7 +13,7 @@ it.effect.skipIf(databaseUrl === undefined)(
     const role = `tumaata_pg19_probe_${uuidv7().replaceAll("-", "")}`
     const quotedRole = `"${role}"`
 
-    return withTemporaryDatabase(databaseUrl!, (admin, temporaryDatabaseUrl) =>
+    return withEmptyDatabase(databaseUrl!, (admin, temporaryDatabaseUrl) =>
       Effect.acquireUseRelease(
         Effect.promise(async () => {
           const password = uuidv7()

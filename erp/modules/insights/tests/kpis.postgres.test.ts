@@ -4,7 +4,6 @@ import * as TestClock from "effect/testing/TestClock"
 
 import { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import { uuidv7 } from "../../../../framework/foundation/mod.ts"
-import { runMigrations } from "../../../../framework/platform/mod.ts"
 import {
   addFixtureBillingAddress,
   seedErpFixture,
@@ -39,7 +38,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId, legalEntityId } = yield* seedErpFixture(client)
         const second = yield* Effect.promise(() => seedLegalEntity(client, tenantId, "Second"))
 

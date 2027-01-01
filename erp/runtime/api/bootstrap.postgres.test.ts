@@ -21,11 +21,7 @@ import { InventoryService, makeInventoryService } from "../../modules/inventory/
 import { makeMessagingService, MessagingService } from "../../../framework/modules/messaging/mod.ts"
 import { makePartyService, PartyService } from "../../modules/party/mod.ts"
 import { makeSalesService, SalesService } from "../../modules/sales/mod.ts"
-import {
-  makePostgresDatabase,
-  runMigrations,
-  WebCryptoLive,
-} from "../../../framework/platform/mod.ts"
+import { makePostgresDatabase, WebCryptoLive } from "../../../framework/platform/mod.ts"
 import { withTemporaryDatabase } from "../../../tests/support/postgres-database.ts"
 import { bootstrapTenant } from "./bootstrap.ts"
 
@@ -36,7 +32,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const database = makePostgresDatabase(client)
         const databaseLayer = Layer.succeed(Database, database)
         const userAccountService = yield* Effect.provide(makeUserAccountService, databaseLayer)

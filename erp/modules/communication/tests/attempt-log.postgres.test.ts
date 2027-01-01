@@ -7,7 +7,6 @@ import {
   isDatabaseConstraint,
   uuidv7,
 } from "../../../../framework/foundation/mod.ts"
-import { runMigrations } from "../../../../framework/platform/mod.ts"
 import { erpChainLayers } from "../../../../tests/support/erp-layers.ts"
 import { seedErpFixture } from "../../../../tests/support/erp-fixture.ts"
 import { postgresConstraint } from "../../../../tests/support/postgres-error.ts"
@@ -22,7 +21,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId } = yield* seedErpFixture(client)
         const communicationId = uuidv7()
 

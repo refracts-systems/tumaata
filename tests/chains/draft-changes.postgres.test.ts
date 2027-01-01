@@ -1,5 +1,6 @@
 import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
+import type { Sql } from "postgres"
 
 import { AccountingCapabilities } from "../../erp/modules/accounting/mod.ts"
 import { PartyCapabilities, PartyService } from "../../erp/modules/party/mod.ts"
@@ -20,7 +21,6 @@ import {
 import { TaxCapabilities } from "../../erp/modules/tax/mod.ts"
 import { uuidv7 } from "../../framework/foundation/mod.ts"
 import { ApprovalCapabilities, ApprovalService } from "../../framework/modules/approvals/mod.ts"
-import { runMigrations } from "../../framework/platform/mod.ts"
 import { seedErpFixture } from "../support/erp-fixture.ts"
 import { erpChainLayers } from "../support/erp-layers.ts"
 import { withTemporaryDatabase } from "../support/postgres-database.ts"
@@ -34,11 +34,7 @@ const cici = person("cici")
 const refusal = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.match(effect, { onSuccess: () => null, onFailure: ({ _tag }) => _tag })
 
-const setUp = Effect.fnUntraced(function* (
-  client: Parameters<typeof runMigrations>[0],
-  kind: "customer" | "supplier",
-) {
-  yield* runMigrations(client)
+const setUp = Effect.fnUntraced(function* (client: Sql, kind: "customer" | "supplier") {
   const { tenantId, legalEntityId } = yield* seedErpFixture(client)
 
   const capabilities = [

@@ -2,7 +2,7 @@ import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 
 import { migrationSteps } from "../support/migration-steps.ts"
-import { withTemporaryDatabase } from "../support/postgres-database.ts"
+import { withEmptyDatabase } from "../support/postgres-database.ts"
 import { postgresConstraint } from "../support/postgres-error.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
@@ -14,7 +14,7 @@ const [tenant, organization, partner, entity] = [id(1), id(2), id(3), id(4)]
 it.effect.skipIf(databaseUrl === undefined)(
   "gives drafts and supplier accounts their legal entity, and leaves confirmed orders as they are",
   () =>
-    withTemporaryDatabase(databaseUrl!, (client) =>
+    withEmptyDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
         const { run, before, fromHere } = migrationSteps(client, "supplier_account_legal_entity")
         yield* before

@@ -10,7 +10,6 @@ import {
   IdentityLive,
 } from "../../../framework/modules/identity/mod.ts"
 import { EventDeliveryLive } from "../../../framework/modules/messaging/mod.ts"
-import { runMigrations } from "../../../framework/platform/mod.ts"
 import { AuthorizationCapabilities } from "../../../framework/modules/authorization/mod.ts"
 import { makeEmailProvider, type EmailReplySetting } from "../../../tests/support/email-provider.ts"
 import { accessFixture } from "../../../tests/support/access-fixture.ts"
@@ -59,8 +58,6 @@ const withScenario = <A, E>(
 ) =>
   withTemporaryDatabase(databaseUrl!, (client) =>
     Effect.gen(function* () {
-      yield* runMigrations(client)
-
       return yield* use(yield* makeScenario(client))
     }),
   )

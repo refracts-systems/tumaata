@@ -50,6 +50,7 @@
     "@expo-google-fonts/noto-serif",
     "@axe-core/playwright",
     "@effect/vitest",
+    "@typescript/native",
     "@effect/platform-node",
     "@effect/platform-node-shared",
     "@effect/sql-pg",

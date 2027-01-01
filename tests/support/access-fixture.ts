@@ -4,7 +4,7 @@ import * as Layer from "effect/Layer"
 import type { Sql } from "postgres"
 
 import { Database, uuidv7 } from "../../framework/foundation/mod.ts"
-import { makePostgresDatabase, runMigrations } from "../../framework/platform/mod.ts"
+import { makePostgresDatabase } from "../../framework/platform/mod.ts"
 import { InventoryGrantWarehousesLive } from "../../erp/modules/inventory/mod.ts"
 import { PartyGrantLegalEntitiesLive } from "../../erp/modules/party/mod.ts"
 import { MemberManagersLive } from "../../erp/runtime/adapters/access-review-managers.ts"
@@ -37,7 +37,6 @@ export const accessFixture = Effect.fnUntraced(function* <Name extends string>(
   client: Sql,
   names: ReadonlyArray<Name>,
 ) {
-  yield* runMigrations(client)
   const database = makePostgresDatabase(client)
 
   const authorization = yield* makeAuthorizationService.pipe(

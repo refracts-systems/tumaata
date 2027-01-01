@@ -4,7 +4,6 @@ import * as Effect from "effect/Effect"
 import { SituationsCapabilities, SituationsService } from "../../erp/modules/situations/mod.ts"
 import { runExtensionMigrations } from "../../erp/runtime/migrator/extensions.ts"
 import { HelpdeskCapabilities, HelpdeskService } from "../../extensions/helpdesk/mod.ts"
-import { runMigrations } from "../../framework/platform/mod.ts"
 import { seedErpFixture } from "../support/erp-fixture.ts"
 import { erpChainLayers } from "../support/erp-layers.ts"
 import { withTemporaryDatabase } from "../support/postgres-database.ts"
@@ -27,7 +26,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         yield* runExtensionMigrations(client)
         const { tenantId, legalEntityId } = yield* seedErpFixture(client)
 

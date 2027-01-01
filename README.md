@@ -19,7 +19,8 @@ one correct core.
 tumaata is in active development and is not yet ready for production use.
 **The target is to be ready for use in late Q1 2027.** This date is a target,
 not a release commitment; sequencing and exit gates are in the
-[roadmap](./docs/roadmap/README.md).
+[roadmap](./docs/roadmap/README.md). What changed in each version is in the
+[changelog](./CHANGELOG.md).
 
 The repository holds the framework (`framework/`), the ERP modules
 (`erp/modules/`: accounting, billing, communication, documents, insights,
@@ -30,7 +31,7 @@ to end.
 
 ## Order, by Design.
 
-The name comes from Javanese *tumata*, "set in order"
+The name comes from Javanese _tumata_, "set in order"
 ([the story, in Indonesian](./docs/product/name.md)).
 Its product meaning is simple:
 
@@ -188,4 +189,6 @@ Both read their environment through Varlock, so set `DATABASE_URL` in
 
 ## License
 
-Licensed under the [Apache License 2.0](./LICENSE).
+Copyright 2026-2027 Ricky Raihan Azhari. Licensed under the [Apache License 2.0](./LICENSE); copies
+carry the [notice](./NOTICE). The copies in [`packages/`](./packages) keep the license of their authors, and each
+build lists the licenses of the work of others that it contains. The license does not cover the tumaata name and logo.

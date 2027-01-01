@@ -1,0 +1,47 @@
+name: Something is wrong
+description: A result, number, or screen that is not what it should be
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Use invented data. This page is public, so leave out names, prices, and documents of a real company.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we repeat it?
+      placeholder: |
+        1. Confirm a sales order of 10 pieces
+        2. Deliver 4
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: v0.5.0-alpha.1, or a commit
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where
+      options:
+        - Sales
+        - Procurement
+        - Inventory
+        - Billing
+        - Payments and cash
+        - Accounting and tax
+        - Approvals and situations
+        - Access and sign-in
+        - Documents and communication
+        - Extensions
+        - Installing and running
+        - Something else

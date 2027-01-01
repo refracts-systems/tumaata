@@ -142,6 +142,27 @@ const readAppliedMigrations = async (
   `
 }
 
+/** The names one chain has applied in this database, and what this build would bring it to. */
+export const readMigrationState = (
+  client: Sql,
+  directory = "db/migrations",
+  journal = "schema_migrations",
+) =>
+  Effect.tryPromise({
+    try: async () => {
+      const migrations = readMigrationFiles({ migrationsFolder: directory })
+      const applied = await readAppliedMigrations(client, journal)
+      const names = new Set(applied.map(({ name }) => name))
+
+      return {
+        applied: applied.map(({ name, hash }) => `${name} ${hash}`),
+        available: migrations.map(({ name, hash }) => `${name} ${hash}`),
+        pending: migrations.filter(({ name }) => !names.has(name)).map(({ name }) => name),
+      }
+    },
+    catch: (cause) => new MigrationFailure({ filename: directory, cause }),
+  })
+
 /**
  * Applies one migration chain. The core chain uses the default journal; an extension passes its own
  * directory and journal table in the `system` schema, so chains never share history (ADR-0136).

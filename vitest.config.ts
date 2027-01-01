@@ -13,6 +13,8 @@ const skulletTestCases = resolve(import.meta.dirname, "packages/skullet/test-cas
 // A proof reserves about 8.5 GB on Windows (ADR-0291), so they run one at a time, after the rest.
 const proofTests = ["erp/**/*.proof.test.ts"]
 
+// With `isolate: false` a worker keeps the modules it has loaded for its next file, which saves up to half
+// of the time. So a test that changes something global, such as `fetch`, puts it back.
 export default defineConfig({
   test: {
     setupFiles: ["./tooling/load-env.ts"],
@@ -26,6 +28,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: "repository",
+          isolate: false,
           include: [
             "apps/**/*.test.{ts,tsx}",
             "framework/**/*.test.{ts,tsx}",
@@ -52,6 +55,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: "frontend",
+          isolate: false,
           include: frontendTests,
           globalSetup: ["./tests/frontend/global-setup.ts"],
         },

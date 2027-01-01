@@ -21,7 +21,7 @@ export const makeMemoryAuthLayer = (
     AuthService,
     Effect.gen(function* () {
       const clock = yield* Clock.Clock
-      const storedTenants = new Map<string, Tenant>()
+      const storedTenants = new Map<string, Tenant & { readonly createdAt: number }>()
 
       const storedSessions = new Map<
         string,
@@ -46,11 +46,9 @@ export const makeMemoryAuthLayer = (
         return {
           date: yield* tenantDate(tenant, clock.currentTimeMillisUnsafe()),
           timeZone: tenant.timezone,
+          startedOn: yield* tenantDate(tenant, tenant.createdAt),
         }
       })
-
-      const currentTenantDate = (tenantId: string) =>
-        Effect.map(currentTenantDay(tenantId), (day) => day?.date)
 
       const createTenant = Effect.fn("auth.createTenant")(function* (
         input: Schema.Codec.Encoded<typeof CreateTenantInput>,
@@ -64,10 +62,13 @@ export const makeMemoryAuthLayer = (
         }
 
         const tenant = { id: uuidv7(), slug, timezone }
-        storedTenants.set(tenant.id, tenant)
+        storedTenants.set(tenant.id, { ...tenant, createdAt: clock.currentTimeMillisUnsafe() })
 
         return tenant
       })
+
+      const currentTenantDate = (tenantId: string) =>
+        Effect.map(currentTenantDay(tenantId), (day) => day?.date)
 
       const issueSession = Effect.fn("auth.issueSession")(function* (
         input: Schema.Codec.Encoded<typeof IssueSessionInput>,

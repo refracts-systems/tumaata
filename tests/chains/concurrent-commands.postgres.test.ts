@@ -8,7 +8,6 @@ import {
   ApprovalCapabilities,
   ApprovalService,
 } from "../../framework/modules/approvals/mod.ts"
-import { runMigrations } from "../../framework/platform/mod.ts"
 import { AccountingCapabilities, GeneralLedgerService } from "../../erp/modules/accounting/mod.ts"
 import {
   BillingCapabilities,
@@ -58,7 +57,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const fixture = yield* seedErpFixture(client)
         const { tenantId, legalEntityId } = fixture
 
@@ -358,7 +356,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId, legalEntityId: parent } = yield* seedErpFixture(client)
 
         const { legalEntityId: subsidiary } = yield* Effect.promise(() =>

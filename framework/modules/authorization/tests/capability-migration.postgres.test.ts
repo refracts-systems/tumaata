@@ -6,7 +6,7 @@ import { join } from "node:path"
 
 import { Database, uuidv7 } from "../../../foundation/mod.ts"
 import { makePostgresDatabase, runMigrations, WebCryptoLive } from "../../../platform/mod.ts"
-import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
+import { withEmptyDatabase } from "../../../../tests/support/postgres-database.ts"
 import { makeAuthService } from "../../auth/mod.ts"
 import { makeUserAccountService, UserAccountService } from "../../identity/mod.ts"
 
@@ -36,7 +36,7 @@ const withPreviousMigrations = <A, E, R>(use: (directory: string) => Effect.Effe
 it.effect.skipIf(databaseUrl === undefined)(
   "migrates legacy capability grants to canonical identifiers",
   () =>
-    withTemporaryDatabase(databaseUrl!, (client) =>
+    withEmptyDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
         yield* withPreviousMigrations((directory) => runMigrations(client, directory))
 

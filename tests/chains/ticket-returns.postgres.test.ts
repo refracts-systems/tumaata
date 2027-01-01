@@ -21,7 +21,6 @@ import { runExtensionMigrations } from "../../erp/runtime/migrator/extensions.ts
 import { HelpdeskCapabilities, HelpdeskService } from "../../extensions/helpdesk/mod.ts"
 import { uuidv7 } from "../../framework/foundation/mod.ts"
 import { ApprovalCapabilities } from "../../framework/modules/approvals/mod.ts"
-import { runMigrations } from "../../framework/platform/mod.ts"
 import {
   addFixtureBillingAddress,
   grantsFor,
@@ -55,7 +54,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         yield* runExtensionMigrations(client)
         const { tenantId, legalEntityId } = yield* seedErpFixture(client)
 

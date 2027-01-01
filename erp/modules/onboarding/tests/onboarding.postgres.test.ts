@@ -9,7 +9,7 @@ import {
   makeAuthorizationTestLayer,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { makeMessagingService } from "../../../../framework/modules/messaging/mod.ts"
-import { makePostgresDatabase, runMigrations } from "../../../../framework/platform/mod.ts"
+import { makePostgresDatabase } from "../../../../framework/platform/mod.ts"
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
 import { GeneralLedgerService, type GeneralLedgerServiceContract } from "../../accounting/mod.ts"
 import { InventoryCapabilities, StockKeepingLive } from "../../inventory/mod.ts"
@@ -83,7 +83,6 @@ const withServices = <A, E>(
 ) =>
   withTemporaryDatabase(databaseUrl!, (client) =>
     Effect.gen(function* () {
-      yield* runMigrations(client)
       const database = makePostgresDatabase(client)
 
       const [tenant] = yield* Effect.promise(

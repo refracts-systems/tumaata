@@ -4,13 +4,15 @@ import * as TestClock from "effect/testing/TestClock"
 import type { Sql } from "postgres"
 
 import { uuidv7 } from "../../../../framework/foundation/mod.ts"
-import { runMigrations } from "../../../../framework/platform/mod.ts"
 import { seedErpFixture } from "../../../../tests/support/erp-fixture.ts"
 import { erpChainLayers } from "../../../../tests/support/erp-layers.ts"
 import { migrationSteps } from "../../../../tests/support/migration-steps.ts"
 import { partial } from "../../../../tests/support/partial.ts"
 import { postgresConstraint } from "../../../../tests/support/postgres-error.ts"
-import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
+import {
+  withEmptyDatabase,
+  withTemporaryDatabase,
+} from "../../../../tests/support/postgres-database.ts"
 import { AccountingCapabilities } from "../../accounting/mod.ts"
 import { PartyCapabilities, PartyService } from "../../party/mod.ts"
 import { ProductCapabilities, ProductNotFound, ProductService } from "../../product/mod.ts"
@@ -42,7 +44,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId, legalEntityId } = yield* seedErpFixture(client)
 
         yield* Effect.gen(function* () {
@@ -321,7 +322,7 @@ const id = (suffix: number) => `018f5000-0000-7000-8000-${String(suffix).padStar
 it.effect.skipIf(databaseUrl === undefined)(
   "gives drafts their positions and units, and leaves confirmed orders and limited roles alone",
   () =>
-    withTemporaryDatabase(databaseUrl!, (client) =>
+    withEmptyDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
         const { run, before, fromHere } = migrationSteps(client, "purchase_order_line_facts")
         yield* before

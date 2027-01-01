@@ -2,7 +2,7 @@ import { assert, it } from "@effect/vitest"
 import { readMigrationFiles } from "drizzle-orm/migrator"
 import * as Effect from "effect/Effect"
 
-import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
+import { withEmptyDatabase } from "../../../../tests/support/postgres-database.ts"
 import { postgresCode } from "../../../../tests/support/postgres-error.ts"
 import { runMigrations } from "../mod.ts"
 
@@ -11,7 +11,7 @@ const databaseUrl = process.env["DATABASE_URL"]
 it.effect.skipIf(databaseUrl === undefined)(
   "applies the complete migration catalog to a clean database",
   () =>
-    withTemporaryDatabase(databaseUrl!, (client) =>
+    withEmptyDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
         yield* runMigrations(client)
         yield* runMigrations(client)
@@ -49,7 +49,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 it.effect.skipIf(databaseUrl === undefined)(
   "refuses to truncate every table whose rows a trigger protects from deletion",
   () =>
-    withTemporaryDatabase(databaseUrl!, (client) =>
+    withEmptyDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
         yield* runMigrations(client)
 
