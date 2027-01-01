@@ -8,7 +8,7 @@
 - Compatible with: ADR-0091, ADR-0094, ADR-0101, ADR-0102, ADR-0104
 - Supersedes: None
 - Superseded by: None
-- Amended by: ADR-0210 (Documents also reads by lot, not only by document)
+- Amended by: ADR-0210 (Documents also reads by lot, not only by document), ADR-0314 (a chain also lists what extensions hold about its documents)
 
 > **Related documents**
 >

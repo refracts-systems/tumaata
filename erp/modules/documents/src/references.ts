@@ -11,11 +11,11 @@ import { SettlementService } from "../../settlement/mod.ts"
 import { billingState, paymentState } from "./chain.ts"
 import {
   type CommonFailure,
-  type DocumentNodeType,
   type DocumentReference,
   type ReferencedDocument,
   ReferencesInput,
 } from "./contract.ts"
+import { type ObjectSource, ObjectSources } from "./objects.ts"
 
 const ApprovalRequestType = "approvals.request"
 
@@ -45,6 +45,12 @@ type OwnerRead =
   | "billing"
   | "settlement.payment"
 
+/** Reads the documents of a type, from a module under this one or from an extension. */
+type Reader = (
+  scope: Scope,
+  ids: ReadonlyArray<string>,
+) => Effect.Effect<ReadonlyArray<Found>, CommonFailure>
+
 type Scope = {
   readonly principal: Schema.Schema.Type<typeof ReferencesInput>["principal"]
   readonly tenantId: string
@@ -56,7 +62,10 @@ type Target = { readonly type: string; readonly id: string }
 type Resolution = Target | "denied" | "missing"
 
 /** A document before Party names its party and Accounting its currency. */
-type Found = Omit<ReferencedDocument, "party"> & { readonly relationshipId: string | null }
+type Found = Omit<ReferencedDocument, "party" | "name"> & {
+  readonly relationshipId: string | null
+  readonly name?: string | null
+}
 
 /** The rows of an owner that allows the caller, or null from one that does not. */
 const allowed = <A>(read: Effect.Effect<A, CommonFailure>) =>
@@ -67,7 +76,7 @@ const unique = (values: ReadonlyArray<string | null>): ReadonlyArray<string> => 
 ]
 
 /** A difference on a bill is shown as the bill. */
-const isOfType = (asked: string, found: DocumentNodeType): boolean =>
+const isOfType = (asked: string, found: string): boolean =>
   asked === found || (asked === BillVarianceSubject && found === "billing.supplier_bill")
 
 /** What Party knows about a document's party, or null when Party refuses the caller. */
@@ -95,7 +104,8 @@ const partyOf = (document: Found, book: PartyBook): PartyEntry | null =>
 
 /** Sales names its own customers; for the other owners the name comes from Party. */
 const withParty = (document: Found, book: PartyBook): ReferencedDocument => {
-  const { relationshipId: _, ...found } = document
+  const { relationshipId: _, name = null, ...rest } = document
+  const found = { ...rest, name }
 
   if (found.partyName !== null) return { ...found, party: "shown" }
 
@@ -120,17 +130,16 @@ const needsCurrency = (document: ReferencedDocument): boolean =>
 const answerFor = (
   reference: Target,
   target: Resolution,
-  documents: ReadonlyMap<OwnerRead, ReadonlyMap<string, ReferencedDocument> | null>,
+  reader: Reader | undefined,
+  documents: ReadonlyMap<Reader, ReadonlyMap<string, ReferencedDocument> | null>,
 ): DocumentReference => {
   if (target === "denied" || target === "missing") {
     return { ...reference, access: target, document: null }
   }
 
-  const read = readOf.get(target.type)
+  if (reader === undefined) return { ...reference, access: "unsupported", document: null }
 
-  if (read === undefined) return { ...reference, access: "unsupported", document: null }
-
-  const rows = documents.get(read) ?? null
+  const rows = documents.get(reader) ?? null
 
   if (rows === null) return { ...reference, access: "denied", document: null }
 
@@ -141,6 +150,22 @@ const answerFor = (
     : { ...reference, access: "shown", document }
 }
 
+const sourceReader =
+  ({ type, find }: ObjectSource): Reader =>
+  (scope, ids) =>
+    find(scope, ids).pipe(
+      Effect.map((rows) =>
+        rows.map((row): Found => ({
+          ...row,
+          type,
+          partyName: null,
+          relationshipId: null,
+          amount: null,
+          currency: null,
+        })),
+      ),
+    )
+
 export const makeReferences = Effect.gen(function* () {
   const approvals = yield* ApprovalService
   const sales = yield* SalesDocumentService
@@ -149,6 +174,7 @@ export const makeReferences = Effect.gen(function* () {
   const settlement = yield* SettlementService
   const party = yield* PartyService
   const currencies = yield* ExchangeRateService
+  const sources = yield* ObjectSources
 
   /** The document each reference stands for: an approval request's subject, or itself. */
   const resolveTargets = Effect.fn("DocumentsService.references.targets")(function* (
@@ -231,6 +257,19 @@ export const makeReferences = Effect.gen(function* () {
     }
   })
 
+  const ownerReaders = new Map(
+    [...new Set(readOf.values())].map((read): [OwnerRead, Reader] => [
+      read,
+      (scope, ids) => readOwner(scope, read, ids),
+    ]),
+  )
+
+  /** A module of the core comes last, so it answers for its own types whatever an extension says. */
+  const readers: ReadonlyMap<string, Reader> = new Map([
+    ...sources.map((source): [string, Reader] => [source.type, sourceReader(source)]),
+    ...[...readOf].map(([type, read]): [string, Reader] => [type, ownerReaders.get(read)!]),
+  ])
+
   const readParties = Effect.fn("DocumentsService.references.parties")(function* (
     scope: Scope,
     documents: ReadonlyArray<Found>,
@@ -279,12 +318,16 @@ export const makeReferences = Effect.gen(function* () {
     const decoded = yield* Schema.decodeUnknownEffect(ReferencesInput)(input)
     const scope = { principal: decoded.principal, tenantId: decoded.tenantId }
     const targets = yield* resolveTargets(scope, decoded.references)
-    const idsByRead = new Map<OwnerRead, Set<string>>()
+    const idsByRead = new Map<Reader, Set<string>>()
 
-    for (const target of targets) {
+    const readerFor = targets.map((target) =>
+      target === "denied" || target === "missing" ? undefined : readers.get(target.type),
+    )
+
+    for (const [index, target] of targets.entries()) {
       if (target === "denied" || target === "missing") continue
 
-      const read = readOf.get(target.type)
+      const read = readerFor[index]
 
       if (read === undefined) continue
 
@@ -293,8 +336,7 @@ export const makeReferences = Effect.gen(function* () {
 
     const answers = yield* Effect.forEach(
       idsByRead,
-      ([read, ids]) =>
-        allowed(readOwner(scope, read, [...ids])).pipe(Effect.map((rows) => ({ read, rows }))),
+      ([read, ids]) => allowed(read(scope, [...ids])).pipe(Effect.map((rows) => ({ read, rows }))),
       { concurrency: "unbounded" },
     )
 
@@ -326,7 +368,7 @@ export const makeReferences = Effect.gen(function* () {
     )
 
     return decoded.references.map((reference, index) =>
-      answerFor(reference, targets[index]!, documents),
+      answerFor(reference, targets[index]!, readerFor[index], documents),
     )
   })
 })

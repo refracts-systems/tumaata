@@ -40,7 +40,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           () => client`select name from system.extension_migrations_governance`,
         )
 
-        assert.lengthOf(journal, 1)
+        assert.lengthOf(journal, 2)
 
         const { decisionDecide, decisionRead, decisionRequest, noteRead, noteAdd, auditRead } =
           GovernanceCapabilities

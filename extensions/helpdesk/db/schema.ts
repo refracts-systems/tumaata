@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import {
+  type AnyPgColumn,
   boolean,
   check,
   date,
@@ -96,6 +97,12 @@ export const incidents = helpdeskSchema.table(
   ],
 )
 
+/** What a search reads of a ticket; the expression of its index. */
+export const ticketSearchText = (table: {
+  readonly number: AnyPgColumn
+  readonly title: AnyPgColumn
+}) => sql`(${table.number} || ' ' || ${table.title})`
+
 /** A piece of work that has no document: numbered per legal entity, with a due instant. */
 export const tickets = helpdeskSchema.table(
   "tickets",
@@ -136,6 +143,10 @@ export const tickets = helpdeskSchema.table(
       .where(sql`${table.status} in ('open', 'in_progress', 'waiting')`),
     index("tickets_requester_idx").on(table.tenantId, table.requester),
     index("tickets_incident_idx").on(table.tenantId, table.incidentId),
+    index("tickets_subject_idx")
+      .on(table.tenantId, table.subjectId)
+      .where(sql`${table.subjectId} is not null`),
+    index("tickets_search_idx").using("gin", sql`system.search_vector(${ticketSearchText(table)})`),
     check("tickets_title_check", sql`${table.title} ~ '[^[:space:]]'`),
     check(
       "tickets_resolved_check",

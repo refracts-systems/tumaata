@@ -10,6 +10,10 @@ type Scope = {
 const allowedVerbs = new Set(["CREATE", "ALTER", "DROP", "COMMENT", "INSERT", "UPDATE", "DELETE"])
 const alwaysForeign = new Set(["public", "pg_catalog", "information_schema", "system"])
 
+/** The one thing of the core that an index of an extension may use: how the search splits words (ADR-0314). */
+const searchIndex = /^CREATE\s+INDEX\b/i
+const searchFunction = /(?<!")\bsystem\.search_vector\(/gi
+
 const name = String.raw`(?:"([^"]+)"|([a-z_][a-z0-9_]*))\s*\.\s*(?:"[^"]+"|[a-z_][a-z0-9_]*)`
 
 const objectKinds = "TABLE|TYPE|VIEW|SEQUENCE|DOMAIN|FUNCTION"
@@ -67,7 +71,9 @@ const targetFailures = (statement: string, verb: string, scope: Scope) =>
   })
 
 const foreignFailures = (statement: string, scope: Scope) =>
-  referencedSchemas(statement).flatMap((schema) =>
+  referencedSchemas(
+    searchIndex.test(statement) ? statement.replaceAll(searchFunction, "(") : statement,
+  ).flatMap((schema) =>
     (scope.registered.has(schema) || alwaysForeign.has(schema)) && !scope.owned.has(schema)
       ? [`references ${schema}, outside this extension's schemas (no foreign key into core)`]
       : [],

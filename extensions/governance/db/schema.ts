@@ -35,6 +35,12 @@ export const readTarget = governanceSchema.enum("read_target", ["note", "decisio
 
 export const readOutcome = governanceSchema.enum("read_outcome", ["read", "denied"])
 
+/** What a search reads of a decision; the expression of its index. */
+export const decisionSearchText = (table: {
+  readonly number: AnyPgColumn
+  readonly title: AnyPgColumn
+}) => sql`(${table.number} || ' ' || ${table.title})`
+
 /** What the directors were asked and what they answered; fixed once decided (ADR-0134). */
 export const decisionRecords = governanceSchema.table(
   "decision_records",
@@ -60,6 +66,10 @@ export const decisionRecords = governanceSchema.table(
     unique("decision_records_tenant_id_id_key").on(table.tenantId, table.id),
     unique("decision_records_number_key").on(table.tenantId, table.legalEntityId, table.number),
     index("decision_records_status_idx").on(table.tenantId, table.status, table.requestedAt),
+    index("decision_records_search_idx").using(
+      "gin",
+      sql`system.search_vector(${decisionSearchText(table)})`,
+    ),
     check("decision_records_title_check", written(table.title)),
     check("decision_records_request_check", written(table.request)),
     check("decision_records_reason_check", written(table.reason)),

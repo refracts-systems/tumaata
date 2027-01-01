@@ -51,7 +51,7 @@ Names that only one table uses, such as the `kind` of an invoice, and the names 
 - A declared name is a promise to extensions and applications. Changing one is a breaking change, and a new version of its events.
 - The check reads the fields and constants that hold names today. A name in a field with a new word is found once that word is on its list.
 - A purchase order that was confirmed, or an invoice that was rendered, before this change cannot be printed from its stored facts.
-- Search, the chain of documents, and situations can take their words and rights from the same list later. They still have their own.
+- The search and the chain of documents follow in ADR-0314, and situations have declared theirs since ADR-0310.
 - The number series of payments keep a name for each direction and purpose, because they count separately.
 
 ## Validation

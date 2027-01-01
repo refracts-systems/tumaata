@@ -48,6 +48,7 @@ export {
 export {
   makeQualityService,
   QualityLive,
+  QualityObjectsLive,
   QualityStockPortsLive,
   RecallSituationSourceLive,
   RecallsLive,

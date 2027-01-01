@@ -36,6 +36,11 @@ in English, and the capability that reads it
 ([ADR-0313](../docs/decisions/0313-give-every-kind-of-thing-one-name-that-its-owner-declares.md)). Events, situations,
 lists, number series, approvals, and the sources of entries use that name, and the repository check refuses another one.
 
+`contributeObjects` in `runtime.ts` shows such things to people
+([ADR-0314](../docs/decisions/0314-let-an-extension-show-its-things-in-the-search-and-beside-documents.md)): in the search,
+beside the documents they are about, and by name in a list of work. A source checks the rights of the caller itself. See
+`helpdesk/src/objects.ts`. A thing that only some people may know of, such as a restricted note, gets no source.
+
 ## Rules
 
 An extension owns its database objects in its own chain
@@ -47,4 +52,5 @@ An extension owns its database objects in its own chain
 - Its journal is `system.extension_migrations_<name>`; the runner applies the core chain first, then
   each installed extension's chain.
 - It writes only to the schemas `db/ownership.toml` assigns to it, keeps no foreign key into core,
+  uses nothing of it in SQL but `system.search_vector` in an index,
   and gives every table a `tenant_id`. `pnpm run boundary:lint` checks the SQL.

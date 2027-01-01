@@ -21,6 +21,7 @@ import {
 import { makeCustomerPosition } from "./customer-position.ts"
 import { DocumentNotFound } from "./errors.ts"
 import { makeLotTrace } from "./lot-trace.ts"
+import { ObjectSources, relatedTo } from "./objects.ts"
 import { makePipeline } from "./pipeline.ts"
 import { makeReferences } from "./references.ts"
 
@@ -43,6 +44,7 @@ export const makeDocumentsService = Effect.gen(function* () {
   const billing = yield* BillingService
   const settlement = yield* SettlementService
   const stock = yield* StockKeepingService
+  const sources = yield* ObjectSources
 
   const billingNode = (document: BillingDocumentType): FlowNode => {
     const type = `billing.${document.kind}` as const
@@ -305,9 +307,16 @@ export const makeDocumentsService = Effect.gen(function* () {
       }),
     )
 
+    const nodes = arrangeChain(yield* nodesOf(root), decoded.documentId)
+
     return {
       legalEntityId: root.legalEntityId,
-      nodes: arrangeChain(yield* nodesOf(root), decoded.documentId),
+      nodes,
+      ...(yield* relatedTo(
+        sources,
+        scope,
+        nodes.map(({ id }) => id),
+      )),
     }
   })
 

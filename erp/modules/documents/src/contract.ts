@@ -68,11 +68,29 @@ export const DocumentNode = Schema.Struct({
 
 export type DocumentNode = Schema.Schema.Type<typeof DocumentNode>
 
+/** A thing of another module that points at a document of a chain, such as a ticket about an order. */
+export const RelatedObject = Schema.Struct({
+  /** The id of the document in the chain. */
+  about: Uuid,
+  type: Schema.String,
+  id: Uuid,
+  number: Schema.NullOr(Schema.String),
+  name: Schema.NullOr(Schema.String),
+  state: Schema.String,
+  date: Schema.NullOr(CalendarDate),
+})
+
+export type RelatedObject = Schema.Schema.Type<typeof RelatedObject>
+
 /** Upstream and downstream documents in document order: earlier stages first, then by date. */
 export const DocumentChain = Schema.Struct({
   /** The legal entity the billing documents of this chain belong to, when it has one. */
   legalEntityId: Schema.NullOr(Uuid),
   nodes: Schema.Array(DocumentNode),
+  /** What other modules hold about these documents and the caller may see, by kind, the newest first. */
+  related: Schema.Array(RelatedObject),
+  /** A kind has more than these. */
+  moreRelated: Schema.Boolean,
 })
 
 export type DocumentChain = Schema.Schema.Type<typeof DocumentChain>
@@ -178,7 +196,8 @@ export type LotTrace = Schema.Schema.Type<typeof LotTrace>
 /**
  * A document that work points at, as its owner names it: a document type, any billing document, the
  * variance of a supplier bill, or an approval request, which stands for the document it is about.
- * Any other type is answered as "unsupported", because a ticket may name a type of another module.
+ * An installed extension answers for its own kinds (ADR-0314). Any other type is "unsupported",
+ * because a ticket may name anything.
  */
 export const ReferencesInput = Schema.Struct({
   principal: Principal,
@@ -191,10 +210,12 @@ export const ReferencesInput = Schema.Struct({
 
 /** What a list shows of a document. Null fields are unknown here, never zero. */
 export const ReferencedDocument = Schema.Struct({
-  type: DocumentNodeType,
+  type: Schema.String,
   id: Uuid,
   /** Null while the document is a draft. */
   number: Schema.NullOr(Schema.String),
+  /** The title of a thing that has one, such as a ticket; null for a document. */
+  name: Schema.NullOr(Schema.String),
   state: Schema.String,
   legalEntityId: Schema.NullOr(Uuid),
   partyId: Schema.NullOr(Uuid),
