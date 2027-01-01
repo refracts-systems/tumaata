@@ -1,4 +1,7 @@
 import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as Option from "effect/Option"
 
 /**
  * Value rules for the identifier schemes a localization knows, such as a taxpayer number. The
@@ -21,3 +24,17 @@ export interface IdentifierSchemes {
 }
 
 export const IdentifierSchemes = Context.Service<IdentifierSchemes>("tumaata/IdentifierSchemes")
+
+/** Adds the rules of one localization to those that the Layers under it contribute. */
+export const contributeIdentifierSchemes = (added: IdentifierSchemes) =>
+  Layer.effect(
+    IdentifierSchemes,
+    Effect.map(Effect.serviceOption(IdentifierSchemes), (others): IdentifierSchemes => {
+      const below = Option.getOrUndefined(others)
+
+      return {
+        rejection: (input) => added.rejection(input) ?? below?.rejection(input),
+        placeRejection: (input) => added.placeRejection(input) ?? below?.placeRejection(input),
+      }
+    }),
+  )

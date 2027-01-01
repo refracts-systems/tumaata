@@ -1,4 +1,7 @@
 import * as Context from "effect/Context"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as Option from "effect/Option"
 
 import type { AccountType, PostingRole } from "./general-ledger-contract.ts"
 
@@ -81,6 +84,15 @@ export interface ChartTemplateRegistry {
 export const ChartTemplateRegistry = Context.Service<ChartTemplateRegistry>(
   "tumaata/ChartTemplateRegistry",
 )
+
+/** Adds the charts of one localization to those that the Layers under it contribute. */
+export const contributeChartTemplates = (added: ChartTemplateRegistry["templates"]) =>
+  Layer.effect(
+    ChartTemplateRegistry,
+    Effect.map(Effect.serviceOption(ChartTemplateRegistry), (others) => ({
+      templates: { ...Option.getOrUndefined(others)?.templates, ...added },
+    })),
+  )
 
 const builtIn = new Map<string, ChartTemplate>(Object.entries(chartTemplates))
 

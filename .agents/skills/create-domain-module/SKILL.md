@@ -68,6 +68,9 @@ one, then run `pnpm run tumaata gen`. Otherwise create only the files required n
 <root>/<domain>/tests/...
 ```
 
+An extension also has `<root>/<domain>/runtime.ts`, which exports `<Name>Runtime` with its Layers and contributions
+(ADR-0309). `pnpm run tumaata gen` installs it; never name an extension in `erp/runtime` by hand.
+
 If persistence is required, compose with `change-schema`. If another domain must consume it, compose with `add-capability` and `cross-domain-and-transactions`. Add API and authorization surfaces only when requested.
 
 ## 4. Validate

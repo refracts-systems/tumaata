@@ -51,11 +51,7 @@ import {
   MessagingLive as MessagingServiceLayer,
 } from "../../framework/modules/messaging/mod.ts"
 import { NumberingLive } from "../../framework/modules/numbering/mod.ts"
-import {
-  ApprovalMemberWorkLive,
-  ApprovalsLive,
-  ApprovalSubjects,
-} from "../../framework/modules/approvals/mod.ts"
+import { ApprovalMemberWorkLive, ApprovalsLive } from "../../framework/modules/approvals/mod.ts"
 import {
   customFieldPointsOf,
   customFieldReferencesOf,
@@ -168,21 +164,7 @@ import {
   SettlementLive,
 } from "../modules/settlement/mod.ts"
 import { DocumentSearchLive, DocumentsLive } from "../modules/documents/mod.ts"
-import { GovernanceLive } from "../../extensions/governance/mod.ts"
 import {
-  HelpdeskLive,
-  TicketMemberWorkLive,
-  TicketSituationSourcesLive,
-} from "../../extensions/helpdesk/mod.ts"
-import {
-  InspectionReleaseSubject,
-  QualityLive,
-  QualityStockPortsLive,
-  RecallSituationSourceLive,
-  RecallsLive,
-} from "../../extensions/quality/mod.ts"
-import {
-  NoSituationSourcesLive,
   SituationMemberWorkLive,
   SituationsLive,
   WorkingCalendarLive,
@@ -208,15 +190,9 @@ import {
   RegisteredPlacesLive,
 } from "../modules/party/mod.ts"
 import { OnboardingLive } from "../modules/onboarding/mod.ts"
+import { approvalSubjectsOf, ExtensionContributionsLive } from "./extensions.ts"
+import { ErpExtensionServicesLive } from "./extensions.gen.ts"
 import { XlsxReaderLive } from "./spreadsheet/xlsx-reader.ts"
-import {
-  IndonesianChartTemplatesLive,
-  IndonesianIdentifierSchemesLive,
-  LocalizationIdLive,
-  TaxInvoicesLive,
-  UnitCodesLive,
-  WithholdingsLive,
-} from "../../extensions/localization_id/mod.ts"
 
 export const serviceLayers = (
   client: Sql,
@@ -305,12 +281,33 @@ export const serviceLayers = (
     Layer.provide(Layer.merge(PlatformLive, IdentityProviderLive)),
   )
 
+  const NumberingServiceLive = NumberingLive.pipe(
+    Layer.provide(
+      Layer.merge(DatabaseLive, AccountingFiscalCalendarLive.pipe(Layer.provide(DatabaseLive))),
+    ),
+  )
+
+  const ProductCategoryServiceLive = ProductCategoriesLive.pipe(Layer.provide(DatabaseLive))
+  const WorkingCalendarServiceLive = WorkingCalendarLive.pipe(Layer.provide(BusinessRequirements))
+
+  // What the installed extensions answer when a core module asks: nothing, when none is installed.
+  const ContributionsLive = ExtensionContributionsLive.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        BusinessRequirements,
+        NumberingServiceLive,
+        ProductCategoryServiceLive,
+        WorkingCalendarServiceLive,
+      ),
+    ),
+  )
+
   const PartyLive = PartyServiceLayer.pipe(
     Layer.provide(
       Layer.mergeAll(
         BusinessRequirements,
         PartyEventPublisherLive.pipe(Layer.provide(MessagingLive)),
-        IndonesianIdentifierSchemesLive,
+        ContributionsLive,
       ),
     ),
   )
@@ -330,12 +327,6 @@ export const serviceLayers = (
     Layer.provide(Layer.merge(BusinessRequirements, CurrencyRequirements)),
   )
 
-  const NumberingServiceLive = NumberingLive.pipe(
-    Layer.provide(
-      Layer.merge(DatabaseLive, AccountingFiscalCalendarLive.pipe(Layer.provide(DatabaseLive))),
-    ),
-  )
-
   const MembershipManagersLive = MembershipManagersServiceLayer.pipe(
     Layer.provide(IdentityMembershipAccessLive),
     Layer.provide(BusinessRequirements),
@@ -343,22 +334,17 @@ export const serviceLayers = (
 
   const ApprovalServiceLive = ApprovalsLive.pipe(
     Layer.provide(BusinessRequirements),
-    Layer.provide(
-      ApprovalDeadlinesLive.pipe(
-        Layer.provide(WorkingCalendarLive.pipe(Layer.provide(BusinessRequirements))),
-      ),
-    ),
+    Layer.provide(ApprovalDeadlinesLive.pipe(Layer.provide(WorkingCalendarServiceLive))),
     Layer.provide(ApprovalCurrenciesLive.pipe(Layer.provide(CurrencyRequirements))),
     Layer.provide(ApprovalResolversLive.pipe(Layer.provide(MembershipManagersLive))),
     Layer.provide(
-      Layer.succeed(ApprovalSubjects, [
+      approvalSubjectsOf([
         { subjectType: PurchaseApprovalSubject, measures: [] },
         { subjectType: BillVarianceSubject, measures: [] },
         MissingGoodsSubject,
         OrderApprovalSubject,
         QuotationApprovalSubject,
         ReturnApprovalSubject,
-        InspectionReleaseSubject,
         PaymentApprovalSubject,
       ]),
     ),
@@ -380,19 +366,8 @@ export const serviceLayers = (
     ),
   )
 
-  // The quality module says which goods wait for an inspection when they arrive or leave.
-  const StockPortsLive = QualityStockPortsLive.pipe(
-    Layer.provide(
-      Layer.mergeAll(
-        DatabaseLive,
-        NumberingServiceLive,
-        ProductCategoriesLive.pipe(Layer.provide(DatabaseLive)),
-      ),
-    ),
-  )
-
   const InventoryLive = InventoryServiceLayer.pipe(
-    Layer.provide(StockPortsLive),
+    Layer.provide(ContributionsLive),
     Layer.provide(Layer.merge(BusinessRequirements, MessagingLive)),
   )
 
@@ -421,7 +396,7 @@ export const serviceLayers = (
       Layer.mergeAll(
         BusinessRequirements,
         NumberingServiceLive,
-        IndonesianChartTemplatesLive,
+        ContributionsLive,
         CashAccountDaysLive.pipe(Layer.provide(DatabaseLive)),
       ),
     ),
@@ -463,10 +438,10 @@ export const serviceLayers = (
   )
 
   const MemberWorkServiceLive = MemberWorkServiceLayer.pipe(
-    Layer.provide(TicketMemberWorkLive),
     Layer.provide(SituationMemberWorkLive),
     Layer.provide(ApprovalMemberWorkLive),
     Layer.provide(ManagedMemberWorkLive.pipe(Layer.provide(MembershipManagersLive))),
+    Layer.provide(ContributionsLive),
     Layer.provide(BusinessRequirements),
   )
 
@@ -591,7 +566,7 @@ export const serviceLayers = (
   )
 
   const StockKeepingServiceLive = StockKeepingLive.pipe(
-    Layer.provide(StockPortsLive),
+    Layer.provide(ContributionsLive),
     Layer.provide(Layer.mergeAll(BusinessRequirements, LedgerLive, ProductServiceLive)),
   )
 
@@ -719,10 +694,6 @@ export const serviceLayers = (
     ),
   )
 
-  const LocalizationIdServiceLive = LocalizationIdLive.pipe(
-    Layer.provide(Layer.mergeAll(BusinessRequirements, LedgerLive, TaxServiceLive)),
-  )
-
   const DocumentsServiceLive = DocumentsLive.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -754,7 +725,7 @@ export const serviceLayers = (
   const OrgUnitServiceLive = OrgUnitsLive.pipe(Layer.provide(BusinessRequirements))
 
   const RegisteredPlaceServiceLive = RegisteredPlacesLive.pipe(
-    Layer.provide(Layer.merge(BusinessRequirements, IndonesianIdentifierSchemesLive)),
+    Layer.provide(Layer.merge(BusinessRequirements, ContributionsLive)),
   )
 
   const CashCloseServiceLive = CashClosesLive.pipe(
@@ -766,53 +737,12 @@ export const serviceLayers = (
   )
 
   const StockConditionServiceLive = StockConditionsLive.pipe(
-    Layer.provide(StockPortsLive),
+    Layer.provide(ContributionsLive),
     Layer.provide(BusinessRequirements),
-  )
-
-  const QualityServiceLive = QualityLive.pipe(
-    Layer.provide(
-      Layer.mergeAll(
-        BusinessRequirements,
-        NumberingServiceLive,
-        ApprovalServiceLive,
-        StockConditionServiceLive,
-        CustomFieldReferencesLive,
-        ProductCategoriesLive.pipe(Layer.provide(DatabaseLive)),
-      ),
-    ),
-  )
-
-  const RecallServiceLive = RecallsLive.pipe(
-    Layer.provide(
-      Layer.mergeAll(
-        BusinessRequirements,
-        NumberingServiceLive,
-        StockConditionServiceLive,
-        DocumentsServiceLive,
-        CustomFieldReferencesLive,
-      ),
-    ),
   )
 
   const IdentityAssignmentServiceLive = IdentityAssignmentsLive.pipe(
     Layer.provide(BusinessRequirements),
-  )
-
-  const GovernanceServiceLive = GovernanceLive.pipe(
-    Layer.provide(Layer.merge(BusinessRequirements, NumberingServiceLive)),
-  )
-
-  const HelpdeskServiceLive = HelpdeskLive.pipe(
-    Layer.provide(
-      Layer.mergeAll(
-        BusinessRequirements,
-        NumberingServiceLive,
-        CustomFieldReferencesLive,
-        SalesDocumentServiceLive,
-        WorkingCalendarLive.pipe(Layer.provide(BusinessRequirements)),
-      ),
-    ),
   )
 
   const PayeeAccountCheckServiceLive = PayeeAccountCheckLive.pipe(
@@ -833,15 +763,13 @@ export const serviceLayers = (
         SettlementServiceLive,
         ProcessJobEnqueuerLive,
         ProcessJobTimesLive.pipe(Layer.provide(DatabaseLive)),
-        TicketSituationSourcesLive.pipe(
-          Layer.provide(PayeeAccountSituationSourceLive),
+        PayeeAccountSituationSourceLive.pipe(
           Layer.provide(SalesSituationSourcesLive),
           Layer.provide(PurchaseSituationSourceLive),
           Layer.provide(StockSituationSourceLive),
-          Layer.provide(RecallSituationSourceLive),
           Layer.provide(PaymentPromiseSituationSourceLive),
           Layer.provide(AccessSituationSourcesLive),
-          Layer.provide(NoSituationSourcesLive),
+          Layer.provide(ContributionsLive),
           Layer.provide(
             Layer.mergeAll(
               BusinessRequirements,
@@ -857,7 +785,7 @@ export const serviceLayers = (
               SalesDocumentServiceLive,
               PurchaseDocumentServiceLive,
               StockKeepingServiceLive,
-              WorkingCalendarLive.pipe(Layer.provide(BusinessRequirements)),
+              WorkingCalendarServiceLive,
             ),
           ),
         ),
@@ -950,37 +878,6 @@ export const serviceLayers = (
     ),
   )
 
-  const WithholdingServiceLive = WithholdingsLive.pipe(
-    Layer.provide(
-      Layer.mergeAll(
-        BusinessRequirements,
-        BillingServiceLive,
-        ExchangeRateServiceLive,
-        LedgerLive,
-        NumberingServiceLive,
-        PartyLive,
-        ProductServiceLive,
-      ),
-    ),
-  )
-
-  const TaxInvoiceServiceLive = TaxInvoicesLive.pipe(
-    Layer.provide(
-      Layer.mergeAll(
-        BusinessRequirements,
-        BillingServiceLive,
-        ExchangeRateServiceLive,
-        OrderAdvancesServiceLive,
-        PartyContactServiceLive,
-        PartyLive,
-        ProductServiceLive,
-        RegisteredPlaceServiceLive,
-        SalesDocumentServiceLive,
-        TaxServiceLive,
-      ),
-    ),
-  )
-
   const OnboardingServiceLive = OnboardingLive.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -1043,10 +940,6 @@ export const serviceLayers = (
     PurchaseOrderEmailServiceLive,
     ReminderServiceLive,
     PaymentPromiseServiceLive,
-    GovernanceServiceLive,
-    HelpdeskServiceLive,
-    QualityServiceLive,
-    RecallServiceLive,
     InsightsServiceLive,
     OrgUnitServiceLive,
     RegisteredPlaceServiceLive,
@@ -1057,10 +950,6 @@ export const serviceLayers = (
     CashCloseServiceLive,
     MigrationSignOffServiceLive,
     ExchangeRateServiceLive,
-    LocalizationIdServiceLive,
-    TaxInvoiceServiceLive,
-    WithholdingServiceLive,
-    UnitCodesLive.pipe(Layer.provide(BusinessRequirements)),
     ApprovalServiceLive,
     DutyRulesLive,
     EmergencyAccessLive,
@@ -1087,7 +976,16 @@ export const serviceLayers = (
     OnboardingServiceLive,
   )
 
-  return ApplicationLive
+  return ErpExtensionServicesLive.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        CustomFieldReferencesLive,
+        ProductCategoryServiceLive,
+        WorkingCalendarServiceLive,
+      ),
+    ),
+    Layer.provideMerge(ApplicationLive),
+  )
 }
 
 export const makeApplicationLive = serviceLayers

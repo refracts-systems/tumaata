@@ -24,7 +24,7 @@ major version is 0, a minor version may break what came before.
 - Eighteen lists with filters, saved views, and own columns, one search, and custom fields that point to other records.
 - Group figures with key figures, targets, and intercompany elimination.
 - Imports of products, prices, addresses, payment terms, and opening stock, with a sign-off of the cutover.
-- Helpdesk, quality, governance, and the Indonesian localization as extensions.
+- Helpdesk, quality, governance, and the Indonesian localization as extensions that a build can leave out.
 - Changes that a company turns on itself, upgrades rehearsed on a copy, and a build in every release.
 
 **Fixed**

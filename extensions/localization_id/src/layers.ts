@@ -6,8 +6,11 @@ import {
   AuthorizationService,
   scopedCommand,
 } from "../../../framework/modules/authorization/mod.ts"
-import { ChartTemplateRegistry, GeneralLedgerService } from "../../../erp/modules/accounting/mod.ts"
-import { IdentifierSchemes } from "../../../erp/modules/party/mod.ts"
+import {
+  contributeChartTemplates,
+  GeneralLedgerService,
+} from "../../../erp/modules/accounting/mod.ts"
+import { contributeIdentifierSchemes } from "../../../erp/modules/party/mod.ts"
 import { TaxService } from "../../../erp/modules/tax/mod.ts"
 import { LocalizationIdCapabilities } from "./capabilities.ts"
 import { indonesiaTrading, indonesiaTradingTemplateId } from "./chart.ts"
@@ -70,12 +73,12 @@ export const makeLocalizationIdService = Effect.gen(function* () {
 export const LocalizationIdLive = Layer.effect(LocalizationIdService, makeLocalizationIdService)
 
 /** The Indonesian chart, offered to Accounting through its template registry. */
-export const IndonesianChartTemplatesLive = Layer.succeed(ChartTemplateRegistry, {
-  templates: { [indonesiaTradingTemplateId]: indonesiaTrading },
+export const IndonesianChartTemplatesLive = contributeChartTemplates({
+  [indonesiaTradingTemplateId]: indonesiaTrading,
 })
 
 /** NPWP, NIK, and NITKU value rules, offered to Party's identifier schemes. */
-export const IndonesianIdentifierSchemesLive = Layer.succeed(IdentifierSchemes, {
+export const IndonesianIdentifierSchemesLive = contributeIdentifierSchemes({
   rejection: identifierRejection,
   placeRejection,
 })

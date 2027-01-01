@@ -96,6 +96,7 @@ framework/foundation
   <- framework/modules <- erp/modules <- erp/runtime
   <- framework/platform <- erp/runtime
   <- extensions (framework and erp public entry points only)
+  <- erp/runtime/extensions.gen.ts (the only file that installs them, ADR-0309)
 
 framework/**
   -X-> erp/** or extensions/**
