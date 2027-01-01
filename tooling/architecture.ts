@@ -1,6 +1,6 @@
 import * as Predicate from "effect/Predicate"
 import { readdir, stat } from "node:fs/promises"
-import ts from "typescript"
+import * as ts from "./typescript.ts"
 
 import { isMain } from "./entrypoint.ts"
 import { collectSourceFiles, type SourceFile } from "./source-files.ts"
@@ -35,7 +35,7 @@ const importedModule = (node: ts.ImportDeclaration): ModuleImport | undefined =>
     ? {
         specifier: node.moduleSpecifier.text,
         typeOnly:
-          node.importClause?.isTypeOnly === true ||
+          node.importClause?.phaseModifier === ts.SyntaxKind.TypeKeyword ||
           namedBindingsAreTypeOnly(node.importClause?.namedBindings),
       }
     : undefined
@@ -81,14 +81,14 @@ const importOf = (node: ts.Node): ModuleImport | undefined => {
 
 export const extractModuleImports = (file: SourceFile): readonly ModuleImport[] => {
   const imports: ModuleImport[] = []
-  const source = ts.createSourceFile(file.path, file.source, ts.ScriptTarget.Latest, true)
+  const source = ts.parseSource(file.path, file.source)
 
   const visit = (node: ts.Node): void => {
     const found = importOf(node)
 
     if (found !== undefined) imports.push(found)
 
-    ts.forEachChild(node, visit)
+    node.forEachChild(visit)
   }
 
   visit(source)
@@ -349,7 +349,7 @@ const isPrivateSpecifier = (specifier: string) =>
   databaseSpecifier.test(specifier)
 
 const hasDirectMutation = (source: string, path: string) => {
-  const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true)
+  const file = ts.parseSource(path, source)
   let found = false
 
   const visit = (node: ts.Node): void => {
@@ -362,7 +362,7 @@ const hasDirectMutation = (source: string, path: string) => {
     )
       found = true
 
-    if (!found) ts.forEachChild(node, visit)
+    if (!found) node.forEachChild(visit)
   }
 
   visit(file)

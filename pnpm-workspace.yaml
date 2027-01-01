@@ -9,6 +9,8 @@ overrides:
   # Only packages/squircle-solid is tried on Solid 2.0.4.
   "solid-js@2.0.4>@solidjs/signals": "2.0.4"
   "@solidjs/vite-plugin@3.0.1>@solidjs/compiler": "2.0.4"
+  # One TypeScript version, the one of `@typescript/native` in package.json (ADR-0087).
+  "fallow-type-aware>typescript": "7.1.2"
 
 allowBuilds:
   '@ast-grep/cli': true

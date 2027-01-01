@@ -114,7 +114,6 @@
     "erp/modules/accounting/src/financial-readiness.ts:356-360|erp/modules/accounting/src/financial-store-contract.ts:660-664",
     "erp/modules/accounting/src/postgres.ts:1995-2009|erp/modules/accounting/src/postgres.ts:2044-2056",
     "erp/modules/accounting/src/postgres.ts:2068-2077|erp/modules/accounting/src/postgres.ts:2295-2305",
-    "apps/web/src/ui/components.stories.tsx:37-46|apps/web/src/ui/foundations/foundations.stories.tsx:61-70",
     "erp/modules/accounting/src/financial-operations.ts:3418-3427|erp/modules/accounting/src/financial-operations.ts:3433-3442",
     "erp/modules/accounting/src/financial-readiness.ts:604-616|erp/modules/accounting/src/financial-store-contract.ts:337-374",
     "erp/modules/accounting/src/financial-readiness.ts:356-371|erp/modules/accounting/src/financial-store-contract.ts:307-342",

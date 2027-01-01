@@ -51,12 +51,11 @@ describe("typed fields", () => {
     }
   })
 
-  it("leaves the UI library, stories, and other packages alone", () => {
+  it("leaves the UI library and other packages alone", () => {
     const source = 'const a = <input name="unitPrice" />'
 
     for (const other of [
       "apps/web/src/ui/primitives/money-field.tsx",
-      "apps/web/src/features/sales/sales.stories.tsx",
       "erp/modules/sales/src/example.tsx",
     ]) {
       assert.deepStrictEqual(analyzeFields({ path: other, source }), [], other)

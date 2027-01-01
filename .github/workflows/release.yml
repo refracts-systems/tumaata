@@ -162,6 +162,11 @@ jobs:
           ref: ${{ startsWith(github.ref, 'refs/heads/release/') && github.ref_name || github.event.repository.default_branch }}
           fetch-depth: 0
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
       - name: Fetch the archive
         uses: actions/download-artifact@v4
         with:
@@ -191,7 +196,8 @@ jobs:
           PRERELEASE: ${{ needs.plan.outputs.prerelease }}
         run: |
           set -euo pipefail
-          cp "$NOTES" "$RUNNER_TEMP/notes.md"
+          node tooling/release-page.ts "$NOTES" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$TAG" \
+            > "$RUNNER_TEMP/notes.md"
           if [ -n "$PREVIOUS" ]; then
             printf '\n**Every change:** %s/%s/compare/%s...%s\n' \
               "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$PREVIOUS" "$TAG" >> "$RUNNER_TEMP/notes.md"

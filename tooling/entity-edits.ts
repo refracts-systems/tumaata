@@ -2,12 +2,11 @@
 // its insertion point with the TypeScript AST and applies it with magic-string at that exact offset,
 // leaving every other byte unchanged; oxfmt then normalizes the inserted lines.
 import MagicString from "magic-string"
-import ts from "typescript"
+import * as ts from "./typescript.ts"
 
 import type { EntityNames } from "./entity-templates.ts"
 
-const parse = (path: string, source: string) =>
-  ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true)
+const parse = (path: string, source: string) => ts.parseSource(path, source)
 
 const unwrap = (node: ts.Expression): ts.Expression =>
   ts.isAsExpression(node) || ts.isSatisfiesExpression(node) || ts.isParenthesizedExpression(node)
@@ -102,7 +101,7 @@ export const addSchemaFilter = (path: string, source: string, n: EntityNames) =>
       array = node.initializer
     }
 
-    ts.forEachChild(node, visit)
+    node.forEachChild(visit)
   }
 
   visit(file)

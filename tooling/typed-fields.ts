@@ -3,7 +3,7 @@
 // browser's own date and number box, for one of them. The fields that already break the rule are in the
 // baseline, which may only become shorter.
 import { readFile, writeFile } from "node:fs/promises"
-import ts from "typescript"
+import * as ts from "./typescript.ts"
 
 import { isMain } from "./entrypoint.ts"
 import { collectSourceFiles, type SourceFile } from "./source-files.ts"
@@ -56,13 +56,13 @@ const asWords = (text: string): string =>
     .toLowerCase()
 
 const literalText = (node: ts.Node): string => {
-  if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node)) return node.text
+  const text = ts.stringText(node)
 
-  if (ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) return node.text
+  if (text !== undefined) return text
 
   const parts: string[] = []
 
-  ts.forEachChild(node, (child) => {
+  node.forEachChild((child) => {
     parts.push(literalText(child))
   })
 
@@ -125,14 +125,14 @@ const neededField = (label: string, name: string, type: string): string | undefi
 const isChecked = (path: string) =>
   path.startsWith("apps/web/src/") &&
   !/^apps\/web\/src\/(?:experiments|ui)\//.test(path) &&
-  !/\.(?:test|stories)\.tsx$/.test(path)
+  !path.endsWith(".test.tsx")
 
 export const analyzeFields = (file: SourceFile): readonly string[] => {
   const path = file.path.replaceAll("\\", "/")
 
   if (!isChecked(path)) return []
 
-  const source = ts.createSourceFile(path, file.source, ts.ScriptTarget.Latest, true)
+  const source = ts.parseSource(path, file.source)
   const failures: string[] = []
 
   const visit = (node: ts.Node): void => {
@@ -148,7 +148,7 @@ export const analyzeFields = (file: SourceFile): readonly string[] => {
       }
     }
 
-    ts.forEachChild(node, visit)
+    node.forEachChild(visit)
   }
 
   visit(source)

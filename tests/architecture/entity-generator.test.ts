@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises"
 
 import { assert, describe, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
-import ts from "typescript"
+import { syntaxMistakes } from "../../tooling/typescript.ts"
 
 import {
   addCapabilities,
@@ -12,7 +12,6 @@ import {
   addServiceLayer,
 } from "../../tooling/entity-edits.ts"
 import { entityNames, renderEntityModule } from "../../tooling/entity-templates.ts"
-import { partial } from "../support/partial.ts"
 
 const names = entityNames("service_contract", "contract")
 const read = (path: string) => Effect.promise(() => readFile(path, "utf8"))
@@ -24,11 +23,7 @@ const assertInserted = (
   after: string,
   expected: readonly string[],
 ) => {
-  const file = ts.createSourceFile(path, after, ts.ScriptTarget.Latest, true)
-  assert.deepStrictEqual(
-    partial<{ parseDiagnostics: readonly unknown[] }>()(file).parseDiagnostics,
-    [],
-  )
+  assert.deepStrictEqual(syntaxMistakes(path, after), [])
 
   for (const text of expected) assert.include(after, text)
   let remaining = after

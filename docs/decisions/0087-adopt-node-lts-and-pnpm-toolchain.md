@@ -47,6 +47,9 @@ surface does not need to change shape.
    configured for the previous Deno style (double quotes, ASI, width 100). `deno lint`
    is retired; boundary enforcement keeps relying on `tsc` (formerly `deno check`),
    ast-grep boundary tests, and Fallow audits.
+   Since 2027-01-01, one TypeScript version serves everything: `@typescript/native`, TypeScript 7. It checks
+   the types, and the repository's tools read code with its parser through `tooling/typescript.ts`. Storybook
+   was removed then, because nobody used it and it needed the JavaScript API of TypeScript 6.
 6. **Dependency replacements:** JDK-style `@std/*` (JSR) packages leave the dependency
    set; `@std/uuid/v7` is replaced by the `uuid` package (`v7`); `@std/path` usage is
    replaced by `node:path`.

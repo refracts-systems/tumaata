@@ -4,7 +4,7 @@
 import { readFile } from "node:fs/promises"
 import { createRequire } from "node:module"
 import { dirname, resolve } from "node:path"
-import ts from "typescript"
+import * as ts from "./typescript.ts"
 
 import { isMain } from "./entrypoint.ts"
 import { collectSourceFiles, type SourceFile } from "./source-files.ts"
@@ -66,14 +66,6 @@ const variantSelections = new Set(["defaultVariants", "compoundVariants", "compo
 const propertyName = (node: ts.PropertyAssignment) =>
   ts.isIdentifier(node.name) || ts.isStringLiteral(node.name) ? node.name.text : ""
 
-const literalText = (node: ts.Node): string | undefined =>
-  ts.isStringLiteralLike(node) ||
-  ts.isTemplateHead(node) ||
-  ts.isTemplateMiddle(node) ||
-  ts.isTemplateTail(node)
-    ? node.text
-    : undefined
-
 const isMergerCall = (node: ts.Node): node is ts.CallExpression =>
   ts.isCallExpression(node) && ts.isIdentifier(node.expression) && mergers.has(node.expression.text)
 
@@ -86,7 +78,7 @@ const holdsNoClasses = (node: ts.Node): boolean =>
 
 /** Every string that ends up as a class name under `node`. */
 const classStrings = (node: ts.Node, found: string[]): void => {
-  const text = literalText(node)
+  const text = ts.stringText(node)
 
   if (text !== undefined) {
     found.push(text)
@@ -95,7 +87,7 @@ const classStrings = (node: ts.Node, found: string[]): void => {
 
     read(node.initializer, found)
   } else if (!holdsNoClasses(node)) {
-    ts.forEachChild(node, (child) => classStrings(child, found))
+    node.forEachChild((child) => classStrings(child, found))
   }
 }
 
@@ -103,7 +95,7 @@ const selectionClasses = (node: ts.Node, found: string[]): void => {
   if (ts.isPropertyAssignment(node) && ["class", "className"].includes(propertyName(node))) {
     classStrings(node.initializer, found)
   } else {
-    ts.forEachChild(node, (child) => selectionClasses(child, found))
+    node.forEachChild((child) => selectionClasses(child, found))
   }
 }
 
@@ -126,13 +118,13 @@ const classesAt = (node: ts.Node, source: ts.SourceFile): readonly ts.Node[] | u
 
 /** The class expressions of a file: `class` attributes, `className` writes, and `cn`/`tv` calls. */
 const classExpressions = (file: SourceFile): readonly ts.Node[] => {
-  const source = ts.createSourceFile(file.path, file.source, ts.ScriptTarget.Latest, true)
+  const source = ts.parseSource(file.path, file.source)
   const found: ts.Node[] = []
 
   const visit = (node: ts.Node): void => {
     const classes = classesAt(node, source)
 
-    if (classes === undefined) ts.forEachChild(node, visit)
+    if (classes === undefined) node.forEachChild(visit)
     else found.push(...classes)
   }
 
