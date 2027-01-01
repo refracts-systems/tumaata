@@ -8,7 +8,7 @@ import {
   makeMessagingService,
   MessagingService,
 } from "../../../../framework/modules/messaging/mod.ts"
-import { makePostgresDatabase, runMigrations } from "../../../../framework/platform/mod.ts"
+import { makePostgresDatabase } from "../../../../framework/platform/mod.ts"
 import { partial } from "../../../../tests/support/partial.ts"
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
 import { AccountingCapabilities, makeAccountingService, UnbalancedJournal } from "../mod.ts"
@@ -23,8 +23,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
-
         const [tenant] = yield* Effect.promise(
           () =>
             client<{ id: string }[]>`

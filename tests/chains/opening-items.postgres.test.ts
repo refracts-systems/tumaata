@@ -4,7 +4,6 @@ import * as Layer from "effect/Layer"
 
 import { uuidv7 } from "../../framework/foundation/mod.ts"
 import { AuthorizationDenied } from "../../framework/modules/authorization/mod.ts"
-import { runMigrations } from "../../framework/platform/mod.ts"
 import {
   AccountingCapabilities,
   DocumentCurrencyMismatch,
@@ -51,7 +50,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId, legalEntityId } = yield* seedErpFixture(client)
 
         const grants = [
@@ -274,7 +272,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId, legalEntityId } = yield* seedErpFixture(client)
 
         const grants = grantsFor(principal.userAccountId, tenantId, [

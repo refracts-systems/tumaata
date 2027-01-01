@@ -14,7 +14,6 @@ import {
 } from "../../../../framework/modules/print-layouts/mod.ts"
 import {
   makeTypstDocumentRenderer,
-  runMigrations,
   typstRendererVersion,
 } from "../../../../framework/platform/mod.ts"
 import { AccountingCapabilities, GeneralLedgerService } from "../../accounting/mod.ts"
@@ -81,7 +80,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId, legalEntityId } = yield* seedErpFixture(client)
 
         const [warehouse] = yield* Effect.promise(

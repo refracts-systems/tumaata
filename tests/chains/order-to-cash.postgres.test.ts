@@ -10,7 +10,6 @@ import {
   sha256Hex,
   uuidv7,
 } from "../../framework/foundation/mod.ts"
-import { runMigrations } from "../../framework/platform/mod.ts"
 import {
   makeSmtpInvoiceEvaluationTransport,
   SmtpInvoiceEvaluationConfiguration,
@@ -130,7 +129,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const fixture = yield* seedErpFixture(client)
         const { tenantId, legalEntityId } = fixture
 

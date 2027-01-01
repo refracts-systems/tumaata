@@ -8,7 +8,7 @@ import {
   makeAuthorizationTestLayer,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { NumberingLive } from "../../../../framework/modules/numbering/mod.ts"
-import { makePostgresDatabase, runMigrations } from "../../../../framework/platform/mod.ts"
+import { makePostgresDatabase } from "../../../../framework/platform/mod.ts"
 import {
   grantsFor,
   seedErpFixture,
@@ -38,7 +38,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const fixture = yield* seedErpFixture(client, { periodEndsOn: "2026-12-31" })
         const { tenantId, legalEntityId } = fixture
         const database = Layer.succeed(Database, makePostgresDatabase(client))

@@ -11,7 +11,6 @@ import {
   CustomFieldService,
   CustomFieldValueInvalid,
 } from "../../framework/modules/custom-fields/mod.ts"
-import { runMigrations } from "../../framework/platform/mod.ts"
 import {
   ProductCapabilities,
   ProductFields,
@@ -37,7 +36,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId } = yield* seedErpFixture(client)
 
         const grants = [

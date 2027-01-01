@@ -9,7 +9,6 @@ import {
   type ApprovalRequestType,
 } from "../../framework/modules/approvals/mod.ts"
 import { AuthorizationDenied } from "../../framework/modules/authorization/mod.ts"
-import { runMigrations } from "../../framework/platform/mod.ts"
 import { seedErpFixture } from "../support/erp-fixture.ts"
 import { erpChainLayers } from "../support/erp-layers.ts"
 import { postgresConstraint } from "../support/postgres-error.ts"
@@ -39,7 +38,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId } = yield* seedErpFixture(client)
 
         const grants = [

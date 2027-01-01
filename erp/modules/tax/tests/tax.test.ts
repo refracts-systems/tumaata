@@ -15,7 +15,7 @@ import {
 } from "../../../../framework/modules/authorization/mod.ts"
 import { BearerAuth, CurrentPrincipal, moduleApi } from "../../../../framework/modules/http/mod.ts"
 import { validateModuleRegistry } from "../../../../framework/modules/module/mod.ts"
-import { makePostgresDatabase, runMigrations } from "../../../../framework/platform/mod.ts"
+import { makePostgresDatabase } from "../../../../framework/platform/mod.ts"
 import { seedErpFixture } from "../../../../tests/support/erp-fixture.ts"
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
 import { TaxHttpGroup, TaxHttpHandlers } from "../http.ts"
@@ -344,7 +344,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const fixture = yield* seedErpFixture(client)
 
         const [product] = yield* Effect.promise(

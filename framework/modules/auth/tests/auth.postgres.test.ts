@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect"
 import * as TestClock from "effect/testing/TestClock"
 
 import { Database } from "../../../foundation/mod.ts"
-import { makePostgresDatabase, runMigrations, WebCryptoLive } from "../../../platform/mod.ts"
+import { makePostgresDatabase, WebCryptoLive } from "../../../platform/mod.ts"
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
 import { makeUserAccountService, UserAccountService } from "../../identity/mod.ts"
 import {
@@ -23,7 +23,6 @@ it.effect.skipIf(databaseUrl === undefined)(
     withTemporaryDatabase(databaseUrl!, (client) =>
       TestClock.withLive(
         Effect.gen(function* () {
-          yield* runMigrations(client)
           const database = makePostgresDatabase(client)
 
           const userAccounts = yield* makeUserAccountService.pipe(
@@ -74,7 +73,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const database = makePostgresDatabase(client)
 
         const userAccounts = yield* makeUserAccountService.pipe(
@@ -117,7 +115,6 @@ it.effect.skipIf(databaseUrl === undefined)(
     withTemporaryDatabase(databaseUrl!, (client) =>
       TestClock.withLive(
         Effect.gen(function* () {
-          yield* runMigrations(client)
           const database = makePostgresDatabase(client)
 
           const userAccounts = yield* makeUserAccountService.pipe(

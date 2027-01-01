@@ -13,7 +13,7 @@ import {
   FencingContextService,
   uuidv7,
 } from "../../../../framework/foundation/mod.ts"
-import { makePostgresDatabase, runMigrations } from "../../../../framework/platform/mod.ts"
+import { makePostgresDatabase } from "../../../../framework/platform/mod.ts"
 import { LARGE_FINANCIAL_MAJOR } from "../../../../tests/support/financial-ledger-conformance.ts"
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
 import { makeAuthorizationTestLayer } from "../../../../framework/modules/authorization/mod.ts"
@@ -83,7 +83,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const database = makePostgresDatabase(client)
 
         const [tenant] = yield* Effect.promise(

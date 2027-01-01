@@ -18,7 +18,6 @@ import {
   makeTypstDocumentRenderer,
   makePostgresDatabase,
   typstRendererVersion,
-  runMigrations,
 } from "../../../framework/platform/mod.ts"
 import {
   AuthorizationDenied,
@@ -79,7 +78,6 @@ it.effect.skipIf(databaseUrl === undefined)(
             ? makeInvoiceBubblewrapEvaluationRenderer(resourceLimits)
             : makeTypstDocumentRenderer()
 
-          yield* runMigrations(client)
           const fixture = yield* seedErpFixture(client)
           const database = makePostgresDatabase(client)
           const principal = { userAccountId: "invoice-worker", sessionId: "evaluation" }

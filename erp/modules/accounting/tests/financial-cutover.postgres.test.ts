@@ -9,7 +9,7 @@ import {
   DurableJobEnqueuer,
   uuidv7,
 } from "../../../../framework/foundation/mod.ts"
-import { makePostgresDatabase, runMigrations } from "../../../../framework/platform/mod.ts"
+import { makePostgresDatabase } from "../../../../framework/platform/mod.ts"
 import { generateEd25519FinancialVerificationSigner } from "../../../runtime/adapters/financial-verification-signer.ts"
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
 import { makeAuthorizationTestLayer } from "../../../../framework/modules/authorization/mod.ts"
@@ -48,7 +48,6 @@ const sales = partial<SalesService>()({})
 it.effect.skipIf(databaseUrl === undefined)("enforces the controlled cutover state machine", () =>
   withTemporaryDatabase(databaseUrl!, (client) =>
     Effect.gen(function* () {
-      yield* runMigrations(client)
       const database = makePostgresDatabase(client)
 
       const [tenant] = yield* Effect.promise(

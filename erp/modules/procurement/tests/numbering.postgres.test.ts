@@ -10,7 +10,6 @@ import {
 } from "../../../../framework/modules/authorization/mod.ts"
 import { MessagingService } from "../../../../framework/modules/messaging/mod.ts"
 import { NumberingLive } from "../../../../framework/modules/numbering/mod.ts"
-import { runMigrations } from "../../../../framework/platform/mod.ts"
 import { seedErpFixture } from "../../../../tests/support/erp-fixture.ts"
 import { erpChainLayers } from "../../../../tests/support/erp-layers.ts"
 import { postgresConstraint } from "../../../../tests/support/postgres-error.ts"
@@ -39,7 +38,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId, legalEntityId } = yield* seedErpFixture(client)
 
         const grants = [

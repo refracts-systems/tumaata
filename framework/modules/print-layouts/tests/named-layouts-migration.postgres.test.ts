@@ -2,7 +2,7 @@ import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 
 import { migrationSteps } from "../../../../tests/support/migration-steps.ts"
-import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
+import { withEmptyDatabase } from "../../../../tests/support/postgres-database.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 
@@ -10,7 +10,7 @@ const databaseUrl = process.env["DATABASE_URL"]
 it.effect.skipIf(databaseUrl === undefined)(
   "keeps the saved versions as the default layout's and protects them again",
   () =>
-    withTemporaryDatabase(databaseUrl!, (client) =>
+    withEmptyDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
         const { run, before, fromHere } = migrationSteps(client, "named_print_layouts")
         yield* before

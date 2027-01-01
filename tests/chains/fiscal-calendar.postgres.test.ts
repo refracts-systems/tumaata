@@ -3,7 +3,6 @@ import * as Effect from "effect/Effect"
 
 import { uuidv7 } from "../../framework/foundation/mod.ts"
 import { NumberingService } from "../../framework/modules/numbering/mod.ts"
-import { runMigrations } from "../../framework/platform/mod.ts"
 import { AccountingCapabilities, GeneralLedgerService } from "../../erp/modules/accounting/mod.ts"
 import { PartyCapabilities, PartyService } from "../../erp/modules/party/mod.ts"
 import { SettlementCapabilities, SettlementService } from "../../erp/modules/settlement/mod.ts"
@@ -19,7 +18,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const fixture = yield* seedErpFixture(client)
         const { tenantId, legalEntityId } = fixture
         // A fiscal year that starts in April.

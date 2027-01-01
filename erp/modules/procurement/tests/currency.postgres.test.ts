@@ -6,12 +6,14 @@ import {
   ApprovalCapabilities,
   ApprovalService,
 } from "../../../../framework/modules/approvals/mod.ts"
-import { runMigrations } from "../../../../framework/platform/mod.ts"
 import { seedErpFixture } from "../../../../tests/support/erp-fixture.ts"
 import { erpChainLayers } from "../../../../tests/support/erp-layers.ts"
 import { migrationSteps } from "../../../../tests/support/migration-steps.ts"
 import { postgresConstraint } from "../../../../tests/support/postgres-error.ts"
-import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
+import {
+  withEmptyDatabase,
+  withTemporaryDatabase,
+} from "../../../../tests/support/postgres-database.ts"
 import {
   AccountingCapabilities,
   DocumentCurrencyMismatch,
@@ -55,7 +57,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId, legalEntityId } = yield* seedErpFixture(client)
 
         const [warehouse] = yield* Effect.promise(
@@ -261,7 +262,7 @@ const id = (suffix: number) => `018f4000-0000-7000-8000-${String(suffix).padStar
 it.effect.skipIf(databaseUrl === undefined)(
   "gives drafts their legal entity and purchasing roles their reads, and guesses no currency",
   () =>
-    withTemporaryDatabase(databaseUrl!, (client) =>
+    withEmptyDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
         const { run, before, fromHere } = migrationSteps(client, "purchase_order_currency")
         yield* before

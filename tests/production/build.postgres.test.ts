@@ -11,7 +11,7 @@ import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
 import { ErpModules } from "../../erp/runtime/modules.gen.ts"
-import { withTemporaryDatabase } from "../support/postgres-database.ts"
+import { withEmptyDatabase } from "../support/postgres-database.ts"
 
 /**
  * The checks of a built release, run on the folder that `pnpm run production:artifacts` makes or that
@@ -51,7 +51,7 @@ const answers = async (program: ChildProcess, url: string) => {
 }
 
 it.effect.skipIf(notGiven)("migrates an empty database and starts the API from a build", () =>
-  withTemporaryDatabase(databaseUrl!, (client, url) =>
+  withEmptyDatabase(databaseUrl!, (client, url) =>
     Effect.gen(function* () {
       const folder = resolve(build!)
 

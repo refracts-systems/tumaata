@@ -2,7 +2,6 @@ import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 
 import { uuidv7 } from "../../framework/foundation/mod.ts"
-import { runMigrations } from "../../framework/platform/mod.ts"
 import { runExtensionMigrations } from "../../erp/runtime/migrator/extensions.ts"
 import { HelpdeskCapabilities, HelpdeskService } from "../../extensions/helpdesk/mod.ts"
 import { seedErpFixture } from "../support/erp-fixture.ts"
@@ -24,8 +23,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
-
         // The core chain alone leaves no helpdesk objects; the extension chain adds them (ADR-0136).
         const before = yield* Effect.promise(
           () => client`select 1 from pg_namespace where nspname = 'helpdesk'`,

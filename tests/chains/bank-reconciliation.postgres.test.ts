@@ -4,7 +4,6 @@ import * as Result from "effect/Result"
 
 import { uuidv7 } from "../../framework/foundation/mod.ts"
 import { AuthorizationDenied } from "../../framework/modules/authorization/mod.ts"
-import { runMigrations } from "../../framework/platform/mod.ts"
 import {
   AccountingCapabilities,
   AccountingLegalEntityNotFound,
@@ -52,7 +51,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const fixture = yield* seedErpFixture(client)
         const { tenantId, legalEntityId } = fixture
 

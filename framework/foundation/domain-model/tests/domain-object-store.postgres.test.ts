@@ -4,7 +4,6 @@ import type { Sql } from "postgres"
 
 import { postgresCode, postgresConstraint } from "../../../../tests/support/postgres-error.ts"
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
-import { runMigrations } from "../../../platform/mod.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 
@@ -59,8 +58,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
-
         yield* hostSession(client, (sql) =>
           Effect.gen(function* () {
             // The migration made the table the host expects, so the host runs no DDL at startup.
@@ -152,7 +149,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const role = `domain_host_${Date.now()}`
 
         yield* Effect.acquireUseRelease(

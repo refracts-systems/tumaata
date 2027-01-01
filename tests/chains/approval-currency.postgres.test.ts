@@ -14,11 +14,10 @@ import {
 } from "../../erp/modules/sales/mod.ts"
 import { uuidv7 } from "../../framework/foundation/mod.ts"
 import { ApprovalCapabilities, ApprovalService } from "../../framework/modules/approvals/mod.ts"
-import { runMigrations } from "../../framework/platform/mod.ts"
 import { seedErpFixture, seedLegalEntity } from "../support/erp-fixture.ts"
 import { erpChainLayers } from "../support/erp-layers.ts"
 import { migrationSteps } from "../support/migration-steps.ts"
-import { withTemporaryDatabase } from "../support/postgres-database.ts"
+import { withEmptyDatabase, withTemporaryDatabase } from "../support/postgres-database.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 const seller = { userAccountId: "currency-seller", sessionId: "currency-seller-session" }
@@ -73,7 +72,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId, legalEntityId } = yield* seedErpFixture(client)
 
         yield* Effect.gen(function* () {
@@ -249,7 +247,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId, legalEntityId: parent } = yield* seedErpFixture(client)
 
         const entity = (name: string) =>
@@ -440,7 +437,7 @@ const id = (suffix: number) => `018f4000-0000-7000-8000-${String(suffix).padStar
 it.effect.skipIf(databaseUrl === undefined)(
   "names the currency of existing limits only where every legal entity has the same one",
   () =>
-    withTemporaryDatabase(databaseUrl!, (client) =>
+    withEmptyDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
         const { run, before, fromHere } = migrationSteps(client, "approval_limits_currency_entity")
         yield* before

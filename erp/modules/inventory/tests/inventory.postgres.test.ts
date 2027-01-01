@@ -6,11 +6,7 @@ import * as Schema from "effect/Schema"
 import type { Sql } from "postgres"
 
 import { Database, DatabaseFailure, uuidv7 } from "../../../../framework/foundation/mod.ts"
-import {
-  makePostgresDatabase,
-  runMigrations,
-  WebCryptoLive,
-} from "../../../../framework/platform/mod.ts"
+import { makePostgresDatabase, WebCryptoLive } from "../../../../framework/platform/mod.ts"
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
 import { makeAuthService } from "../../../../framework/modules/auth/mod.ts"
 import {
@@ -115,7 +111,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const database = makePostgresDatabase(client)
 
         const userAccountService = yield* makeUserAccountService.pipe(
@@ -867,7 +862,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const database = makePostgresDatabase(client)
 
         const userAccountService = yield* makeUserAccountService.pipe(
@@ -1221,7 +1215,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const database = makePostgresDatabase(client)
 
         const userAccountService = yield* makeUserAccountService.pipe(
@@ -1358,7 +1351,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const database = makePostgresDatabase(client)
 
         const userAccountService = yield* makeUserAccountService.pipe(

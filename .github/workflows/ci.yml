@@ -106,15 +106,18 @@ jobs:
           - name: repository 1/2
             args: --project repository --project proof --project lingui-solid --shard=1/2
             browser: false
+            postgres: postgres:19.0-bookworm
           - name: repository 2/2
             args: --project repository --project proof --project lingui-solid --shard=2/2
             browser: false
+            postgres: postgres:19.0-bookworm
           - name: frontend
             args: --project frontend --project skullet --project squircle-solid
             browser: true
     services:
       postgres:
-        image: postgres:19.0-bookworm
+        # Without an image, the browser shard starts no database.
+        image: ${{ matrix.postgres }}
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -123,9 +126,9 @@ jobs:
           - 5432:5432
         options: >-
           --health-cmd "pg_isready -U postgres -d tumaata"
-          --health-interval 10s
+          --health-interval 2s
           --health-timeout 5s
-          --health-retries 10
+          --health-retries 30
     env:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/tumaata
     steps:
@@ -163,6 +166,15 @@ jobs:
 
       - name: Generate contracts
         run: pnpm run contracts
+
+      # The databases of the tests are thrown away, so nothing has to survive a crash of the machine.
+      - name: Let PostgreSQL skip the disk
+        if: matrix.postgres
+        run: |
+          for setting in fsync synchronous_commit full_page_writes; do
+            docker exec ${{ job.services.postgres.id }} psql -U postgres -qc "alter system set $setting = off"
+          done
+          docker exec ${{ job.services.postgres.id }} psql -U postgres -qc "select pg_reload_conf()"
 
       - name: Tests
         run: pnpm exec varlock run -- vitest run ${{ matrix.args }}

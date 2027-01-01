@@ -6,7 +6,7 @@ import * as TestClock from "effect/testing/TestClock"
 import type { Sql } from "postgres"
 
 import { Database, uuidv7 } from "../../../../framework/foundation/mod.ts"
-import { makePostgresDatabase, runMigrations } from "../../../../framework/platform/mod.ts"
+import { makePostgresDatabase } from "../../../../framework/platform/mod.ts"
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
 import { AccountingService, makeAccountingService } from "../../accounting/mod.ts"
 import {
@@ -37,8 +37,6 @@ it.effect.skipIf(databaseUrl === undefined)(
     withTemporaryDatabase(databaseUrl!, (client) =>
       TestClock.withLive(
         Effect.gen(function* () {
-          yield* runMigrations(client)
-
           const [tenant] = yield* Effect.promise(
             () =>
               client<
@@ -114,8 +112,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
-
         const [tenant] = yield* Effect.promise(
           () =>
             client<
@@ -201,7 +197,6 @@ it.effect.skipIf(databaseUrl === undefined)(
     withTemporaryDatabase(databaseUrl!, (client) =>
       TestClock.withLive(
         Effect.gen(function* () {
-          yield* runMigrations(client)
           const tenantId = yield* tenantOf(client)
           const base = yield* Clock.Clock
 
@@ -253,7 +248,6 @@ it.effect.skipIf(databaseUrl === undefined)(
     withTemporaryDatabase(databaseUrl!, (client) =>
       TestClock.withLive(
         Effect.gen(function* () {
-          yield* runMigrations(client)
           const tenantId = yield* tenantOf(client)
           const base = yield* Clock.Clock
 
@@ -324,8 +318,6 @@ it.effect.skipIf(databaseUrl === undefined)(
     withTemporaryDatabase(databaseUrl!, (client) =>
       TestClock.withLive(
         Effect.gen(function* () {
-          yield* runMigrations(client)
-
           const [tenant] = yield* Effect.promise(
             () =>
               client<{ id: string }[]>`
@@ -536,8 +528,6 @@ it.effect.skipIf(databaseUrl === undefined)(
     withTemporaryDatabase(databaseUrl!, (client) =>
       TestClock.withLive(
         Effect.gen(function* () {
-          yield* runMigrations(client)
-
           const [tenant] = yield* Effect.promise(
             () =>
               client<{ id: string }[]>`
@@ -633,8 +623,6 @@ it.effect.skipIf(databaseUrl === undefined)(
     withTemporaryDatabase(databaseUrl!, (client) =>
       TestClock.withLive(
         Effect.gen(function* () {
-          yield* runMigrations(client)
-
           const [tenant] = yield* Effect.promise(
             () =>
               client<{ id: string }[]>`

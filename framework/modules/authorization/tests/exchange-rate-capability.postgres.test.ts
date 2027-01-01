@@ -2,14 +2,14 @@ import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 
 import { migrationSteps } from "../../../../tests/support/migration-steps.ts"
-import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
+import { withEmptyDatabase } from "../../../../tests/support/postgres-database.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 
 it.effect.skipIf(databaseUrl === undefined)(
   "keeps exchange rates readable for everyone who read them through the ledger",
   () =>
-    withTemporaryDatabase(databaseUrl!, (client) =>
+    withEmptyDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
         const { run, before, fromHere } = migrationSteps(client, "legal_entity_role_grants")
         yield* before

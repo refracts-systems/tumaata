@@ -7,7 +7,7 @@ import * as Effect from "effect/Effect"
 import type { Sql } from "postgres"
 
 import { seedErpFixture } from "../../../tests/support/erp-fixture.ts"
-import { withTemporaryDatabase } from "../../../tests/support/postgres-database.ts"
+import { withEmptyDatabase } from "../../../tests/support/postgres-database.ts"
 import { runAllMigrations } from "./extensions.ts"
 import {
   compareStock,
@@ -42,7 +42,7 @@ it.effect.skipIf(databaseUrl === undefined)(
   "lets an upgrade through only after a good rehearsal of the same upgrade",
   () =>
     Effect.scoped(
-      withTemporaryDatabase(databaseUrl!, (client) =>
+      withEmptyDatabase(databaseUrl!, (client) =>
         Effect.gen(function* () {
           const path = yield* reportFile
 

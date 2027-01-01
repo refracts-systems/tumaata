@@ -21,11 +21,10 @@ import {
   CustomFieldFilterTooBroad,
   CustomFieldValueInvalid,
 } from "../../framework/modules/custom-fields/mod.ts"
-import { runMigrations } from "../../framework/platform/mod.ts"
 import { seedErpFixture } from "../support/erp-fixture.ts"
 import { erpChainLayers } from "../support/erp-layers.ts"
 import { migrationSteps } from "../support/migration-steps.ts"
-import { withTemporaryDatabase } from "../support/postgres-database.ts"
+import { withEmptyDatabase, withTemporaryDatabase } from "../support/postgres-database.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 const admin = { userAccountId: "reference-admin", sessionId: "reference-admin-session" }
@@ -37,7 +36,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId, legalEntityId } = yield* seedErpFixture(client)
 
         const grants = [
@@ -337,7 +335,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 it.effect.skipIf(databaseUrl === undefined)(
   "gives the options defined before codes their text as code and label, in order",
   () =>
-    withTemporaryDatabase(databaseUrl!, (client) =>
+    withEmptyDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
         const { run, before, fromHere } = migrationSteps(client, "custom_field_references")
         yield* before

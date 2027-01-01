@@ -6,7 +6,6 @@ import type { Sql } from "postgres"
 import { uuidv7 } from "../../../framework/foundation/mod.ts"
 import { AuthService } from "../../../framework/modules/auth/mod.ts"
 import { AuthorizationCapabilities } from "../../../framework/modules/authorization/mod.ts"
-import { runMigrations } from "../../../framework/platform/mod.ts"
 import { accessFixture } from "../../../tests/support/access-fixture.ts"
 import { type EmailReplySetting, makeEmailProvider } from "../../../tests/support/email-provider.ts"
 import { seedErpFixture, seedLegalEntity } from "../../../tests/support/erp-fixture.ts"
@@ -152,7 +151,6 @@ const seedOrder = Effect.fnUntraced(function* (tenantId: string, legalEntityId: 
 
 const makeScenario = (client: Sql) =>
   Effect.gen(function* () {
-    yield* runMigrations(client)
     const { tenantId, legalEntityId } = yield* seedErpFixture(client)
     const { tenantId: otherTenantId } = yield* seedErpFixture(client)
     const reply: EmailReplySetting = { now: "accepted" }

@@ -30,7 +30,6 @@ import {
 import {
   makePostgresDatabase,
   typstRendererVersion,
-  runMigrations,
   WebCryptoLive,
 } from "../../../../framework/platform/mod.ts"
 import {
@@ -137,7 +136,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client, temporaryDatabaseUrl) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const fixture = yield* seedErpFixture(client)
         const database = makePostgresDatabase(client)
         const jobs = yield* makeProcessJobEnqueuer.pipe(Effect.provideService(Database, database))

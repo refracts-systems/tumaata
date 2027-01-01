@@ -15,7 +15,6 @@ import {
   ListViewNotFound,
   ListViewService,
 } from "../../framework/modules/list-views/mod.ts"
-import { runMigrations } from "../../framework/platform/mod.ts"
 import { grantsFor, seedErpFixture } from "../support/erp-fixture.ts"
 import { erpChainLayers } from "../support/erp-layers.ts"
 import { withTemporaryDatabase } from "../support/postgres-database.ts"
@@ -28,7 +27,6 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
         const { tenantId, legalEntityId } = yield* seedErpFixture(client)
         const [manager, buyer, clerk, visitor] = [uuidv7(), uuidv7(), uuidv7(), uuidv7()]
 
