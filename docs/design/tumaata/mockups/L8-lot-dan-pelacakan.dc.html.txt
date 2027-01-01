@@ -977,7 +977,7 @@ class TmIsian {
 class Component extends DCLogic {
   constructor(props) {
     super(props); this.pr = new TmIsian(this);
-    this.state = Object.assign({ st: 'data', dark: false, spec: false, bs: false }, {"tab":"l","tl":"CP-2609-A","ask":null,"done":false,"items":[{"id":"b101","code":"BRG-101","name":"Pelat baja 2 mm","mode":"none","stock":120},{"id":"b205","code":"BRG-205","name":"Cat primer 20 L","mode":"lot","stock":52},{"id":"ka40","code":"KA-40","name":"Kipas angin KA-40","mode":"serial","stock":0}],"lines":{"b205":{"qty":"30","lots":[{"code":"CP-2611-A","qty":"20","exp":"2027-11-30"},{"code":"CP-2610-C","qty":"10","exp":"2026-11-20"}],"ser":""},"ka40":{"qty":"3","lots":[],"ser":"KA40-1201\nKA40-1202\nKA40-1203"}}});
+    this.state = Object.assign({ st: 'data', dark: false, spec: false, bs: false }, {"tab":"l","tl":"CP-2609-A","ask":null,"done":false,"items":[{"id":"b101","code":"BRG-101","name":"Pelat baja 2 mm","mode":"none","stock":120},{"id":"b205","code":"BRG-205","name":"Cat primer 20 L","mode":"lot","stock":52},{"id":"ka40","code":"KA-40","name":"Kompresor udara KA-40","mode":"serial","stock":0}],"lines":{"b205":{"qty":"30","lots":[{"code":"CP-2611-A","qty":"20","exp":"2027-11-30"},{"code":"CP-2610-C","qty":"10","exp":"2026-11-20"}],"ser":""},"ka40":{"qty":"3","lots":[],"ser":"KA40-1201\nKA40-1202\nKA40-1203"}}});
   }
   renderVals() {
     const s = this.state.st === 'loading' ? Object.assign({}, this.state, { st: 'data' }) : this.state;

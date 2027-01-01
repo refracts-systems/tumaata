@@ -720,14 +720,14 @@ class Component extends DCLogic {
     };
     const own = (() => {
 
-      const W = { cik: 'Gudang Cikarang', sby: 'Gudang Surabaya' }, KIPAS = ['Kipas angin KA-40', 'SKU-0140'];
-      const masuk = (tgl, wh, no) => ({ tgl, apa: 'Diterima di ' + W[wh] + ' dari PT Kipas Nusantara', no, ke: 'E26-terima-barang.dc.html', k: 'ok' });
+      const BUKA = 'E2-dokumen.dc.html#', W = { cik: 'Gudang Cikarang', sby: 'Gudang Surabaya' }, KA40 = ['Kompresor udara KA-40', 'SKU-0140'];
+      const masuk = (tgl, wh, no) => ({ tgl, apa: 'Diterima di ' + W[wh] + ' dari PT Mesin Nusantara', no, ke: BUKA + no, k: 'ok' });
       const U = [
-        { serial: 'KA40-0001', b: KIPAS, status: 'issued', posisi: 'Di PT Abadi Sentosa', kata: 'sudah dikirim ke PT Abadi Sentosa.', riwayat: [{ tgl: '24 Nov 2026', apa: 'Dikirim ke PT Abadi Sentosa', no: 'DO/2026/00981', ke: 'E27-buat-surat-jalan.dc.html', k: 'ok' }, masuk('12 Nov 2026', 'cik', 'GR/2026/00041')] },
-        { serial: 'KA40-0107', b: KIPAS, status: 'in_stock', posisi: W.cik, kata: 'masih ada di Gudang Cikarang.', riwayat: [{ tgl: '18 Nov 2026', apa: 'Pindah dari Gudang Surabaya ke Gudang Cikarang', no: 'TR/2026/00012', ke: 'E2-dokumen.dc.html', k: 'new' }, masuk('12 Nov 2026', 'sby', 'GR/2026/00042')] },
-        { serial: 'KA40-0222', b: KIPAS, status: 'issued', posisi: 'Sudah keluar dari gudang', kata: 'sudah keluar. Anda tidak punya izin melihat pengirimannya.', riwayat: [{ tgl: '', apa: 'Keluar dari gudang', tutup: true, k: 'ok' }, masuk('12 Nov 2026', 'sby', 'GR/2026/00042')] },
-        { serial: 'KA40-0999', b: KIPAS, status: 'missing', posisi: 'Tidak diketahui, terakhir di ' + W.sby, kata: 'tidak ditemukan saat hitung stok.', riwayat: [{ tgl: '30 Nov 2026', apa: 'Tidak ditemukan saat hitung stok di Gudang Surabaya', no: 'CNT/2026/00008', ke: 'E2-dokumen.dc.html', k: 'adj' }, masuk('12 Nov 2026', 'sby', 'GR/2026/00042')] },
-        { serial: 'KA40-0310', b: KIPAS, status: 'returned_to_supplier', posisi: 'Di PT Kipas Nusantara', kata: 'sudah diretur ke PT Kipas Nusantara.', riwayat: [{ tgl: '20 Nov 2026', apa: 'Diretur ke PT Kipas Nusantara', no: 'RTS/2026/00006', ke: 'E2-dokumen.dc.html', k: 'adj' }, masuk('12 Nov 2026', 'cik', 'GR/2026/00041')] },
+        { serial: 'KA40-0001', b: KA40, status: 'issued', posisi: 'Di PT Abadi Sentosa', kata: 'sudah dikirim ke PT Abadi Sentosa.', riwayat: [{ tgl: '24 Nov 2026', apa: 'Dikirim ke PT Abadi Sentosa', no: 'DO/2026/00981', ke: BUKA + 'DO/2026/00981', k: 'ok' }, masuk('12 Nov 2026', 'cik', 'GR/2026/00041')] },
+        { serial: 'KA40-0107', b: KA40, status: 'in_stock', posisi: W.cik, kata: 'masih ada di Gudang Cikarang.', riwayat: [{ tgl: '18 Nov 2026', apa: 'Pindah dari Gudang Surabaya ke Gudang Cikarang', no: 'TR/2026/00012', ke: BUKA + 'TR/2026/00012', k: 'new' }, masuk('12 Nov 2026', 'sby', 'GR/2026/00042')] },
+        { serial: 'KA40-0222', b: KA40, status: 'issued', posisi: 'Sudah keluar dari gudang', kata: 'sudah keluar. Anda tidak punya izin melihat pengirimannya.', riwayat: [{ tgl: '', apa: 'Keluar dari gudang', tutup: true, k: 'ok' }, masuk('12 Nov 2026', 'sby', 'GR/2026/00042')] },
+        { serial: 'KA40-0999', b: KA40, status: 'missing', posisi: 'Tidak diketahui, terakhir di ' + W.sby, kata: 'tidak ditemukan saat hitung stok.', riwayat: [{ tgl: '22 Nov 2026', apa: 'Tidak ditemukan saat hitung stok di Gudang Surabaya', no: 'CNT/2026/00008', ke: BUKA + 'CNT/2026/00008', k: 'adj' }, masuk('12 Nov 2026', 'sby', 'GR/2026/00042')] },
+        { serial: 'KA40-0310', b: KA40, status: 'returned_to_supplier', posisi: 'Di PT Mesin Nusantara', kata: 'sudah diretur ke PT Mesin Nusantara.', riwayat: [{ tgl: '20 Nov 2026', apa: 'Diretur ke PT Mesin Nusantara', no: 'RTS/2026/00006', ke: BUKA + 'RTS/2026/00006', k: 'adj' }, masuk('12 Nov 2026', 'cik', 'GR/2026/00041')] },
         { serial: '100-245', b: ['Pompa air PA-100', 'SKU-0188'], status: 'in_stock', posisi: W.cik, kata: 'masih ada di Gudang Cikarang.', riwayat: [masuk('12 Nov 2026', 'cik', 'GR/2026/00041')] },
         { serial: '100-245', b: ['Kipas dinding KD-30', 'SKU-0130'], status: 'in_stock', posisi: W.sby, kata: 'masih ada di Gudang Surabaya.', riwayat: [masuk('12 Nov 2026', 'sby', 'GR/2026/00042')] }
       ].map((u, i) => ({ ...u, id: String(i + 1) }));

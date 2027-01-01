@@ -678,7 +678,7 @@ class Component extends DCLogic {
     const B518 = { g: 'Dokumen', tag: 'FIN', code: 'BILL/2026/00518', what: 'Sinar Jaya, Rp 46,2 jt, jatuh tempo 28 Nov, lewat 12 hari', hint: 'buka dokumen', href: D, st: 'Belum dibayar', per: 'November 2026', pk: 'Sinar Jaya', be: JKT, tgl: '2026-11-14', nilai: 46.2 };
     const SJ = { g: 'Pihak', tag: 'Org', code: 'Sinar Jaya', what: 'Pemasok material, 6 PO tahun ini, utang terbuka Rp 59 jt', hint: 'buka pihak', href: 'E28-daftar-data.dc.html#pemasok', pk: 'Sinar Jaya' };
     // Nomor seri: cukup potongannya, tanpa tanda baca dan besar kecil huruf. Tidak pernah ditebak, karena nomor yang mirip adalah unit lain.
-    const SN = (code, what, st, o) => R(Object.assign({ g: 'Barang', tag: 'INV', code, what: 'Kipas angin KA-40, ' + what, hint: 'buka unit', href: 'L5-riwayat-serial.dc.html#' + code, st, sn: true }, o));
+    const SN = (code, what, st, o) => R(Object.assign({ g: 'Barang', tag: 'INV', code, what: 'Kompresor udara KA-40, ' + what, hint: 'buka unit', href: 'L5-riwayat-serial.dc.html#' + code, st, sn: true }, o));
     const UNIT = [
       SN('KA40-0001', 'dikirim ke PT Abadi Sentosa 24 Nov 2026', 'Sudah keluar', { pk: 'PT Abadi Sentosa', tgl: '2026-11-24' }),
       SN('KA40-0107', 'masih di gudang', 'Di stok'),
