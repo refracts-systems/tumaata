@@ -66,7 +66,12 @@ The primary visual reference for the web application
     the spine to the last step: a stage opens its own screen, a list in `E8-grid-data` follows the stage in its address
     (`#kirim`, `#terima`, `#masuk`, `#keluar`, `#difaktur`, `#ditagih`), and a finished step offers the next one. When the next step belongs to
     another role, the screen names that role instead of offering the button. `E28-daftar-data`
-    lists customers, suppliers, and products, opened from "Data" in the spine (ADR-0284). E17 also
+    lists customers, suppliers, and products, opened from "Data" in the spine (ADR-0284). Three boards
+    show other people's work inside tumaata, with a "Status backend" panel for what does not exist yet:
+    `E29-aplikasi-di-layar` (an outside app in "Perlu tindakan", on a document, and in the spine),
+    `E30-market-aplikasi` (the market, a trial on past data, and permissions with a limit and an end date), and
+    `E31-vendor-pembayaran` (a payment vendor, from the invoice to the bank). Their document pages are short
+    versions: the shape of a document stays the one of `E2-dokumen`. E17 also
     lists eight security recommendations with where tumaata stood on 27 December 2026.
     The language of the interface is one setting in two places: the account menu of the home and of
     `E11-pengaturan`, and "Tampilan" in `E11-pengaturan` (ADR-0144).
