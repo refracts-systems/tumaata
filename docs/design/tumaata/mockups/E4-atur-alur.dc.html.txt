@@ -1473,7 +1473,7 @@ class Component extends DCLogic {
     ["new", "Mencari celah di aturan yang harus selalu berlaku, dan contoh yang disematkan", "ADR-0297, menunggu mesin proses; alat pembuktian ADR-0291 baru dipakai di tes"],
     ["new", "Halaman kerja tiap langkah, tahap menu yang tersusun darinya, halaman tambahan, serta urutan tahap dan urutan alur", "ADR-0301, menunggu mesin proses"],
     ["new", "Tiga hak: menyusun draf, menerbitkan, dan mengubah tampilan", "ADR-0301, belum ada di daftar izin"],
-    ["adj", "Tingkat persetujuan: batas, urutan, semua harus setuju, tenggat, diskon, rekening pemasok, dan simulasi sudah ada. Memilih peran, tingkat di atasnya ikut memutuskan, batas per perusahaan, kurs, dan total 1, 7, atau 30 hari belum", "/approvals/policies, ADR-0302"],
+    ["adj", "Tingkat persetujuan: batas, urutan, semua harus setuju, tenggat, diskon, rekening pemasok, mata uang dengan kurs, batas per perusahaan, dan simulasi sudah ada. Memilih peran, tingkat di atasnya ikut memutuskan, dan total 1, 7, atau 30 hari belum", "/approvals/policies, ADR-0302"],
     ["new", "Buang dan pulihkan draf, matriks keputusan, benang aturan, dan bacaan untuk agen", "menunggu mesin proses"],
     ["new", "Pengecualian satu dokumen: langkah mana yang boleh, siapa yang menyetujui, dan berapa kali dipakai", "ADR-0303, menunggu mesin proses"],
     ["adj", "Bersamaan, menunggu kejadian, dan jeda: jenisnya ada di mesin proses, pengaturannya belum. Langkah yang diisi saat berjalan belum ada", "ProcessNodeKind; ADR-0304"],

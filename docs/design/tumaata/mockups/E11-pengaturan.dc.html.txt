@@ -1431,7 +1431,7 @@ class Component extends DCLogic {
     ["ok", "Peran, templat, dan perbedaannya", "/roles, /role-templates"],
     ["new", "Alur yang diberikan ke peran, dan spine dari peran", "menunggu mesin proses"],
     ["ok", "Tim", "/teams (ADR-0171)"],
-    ["adj", "Persetujuan bertingkat, simulasi, dan delegasi ada. Batas per badan hukum di satu langkah belum", "/approvals/policies, /policy-drafts, /delegations"],
+    ["ok", "Persetujuan bertingkat, batas per badan hukum dan per mata uang, simulasi, dan delegasi", "/approvals/policies, /policy-drafts, /delegations (ADR-0302)"],
     ["ok", "Pemisahan tugas dan pengecualiannya", "/duty-rules, /duty-exceptions"],
     ["ok", "Tinjauan akses, permintaan akses, dan pemakaian terakhir", "/access-reviews, /access-requests (ADR-0225)"],
     ["adj", "Akun darurat ada. Daftar akun layanan belum bisa dibaca", "/emergency-sign-in/accounts"],

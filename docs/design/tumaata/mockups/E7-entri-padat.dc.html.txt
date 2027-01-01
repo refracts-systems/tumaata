@@ -1139,7 +1139,7 @@ class Component extends DCLogic {
 {
   const P = Component.prototype, asli = P.renderVals, KATA = { ok: 'Ada', adj: 'Sesuaikan', new: 'Baru' };
   const ISI = [["ok", "Simpan draf order dan pesanan pembelian baru", "/sales/orders, /procurement/purchase-orders"],
-    ["new", "Mengubah draf yang sudah disimpan", "belum ada rute"],
+    ["ok", "Mengubah draf yang sudah disimpan. Ditolak kalau orang lain sudah mengubahnya", "/sales/orders/:id/draft, /procurement/purchase-orders/:id/draft (ADR-0293)"],
     ["ok", "Ambil isi dari penawaran, dan harga pemasok", "/sales/quotation-documents/:id/convert, /procurement/supplier-prices"],
     ["ok", "Konfirmasi memberi nomor", "/sales/orders/:id/confirm (ADR-0095)"],
     ["ok", "Batas kredit dan persetujuan sebelum konfirmasi", "/sales/customers/:id/credit, /approvals/policies"],

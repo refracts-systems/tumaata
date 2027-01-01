@@ -704,10 +704,10 @@ class Component extends DCLogic {
 {
   const P = Component.prototype, asli = P.renderVals, KATA = { ok: 'Ada', adj: 'Sesuaikan', new: 'Baru' };
   const ISI = [["adj", "Daftar pelanggan: nama dan email saja. Grup dibaca per pelanggan, nomor pelanggan belum ada", "/sales/customers"],
-    ["adj", "Belum dibayar dan lewat jatuh tempo: ada per pihak, belum di daftarnya", "/settlement/aging"],
-    ["adj", "Pemasok: daftar akun pemasok ada tanpa nama dan termin", "/procurement/supplier-accounts"],
+    ["ok", "Belum dibayar dan lewat jatuh tempo di daftar pelanggan dan pemasok", "ADR-0299"],
+    ["adj", "Pemasok: daftar dengan nama sudah ada, terminnya dibaca per pemasok", "ADR-0299, /settlement/parties/:id/payment-terms"],
     ["ok", "Produk, kategori, dan daftar harga", "/product/products, /product/categories, /sales/price-lists"],
-    ["adj", "Cari nama dan bidang tambahan ada. Syarat lain, jumlah per nilai, dan tampilan yang disimpan belum", "/sales/customers?search="],
+    ["ok", "Cari nama, bidang tambahan, syarat bebas, jumlah per nilai, dan tampilan yang disimpan", "ADR-0299, /list-views/:list"],
     ["ok", "\"Juga pemasok\": satu perusahaan dengan beberapa peran", "/parties/:id (roles)"],
     ["new", "Satu perusahaan satu baris untuk semua PT di grup", "hari ini dibaca per badan hukum"],
     ["adj", "Mitra dan cabang tersimpan, daftar gerai belum bisa dibaca sendiri", "/parties/:id, /legal-entities/:id/branches"],

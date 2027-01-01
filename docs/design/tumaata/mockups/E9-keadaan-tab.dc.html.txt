@@ -734,7 +734,7 @@ class Component extends DCLogic {
   const P = Component.prototype, asli = P.renderVals, KATA = { ok: 'Ada', adj: 'Sesuaikan', new: 'Baru' };
   const ISI = [["ok", "Membaca beberapa dokumen sekaligus, paling banyak 100", "/documents/references"],
     ["ok", "Dokumen yang aksesnya dicabut dijawab ditolak, bukan kosong", "/documents/references: denied"],
-    ["new", "Menyimpan ulang draf yang sudah ada, dan gagal simpan saat ditutup", "order hanya bisa dibuat, belum bisa diubah"],
+    ["ok", "Menyimpan ulang draf yang sudah ada, dan menolak kalau orang lain sudah mengubahnya", "/sales/orders/:id/draft, /procurement/purchase-orders/:id/draft (ADR-0293)"],
     ["ok", "Baris dokumen dan batas 12 milik layar, tidak perlu backend", "ADR-0252"]];
   // Label digambar di lapisan sendiri, supaya tidak menggeser atau terpotong isi layar.
   const label = (on) => {

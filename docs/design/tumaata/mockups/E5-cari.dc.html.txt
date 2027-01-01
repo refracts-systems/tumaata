@@ -876,7 +876,7 @@ class Component extends DCLogic {
   const ISI = [["ok", "Cari nomor dokumen dan nomor seri", "/documents/lookup, /documents/serial"],
     ["ok", "Cari nama pihak, pelanggan, dan produk dari awal kata", "/parties, /sales/customers, /product/products (search)"],
     ["ok", "Hasil hanya yang boleh dibaca, dan izin dicek lagi saat dibuka", "ADR-0201"],
-    ["new", "Satu kotak untuk semuanya: nomor dan nama masih dibaca lewat jalur yang berbeda", "search-architecture.md"],
+    ["ok", "Satu kotak untuk nomor dan nama, paling banyak lima hasil dari tiap daftar", "/documents/search (ADR-0300)"],
     ["new", "Kalimat biasa dan salah ketik", "sengaja tidak dibuat (ADR-0201)"],
     ["new", "Saringan hasil beserta jumlahnya, dan urutan", "belum ada indeks"],
     ["new", "Isi lampiran PDF", "belum ada indeks lampiran"],

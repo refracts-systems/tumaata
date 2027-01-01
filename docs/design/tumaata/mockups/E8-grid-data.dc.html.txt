@@ -840,9 +840,9 @@ class Component extends DCLogic {
   const P = Component.prototype, asli = P.renderVals, KATA = { ok: 'Ada', adj: 'Sesuaikan', new: 'Baru' };
   const ISI = [["ok", "Daftar order, faktur, tagihan, pembayaran, dan pesanan", "/sales/orders, /billing/documents, /settlement/payments, /procurement/purchase-orders"],
     ["ok", "Pratinjau dengan rantai dokumen", "/documents/chain"],
-    ["adj", "Saringan: pihak dan tanggal bisa. Syarat bebas, kata cari, dan jumlah per nilai diolah di layar", "/billing/documents?partyId=&to="],
+    ["ok", "Saringan: syarat bebas, kata cari, isi dokumen, dan jumlah per nilai di 18 daftar", "ADR-0288, ADR-0299"],
     ["adj", "Ringkasan jumlah: dihitung layar dari baris yang dimuat, belum dari semua data", "/settlement/aging untuk jatuh tempo"],
-    ["new", "Tampilan yang disimpan (syarat dan kolom), milik sendiri atau perusahaan", "belum disimpan"]];
+    ["ok", "Tampilan yang disimpan (syarat dan kolom), milik sendiri atau perusahaan", "/list-views/:list (ADR-0299)"]];
   // Label digambar di lapisan sendiri, supaya tidak menggeser atau terpotong isi layar.
   const label = (on) => {
     document.documentElement.classList.toggle('sb7on', on);
