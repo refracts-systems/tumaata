@@ -29,10 +29,13 @@ export type ErpFixture = {
   readonly periodId: string
 }
 
+const endOfThisYear = () => `${new Date().getUTCFullYear()}-12-31`
+
 /**
  * Seeds the minimum owner facts an ERP chain test needs: a tenant, an organization with a legal
  * entity configured for accounting, and an open accounting period. Tests use it only on a
- * disposable database created by `withTemporaryDatabase`.
+ * disposable database created by `withTemporaryDatabase`. The period runs from 2026, which the fixed
+ * dates use, to the end of this year, which the tests that post today use.
  */
 export const seedErpFixture = (
   client: Sql,
@@ -48,7 +51,7 @@ export const seedErpFixture = (
     const [period] = await client<{ id: string }[]>`
       insert into accounting.accounting_periods (tenant_id, legal_entity_id, starts_on, ends_on)
       values (${tenant!.id}, ${legalEntity.legalEntityId},
-        ${options.periodStartsOn ?? "2026-01-01"}, ${options.periodEndsOn ?? "2026-12-31"})
+        ${options.periodStartsOn ?? "2026-01-01"}, ${options.periodEndsOn ?? endOfThisYear()})
       returning id
     `
 
