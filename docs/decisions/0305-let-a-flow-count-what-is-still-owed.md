@@ -1,7 +1,7 @@
 # ADR-0305: Let a Flow Count What Is Still Owed
 
 - Status: Accepted
-- Implementation: Partial (one experiment on the canvas; the rest comes with the process track)
+- Implementation: Partial (the mockups; the rest comes with the process track)
 - Date: 2027-01-01
 - Amends: None
 - Compatible with: ADR-0018, ADR-0091, ADR-0102, ADR-0278, ADR-0281, ADR-0296, ADR-0303, ADR-0304
@@ -78,6 +78,9 @@ The format is costly to change after the first flow runs. No flow runs yet (ADR-
 
 ## Implementation status
 
-- [x] The experiment `EX-Janji-alur` on the canvas
-- [ ] The numbers in `E4-atur-alur`, `E3-pantau-alur`, and `E2-dokumen`, after the experiment is accepted
+- [x] The experiment `EX-Janji-alur` on the canvas, in three forms. The owner chose the numbers on the flow, with the table of goods and
+      the map of documents one click away
+- [x] The mockups `E2-dokumen` (the stages of a sales order), `E3-pantau-alur` (the open value of each stage), and `E4-atur-alur` (when a
+      step runs)
+- [ ] The same numbers for orders with production, projects, and purchases
 - [ ] The catalog, the format, and the engine

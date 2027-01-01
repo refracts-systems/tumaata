@@ -495,9 +495,10 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 </div>
 <div class="e3b" style="display:flex;gap:20px;padding:12px 28px 18px;border-top:1px solid #E4E4E8">
 <sc-for list="{{stacks}}" as="s" hint-placeholder-count="5">
-<div style="flex:1 1 0;min-width:0;padding:0 6px"><div style="font-size:18px;font-weight:600">{{s.label}}</div><div class="mono" style="font-size:14px;color:#6B6B73">{{s.count}}</div><button class="hpb {{s.cls}}" type="button" onClick="{{ s.pick }}" aria-label="{{s.aria}}" aria-pressed="{{ s.sel }}"><sc-for list="{{s.blocks}}" as="b" hint-placeholder-count="3"><i style="background:{{b.bg}}"></i></sc-for></button><sc-if value="{{ s.hasNote }}" hint-placeholder-val="{{ true }}"><button class="brn {{s.ncls}}" type="button" onClick="{{ s.pickNote }}" aria-pressed="{{ s.nsel }}" style="color:{{s.ncolor}}">{{s.note}}</button></sc-if></div>
+<div style="flex:1 1 0;min-width:0;padding:0 6px"><div style="font-size:18px;font-weight:600">{{s.label}}</div><div class="mono" style="font-size:14px;color:#6B6B73">{{s.count}}</div><div style="font-size:15px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums">{{s.nilai}}</div><button class="hpb {{s.cls}}" type="button" onClick="{{ s.pick }}" aria-label="{{s.aria}}" aria-pressed="{{ s.sel }}"><sc-for list="{{s.blocks}}" as="b" hint-placeholder-count="3"><i style="background:{{b.bg}}"></i></sc-for></button><sc-if value="{{ s.hasNote }}" hint-placeholder-val="{{ true }}"><button class="brn {{s.ncls}}" type="button" onClick="{{ s.pickNote }}" aria-pressed="{{ s.nsel }}" style="color:{{s.ncolor}}">{{s.note}}</button></sc-if></div>
 </sc-for>
 </div>
+<p data-sb="4" data-sk="new" style="margin:0;padding:0 34px 8px;font-size:15px;color:#4A4A52">{{rangkap}}</p>
 <div style="background:#FFF0F1;color:#1C1C1E;font-size:16px;padding:14px 20px;margin:12px;border-radius:14px"><b data-sb="3" data-sk="adj" style="color:var(--m-gagal,#BA1A2B)">Perlu perhatian:</b> {{alert}}<div style="margin-top:4px;color:#4A4A52">{{alert2}}</div></div>
 </div>
 
@@ -616,20 +617,20 @@ class Component extends DCLogic {
     const rp = (jt) => { const v = jt * L.mult; return v >= 1000 ? 'Rp ' + (v / 1000).toFixed(1).replace('.', ',') + ' M' : 'Rp ' + Math.round(v) + ' jt'; };
     // stuck: berapa yang tertahan, sejak kapan, dan nilainya (juta). Sorotan = nilai tertahan terbesar yang telat.
     const stages = [
-      { label: 'Penawaran', base: 84, unit: 'penawaran terbuka per 30 Nov', note: null },
-      { label: 'Order', base: 126, unit: 'order belum dikirim per 30 Nov', note: () => n(2) + ' menunggu tinjauan diskon · 5 hari', late: false },
-      { label: 'Terkirim', base: 131, unit: 'kiriman belum ditagih per 30 Nov', note: () => n(8) + ' tanpa bukti terima · ' + rp(240) + ' belum bisa ditagih', late: false },
-      { label: 'Ditagih', base: 164, hot: true, unit: 'faktur terbuka per 30 Nov', note: () => n(41) + ' lewat 30 hari · ' + rp(1200), late: true },
-      { label: 'Lunas', base: 240, done: true, unit: 'faktur lunas selama November', note: () => n(3) + ' refund terbuka · ' + n(1) + ' dari periode sebelumnya · ' + rp(12), late: false }
+      { label: 'Penawaran', base: 84, unit: 'penawaran terbuka per 30 Nov', jt: 2400, kata: 'ditawarkan', note: null },
+      { label: 'Order', base: 126, unit: 'order belum selesai dikirim per 30 Nov', jt: 3100, kata: 'belum dikirim', note: () => n(2) + ' menunggu tinjauan diskon · 5 hari', late: false },
+      { label: 'Terkirim', base: 131, unit: 'kiriman belum ditagih per 30 Nov', jt: 2700, kata: 'belum ditagih', note: () => n(8) + ' tanpa bukti terima · ' + rp(240) + ' belum bisa ditagih', late: false },
+      { label: 'Ditagih', base: 164, hot: true, unit: 'faktur terbuka per 30 Nov', jt: 4600, kata: 'belum dibayar', note: () => n(41) + ' lewat 30 hari · ' + rp(1200), late: true },
+      { label: 'Lunas', base: 240, done: true, unit: 'faktur lunas selama November', jt: 5800, kata: 'diterima', note: () => n(3) + ' refund terbuka · ' + n(1) + ' dari periode sebelumnya · ' + rp(12), late: false }
     ];
     const stacks = stages.map((s, i) => {
       const count = n(s.base);
       const k = Math.min(8, Math.max(1, Math.ceil(count / L.unit)));
       return {
         label: s.label,
-        count: count + ' ' + s.unit,
+        count: count + ' ' + s.unit, nilai: rp(s.jt) + ' ' + s.kata,
         sel: sel === i && !br, cls: sel === i && !br ? 'sel' : '',
-        aria: s.label + ', ' + count + ' dokumen',
+        aria: s.label + ', ' + count + ' dokumen, ' + rp(s.jt) + ' ' + s.kata,
         blocks: Array.from({ length: k }, () => ({ bg: s.hot ? '#6A8C80' : '#C9D6D0', cls: s.hot ? 'hot' : '' })),
         pick: () => this.setState({ sel: i, br: false, view: 'Normal' }),
         hasNote: !!s.note, note: s.note ? s.note() : '',
@@ -640,8 +641,8 @@ class Component extends DCLogic {
     const mu = '#6B6B73', red = 'var(--m-gagal,#BA1A2B)', ok = '#2F5233';
     const docsByStage = [
       [{ code: 'QT/2026/00391', what: 'PT Abadi Sentosa · berlaku s.d. 5 Des', age: '4 hari', c: mu }, { code: 'QT/2026/00377', what: 'CV Sinar Baru · menunggu jawaban', age: '6 hari', c: mu }],
-      [{ code: 'SO/2026/00412', what: 'PT Abadi Sentosa · Rp 412 jt', age: '3 hari', c: mu }, { code: 'SO/2026/00409', what: 'CV Sinar Baru · Rp 64 jt', age: '4 hari', c: mu }],
-      [{ code: 'DO/2026/00981', what: 'Dalam perjalanan ke PT Abadi Sentosa', age: '2 hari', c: mu }, { code: 'DO/2026/00975', what: 'Dalam perjalanan', age: '3 hari', c: mu }],
+      [{ code: 'SO/2026/00412', what: 'PT Abadi Sentosa · Rp 152 jt dari Rp 412 jt belum dikirim · sisanya ada di Terkirim', age: '3 hari', c: mu }, { code: 'SO/2026/00409', what: 'CV Sinar Baru · Rp 64 jt, belum ada yang dikirim', age: '4 hari', c: mu }],
+      [{ code: 'DO/2026/00981', what: 'PT Abadi Sentosa · Rp 260 jt belum ditagih · bagian dari SO/2026/00412', age: '2 hari', c: mu }, { code: 'DO/2026/00975', what: 'Dalam perjalanan', age: '3 hari', c: mu }],
       [{ code: 'INV/2026/01120', what: 'Toko Makmur · Rp 36 jt · jatuh tempo 12 Des', age: '8 hari', c: mu }, { code: 'INV/2026/01118', what: 'CV Sinar Baru · Rp 52 jt · jatuh tempo 10 Des', age: '10 hari', c: mu }],
       [{ code: 'RCV/2026/02210', what: 'Pelunasan INV/2026/00997, Rp 41,2 jt', age: 'hari ini', c: ok }, { code: 'RCV/2026/02209', what: 'Pelunasan INV/2026/00991, Rp 22 jt', age: 'kemarin', c: ok }]
     ];
@@ -657,7 +658,7 @@ class Component extends DCLogic {
     const okv = view === 'Normal' || view === 'Kosong' || view === 'Kas tertunda';
     return {
       headline: rp(1200) + ' tertahan di tahap Ditagih: ' + n(41) + ' faktur lewat 30 hari',
-      entity: L.entity,
+      entity: L.entity, rangkap: n(18) + ' order dikirim sebagian, jadi dihitung di Order dan di Terkirim. Nilainya tidak terhitung dua kali, karena tiap tahap hanya menghitung bagian yang masih terbuka.',
       fresh: view === 'Kas tertunda' ? 'Kas tertunda · data lengkap hingga 10.37 WIB' : 'Data hingga 10.42 WIB',
       unit: L.unit,
       levels: ['Grup Maju', 'PT Maju Jaya', 'Jakarta'].map((l, i) => ({ label: l, on: level === i, cls: level === i ? 'on' : '', pick: () => this.setState({ level: i }) })),
@@ -685,7 +686,8 @@ class Component extends DCLogic {
   const ISI = [["ok", "Jumlah, nilai, dan dokumen tertua di tiap tahap", "/documents/pipeline"],
     ["ok", "Daftar dokumen di satu tahap", "/documents/pipeline/receivable/:stage"],
     ["adj", "Sorotan: umur dan nilai ada. Aturan tahap mana yang disorot belum diputuskan", "docs/proposals/scope-sla-and-work.md"],
-    ["new", "Naik ke tingkat Perusahaan dan Grup. Hari ini satu badan hukum", "/documents/pipeline?legalEntityId="]];
+    ["new", "Naik ke tingkat Perusahaan dan Grup. Hari ini satu badan hukum", "/documents/pipeline?legalEntityId="],
+    ["new", "Nilai terbuka tiap tahap, dan berapa order yang ada di dua tahap", "ADR-0305; butuh jumlah terbuka untuk banyak order sekaligus"]];
   // Label digambar di lapisan sendiri, supaya tidak menggeser atau terpotong isi layar.
   const label = (on) => {
     document.documentElement.classList.toggle('sb7on', on);

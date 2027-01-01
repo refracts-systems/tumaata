@@ -403,7 +403,12 @@ nav.nv3 details>.stg{display:none}nav.nv3 details::details-content{content-visib
 .nv3 .shd{position:sticky;bottom:0;z-index:2;margin-top:8px;padding:4px 0 4px 10px;border-top:1px solid var(--rule,#D5D6DB);background:#E9E9EC}.dk .nv3 .shd{background:#111614}.nv3.slim .shd{padding:4px 0}
 </style>
 <style>.tkt{flex:1 1 280px;min-width:240px;max-width:420px}.tkt h2{margin:4px 0 10px;font:600 17px/1.3 'Rubik',Arial,sans-serif}.tkt ul{list-style:none;margin:0;padding:6px;border-radius:14px;background:#F7F7F9}.tkt a{display:block;padding:10px 12px;border-radius:14px;color:#1C1C1E;text-decoration:none}.tkt a:hover{background:#ECECF0}.tkt a:hover b{text-decoration:underline;text-underline-offset:3px}.tkt a:focus-visible{outline:3px solid #3E574F}.tkt b{display:block;font-size:15px;line-height:20px;font-weight:600}.tkt a span{font-size:13px;line-height:18px;color:#5F5F67}.tkt b span{font:inherit;color:inherit}</style>
-<style>.kcs .lkl{list-style:none;margin:14px 0 12px;padding:0;max-width:520px}.kcs .lkl label{display:flex;gap:12px;align-items:flex-start;min-height:44px;margin:0;padding:8px 0;font:400 16px/1.4 'Golos Text',Arial,sans-serif;cursor:pointer}.kcs .lkl input{width:20px;height:20px;margin:2px 0 0;accent-color:#3E574F;flex:none}.kcs .lkl input:focus-visible{outline:3px solid #3E574F;outline-offset:2px}.kcs .lkl b{display:block;font-weight:500}.kcs .lkl small{font-size:14px;color:#5F5F67}.kcs{border-top:0!important;border-bottom:1px solid #E4E4E8}.kcs .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.kcs .btns:first-child{margin-top:0}.kcs .kci{font-size:16px;color:#1C1C1E;margin-bottom:6px;overflow-wrap:anywhere}.kcs label{display:block;margin:14px 0 8px;font:600 14px 'Rubik',Arial,sans-serif}.kcs select,.kcs textarea{display:block;width:100%;max-width:520px;box-sizing:border-box;min-height:44px;padding:10px 12px;border:1px solid #8E8E96;border-radius:10px;background:#fff;color:#1C1C1E;font:400 16px/1.4 'Golos Text',Arial,sans-serif}.kcs [aria-invalid=true]{border-color:var(--m-gagal,#BA1A2B)}.kcs select:focus-visible,.kcs textarea:focus-visible{outline:3px solid #3E574F;outline-offset:2px}.kcs .kcb{color:var(--m-gagal,#BA1A2B);margin-top:6px;font-weight:600}</style><style>.dt2{padding:20px 26px;border-top:1px solid #E4E4E8;background:#FAFAFB}.dt2 h3{margin:0 0 12px;font:600 17px/24px 'Rubik',Arial,sans-serif}.dt2 dl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 24px;margin:0 0 16px}.dt2 dt{font-size:13px;color:#5F5F67}.dt2 dd{margin:2px 0 0;font-size:15px;line-height:22px;font-weight:600}.dt2 p{margin:0;font-size:14px;color:#4A4A52}.dt2 .np{display:block;max-width:280px;margin:0 0 14px;font-size:13px;color:#4A4A52}.dt2 .np input{display:block;width:100%;box-sizing:border-box;min-height:44px;margin-top:4px;padding:0 12px;border:1px solid #8E8E96;border-radius:10px;font:500 16px 'Golos Text',Arial,sans-serif}@media(max-width:700px){.dt2 dl{grid-template-columns:1fr}}span[style*="0 0 28px"]:not(:has(~ .node)){display:none}</style>
+<style>.jx{container:janji/inline-size;padding:16px 26px 14px;border-bottom:1px solid #E4E4E8}.jxs{display:flex;flex-wrap:wrap;gap:4px;width:fit-content;max-width:100%;box-sizing:border-box;padding:3px;margin-bottom:14px;border-radius:12px;background:#E9E9EC}.jxs button{min-height:44px;padding:0 14px;border:0;border-radius:10px;background:none;color:#1C1C1E;font:600 14px 'Golos Text',Arial,sans-serif;cursor:pointer}.jxs button:hover{background:#DEDEE3}.jxs button[aria-pressed=true]{background:#fff}.jx button:focus-visible,.jxl:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
+.jxg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.jxg button{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:0;margin:0;padding:12px 13px;border:2px solid transparent;border-radius:14px;background:#F3F3F5;color:#1C1C1E;font:400 14px/1.4 'Golos Text',Arial,sans-serif;text-align:start;cursor:pointer}.jxg button:hover{background:#EBEBEE}.jxg button.on{background:#DCE8E3}.jxg button.on:hover{background:#D0DFD9}.jxg button[aria-pressed=true]{border-color:#3E574F}.jxn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;font-weight:600}.jxn em{font-style:normal;font-weight:400;font-size:13px;color:#4A4A52}.jxg b{font:600 20px/1.25 'Rubik',Arial,sans-serif;font-variant-numeric:tabular-nums}.jxg small{font-size:13px;color:#4A4A52;overflow-wrap:anywhere}.jxg i{display:block;height:6px;margin:4px 0;border-radius:3px;background:#C9C9D0;overflow:hidden}.jxg u{display:block;height:100%;background:#2A6F5A}
+.jxl{overflow-x:auto}.jxt{min-width:560px;font-variant-numeric:tabular-nums}.jxt .kp,.jxt sc-for>div{display:grid;grid-template-columns:minmax(170px,2fr) repeat(4,minmax(76px,1fr));gap:12px;padding:11px 0;border-top:1px solid #E4E4E8}.jxt .kp{border:0;padding-top:0;font-size:13px;color:#5F5F67}.jxt p{margin:0;text-align:end}.jxt p:first-child{text-align:start}.jxt .bk{font-weight:600}.jxk{margin:12px 0 0;font-size:14px;color:#5F5F67}
+.jxp{position:relative;width:752px}.jxp svg{position:absolute;inset:0}.jxp .dk{position:absolute;width:140px;height:58px;box-sizing:border-box;border-radius:10px;background:#F3F3F5;padding:9px 10px;font-size:13px;color:#4A4A52}.jxp .dk.on{background:#DCE8E3}.jxp .dk b{display:block;font-size:13px;font-weight:600;color:#1C1C1E;white-space:nowrap}.jxp .gr{position:absolute;transform:translate(-50%,-50%);padding:0 3px;background:#fff;font-size:12px;color:#4A4A52;white-space:nowrap}
+@container janji (max-width:640px){.jxg{grid-template-columns:repeat(2,minmax(0,1fr))}}@container janji (max-width:340px){.jxg{grid-template-columns:minmax(0,1fr)}.jxs{width:100%}.jxs button{flex:1 1 auto}}
+.kcs .lkl{list-style:none;margin:14px 0 12px;padding:0;max-width:520px}.kcs .lkl label{display:flex;gap:12px;align-items:flex-start;min-height:44px;margin:0;padding:8px 0;font:400 16px/1.4 'Golos Text',Arial,sans-serif;cursor:pointer}.kcs .lkl input{width:20px;height:20px;margin:2px 0 0;accent-color:#3E574F;flex:none}.kcs .lkl input:focus-visible{outline:3px solid #3E574F;outline-offset:2px}.kcs .lkl b{display:block;font-weight:500}.kcs .lkl small{font-size:14px;color:#5F5F67}.kcs{border-top:0!important;border-bottom:1px solid #E4E4E8}.kcs .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.kcs .btns:first-child{margin-top:0}.kcs .kci{font-size:16px;color:#1C1C1E;margin-bottom:6px;overflow-wrap:anywhere}.kcs label{display:block;margin:14px 0 8px;font:600 14px 'Rubik',Arial,sans-serif}.kcs select,.kcs textarea{display:block;width:100%;max-width:520px;box-sizing:border-box;min-height:44px;padding:10px 12px;border:1px solid #8E8E96;border-radius:10px;background:#fff;color:#1C1C1E;font:400 16px/1.4 'Golos Text',Arial,sans-serif}.kcs [aria-invalid=true]{border-color:var(--m-gagal,#BA1A2B)}.kcs select:focus-visible,.kcs textarea:focus-visible{outline:3px solid #3E574F;outline-offset:2px}.kcs .kcb{color:var(--m-gagal,#BA1A2B);margin-top:6px;font-weight:600}</style><style>.dt2{padding:20px 26px;border-top:1px solid #E4E4E8;background:#FAFAFB}.dt2 h3{margin:0 0 12px;font:600 17px/24px 'Rubik',Arial,sans-serif}.dt2 dl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 24px;margin:0 0 16px}.dt2 dt{font-size:13px;color:#5F5F67}.dt2 dd{margin:2px 0 0;font-size:15px;line-height:22px;font-weight:600}.dt2 p{margin:0;font-size:14px;color:#4A4A52}.dt2 .np{display:block;max-width:280px;margin:0 0 14px;font-size:13px;color:#4A4A52}.dt2 .np input{display:block;width:100%;box-sizing:border-box;min-height:44px;margin-top:4px;padding:0 12px;border:1px solid #8E8E96;border-radius:10px;font:500 16px 'Golos Text',Arial,sans-serif}@media(max-width:700px){.dt2 dl{grid-template-columns:1fr}}span[style*="0 0 28px"]:not(:has(~ .node)){display:none}</style>
 <style id="cta-256">
 /* Warna CTA (ADR-0256): hijau = pekerjaan yang menunggu; sage muda + centang = pilihan aktif; abu + centang = langkah selesai. */
 :root{--btn:#2A6F5A;--btnHover:#225C4A;--pick:#DCE8E3;--pickInk:#1C1C1E;--dn:#ECECEF}
@@ -626,7 +631,12 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 <div class="hf"><sc-for list="{{fields}}" as="f" hint-placeholder-count="6"><div><div class="mono k">{{f.k}}</div><div class="v">{{f.v}}</div></div></sc-for></div>
 </div>
 
-<div data-sb="1" data-sk="ok" class="rdw"><div class="rd6" role="group" aria-label="Rantai dokumen"><sc-for list="{{chain}}" as="c" hint-placeholder-count="4"><button class="{{c.cls}}" type="button" aria-pressed="{{ c.sel }}" onClick="{{ c.pick }}"><i aria-hidden="true"></i><span><b>{{c.code}}</b><em>{{c.state}}</em></span></button></sc-for></div></div>
+<sc-if value="{{ jx.tanpa }}" hint-placeholder-val="{{ false }}"><div data-sb="1" data-sk="ok" class="rdw"><div class="rd6" role="group" aria-label="Rantai dokumen"><sc-for list="{{chain}}" as="c" hint-placeholder-count="4"><button class="{{c.cls}}" type="button" aria-pressed="{{ c.sel }}" onClick="{{ c.pick }}"><i aria-hidden="true"></i><span><b>{{c.code}}</b><em>{{c.state}}</em></span></button></sc-for></div></div></sc-if>
+<sc-if value="{{ jx.ada }}" hint-placeholder-val="{{ true }}"><div data-sb="11" data-sk="adj" class="jx"><div class="jxs" role="group" aria-label="Bentuk tampilan"><sc-for list="{{jx.bentuk}}" as="b" hint-placeholder-count="3"><button type="button" aria-pressed="{{ b.on }}" onClick="{{ b.k }}">{{b.t}}</button></sc-for></div>
+<sc-if value="{{ jx.b1 }}" hint-placeholder-val="{{ true }}"><div class="jxg" role="group" aria-label="Tahap order"><sc-for list="{{jx.tahap}}" as="t" hint-placeholder-count="4"><button type="button" class="{{t.c}}" aria-pressed="{{ t.sel }}" onClick="{{ t.pick }}"><span class="jxn">{{t.n}}<em>{{t.s}}</em></span><b>{{t.a}}</b><small>{{t.d}}</small><i aria-hidden="true"><u style="{{t.w}}"></u></i><small>{{t.k}}</small></button></sc-for></div></sc-if>
+<sc-if value="{{ jx.b2 }}" hint-placeholder-val="{{ false }}"><div class="jxl" tabindex="0" role="region" aria-label="Jumlah per barang"><div class="jxt"><div class="kp"><p>Barang</p><p>Dipesan</p><p>Dikirim</p><p>Ditagih</p><p>Belum dikirim</p></div><sc-for list="{{jx.baris}}" as="q" hint-placeholder-count="2"><div><p>{{q.n}}</p><p>{{q.p}}</p><p>{{q.k}}</p><p>{{q.t}}</p><p class="bk">{{q.s}}</p></div></sc-for></div></div></sc-if>
+<sc-if value="{{ jx.b3 }}" hint-placeholder-val="{{ false }}"><div class="jxl" tabindex="0" role="region" aria-label="Peta dokumen"><div class="jxp" style="{{jx.tinggi}}"><svg width="752" height="250" aria-hidden="true"><path d="{{jx.garis}}" fill="none" stroke="#8E8E96" stroke-width="1.5"></path></svg><sc-for list="{{jx.dok}}" as="d" hint-placeholder-count="2"><div class="dk {{d.c}}" style="{{d.p}}"><b>{{d.n}}</b><span>{{d.t}}</span></div></sc-for><sc-for list="{{jx.label}}" as="l" hint-placeholder-count="0"><span class="gr" style="{{l.p}}">{{l.t}}</span></sc-for></div></div></sc-if>
+<p class="jxk">{{jx.ket}}</p></div></sc-if>
 <div class="land" style="padding:16px 26px;background:#F3F3F5;border-bottom:1px solid #E4E4E8;font-size:16px;line-height:1.5"><b class="mono" style="font-size:14px">{{pick.code}}</b> · {{pick.text}}</div>
 <sc-if value="{{ act.show }}" hint-placeholder-val="{{ true }}"><div class="act"><div class="t"><b>{{act.title}}<sc-if value="{{ act.notYet }}" hint-placeholder-val="{{ false }}"><span class="nb" style="display:inline-block;margin-top:0">belum ada di sistem</span></sc-if></b><span>{{act.text}}</span></div>
 
@@ -976,6 +986,12 @@ class TmIsian {
 })();
 // Langkah yang boleh dipilih di order khusus, sesuai daftar di Atur alur (ADR-0304).
 const LKHUSUS = [['Uji fungsi di gudang', 'Staf Gudang, 2 hari kerja', 'Gudang Cikarang', 2], ['Foto barang sebelum kirim', 'Staf Gudang, 1 hari kerja', 'Gudang Cikarang', 1], ['Kemasan khusus', 'Staf Gudang, 1 hari kerja', 'Gudang Cikarang', 1], ['Kirim contoh ke pelanggan', 'Sales, 5 hari kerja', 'Rina A.', 5]];
+// Yang dijanjikan di tiap order (ADR-0305). Jumlahnya milik modul Penjualan, Penagihan, dan Pembayaran; layar ini hanya menghitung sisanya.
+const JANJI = {
+  c3: [['KA-40 Kompresor udara 40 L', 8, 18.5, 8], ['PL-12 Panel listrik 12 jalur', 20, 5.6, 20], ['GN-75 Genset 75 kVA', 1, 152, 0]],
+  c3t: [['PA-20 Pompa air', 24, 4, 0]],
+  c3i: [['PR-60 Panel rakitan', 8, 18.5, 0]]
+};
 class Component extends DCLogic {
   constructor(props) {
     super(props); this.pr = new TmIsian(this);
@@ -988,7 +1004,7 @@ class Component extends DCLogic {
     const GEN = ['Gudang Cikarang mengirim 1 genset', 'Dijanjikan 27 Nov, menunggu stok'];
     const J = {
       c3: () => pol === 'bulan' ? [GEN, terbit('faktur gabungan', '31 Des 2026, bersama 3 surat jalan lain'), [C + ' membayar', 'Jatuh tempo dihitung setelah faktur terbit']]
-        : (iv ? [] : [terbit('faktur', '2 barang, ' + (pol === 'dp' ? 'Rp 202,0 jt setelah uang muka' : 'Rp 288,6 jt'))]).concat([GEN, terbit('faktur genset', 'Setelah genset dikirim'), bayar('24 Des 2026')]),
+        : (iv ? [] : [terbit('faktur', '2 barang, ' + (pol === 'dp' ? 'Rp 202,0 jt setelah uang muka' : 'Rp 288,6 jt'))]).concat([GEN, terbit('faktur genset', 'Setelah genset dikirim'), bayar('24 Des 2026')]).map((x) => x === GEN ? [x[0], x[1], iv ? 0 : 1] : x),
       c3t: () => [...({ minta: [['Direktur Keuangan memutuskan pengecualian', 'Diminta Rina A., 24 Nov 10:12']], ya: [] }[this.state.kc] || [[C + ' membayar piutangnya', 'Atau minta pengecualian untuk order ini']]), ['Bagus P. menyetujui order', 'Manajer Sales, paling lama 2 hari kerja'], ['Gudang Cikarang mencadangkan stok', 'Setelah order disetujui'], ['Staf AR menerbitkan faktur', 'Setelah barang dikirim']],
       c3i: () => [...(this.state.lk ? LKHUSUS.filter((o) => this.state.lk.includes(o[0])).map((o) => [o[2] + ' mengerjakan ' + o[0].toLowerCase(), 'Khusus order ini, paling lama ' + o[3] + ' hari kerja']) : [['Bagus P. memilih langkah khusus', 'Paling lama 26 Nov, lewat itu order lanjut tanpa langkah khusus']]), ['Bagus P. menyetujui order', 'Manajer Sales, paling lama 2 hari kerja'], ['Gudang Cikarang mencadangkan stok dan menyiapkan dokumen kirim', 'Dikerjakan bersamaan, dan lanjut setelah keduanya selesai'], ['Gudang Cikarang mengirim barang', '3 hari kerja sebelum janji kirim 18 Des'], ['Staf AR menerbitkan faktur', 'Setelah barang dikirim'], [C + ' membayar', 'Ditunggu 30 hari kerja, lewat itu Staf AR menghubungi pelanggan']],
       c4: () => jadi ? [CORE, SETOR] : pol === 'minta' ? [[U + ' membuat faktur pajak', 'Paling lambat 30 Nov 2026'], CORE, SETOR] : [SETOR],
@@ -1000,8 +1016,8 @@ class Component extends DCLogic {
       c12: () => (iv ? [] : [terbit('faktur royalti', 'Rp 7,46 jt')]).concat([bayar('8 Des 2026')])
     }[prof]();
     const kecil = (t) => /^(Bank|Pembayaran|Pengawas|Menunggu)/.test(t) ? t[0].toLowerCase() + t.slice(1) : t, on = !!this.state.luas;
-    const L = [{ c: 'sls', st: 'Selesai', ap: 'Langkah sebelumnya sudah selesai', sp: 'Ada di Timeline terpadu' }].concat(J.map(([ap, sp], i) => ({ c: i ? 'nnt' : 'skr', st: i ? 'Nanti' : 'Sekarang', ap, sp })));
-    return { kini: J[0][0], nanti: J[1] ? 'Berikutnya: ' + kecil(J[1][0]) + '.' : 'Setelah itu selesai.', langkah: L, on: on ? 'true' : 'false', tutup: on ? '' : 'ttp', kata: on ? 'Sembunyikan langkah' : 'Lihat semua langkah', balik: () => this.setState({ luas: !on }) };
+    const L = [{ c: 'sls', st: 'Selesai', ap: 'Langkah sebelumnya sudah selesai', sp: 'Ada di Timeline terpadu' }].concat(J.map(([ap, sp, juga], i) => ({ c: i && !juga ? 'nnt' : 'skr', st: i && !juga ? 'Nanti' : 'Sekarang', ap, sp })));
+    return { kini: J[0][0], nanti: J[1] ? (J[1][2] ? 'Juga bisa dikerjakan sekarang: ' : 'Berikutnya: ') + kecil(J[1][0]) + '.' : 'Setelah itu selesai.', langkah: L, on: on ? 'true' : 'false', tutup: on ? '' : 'ttp', kata: on ? 'Sembunyikan langkah' : 'Lihat semua langkah', balik: () => this.setState({ luas: !on }) };
   }
   renderVals() {
     const { sel, invoiced, open, prof, pol, role } = this.state;
@@ -1315,6 +1331,7 @@ class Component extends DCLogic {
         now: !!(n.now && n.now[iv])
       };
     });
+    if (prof === 'c3' && pol === 'dp') nodes[3].text = 'Uang muka 30% sudah dibayar di INV/2026/01088. Sisanya muncul di sini begitu mutasi bank cocok dengan faktur.';
     const s = Math.min(sel, nodes.length - 1);
     const chain = nodes.map((n, i) => ({
       code: n.code, state: n.st,
@@ -1323,6 +1340,22 @@ class Component extends DCLogic {
       sel: s === i,
       pick: () => this.setState({ sel: i })
     }));
+    const jx = ((B) => {
+      if (!B) return { ada: false, tanpa: true, bentuk: [], tahap: [], baris: [], dok: [], label: [] };
+      const b = this.state.jb || 'b1', jt = (x) => 'Rp ' + String(Math.round(x * 10) / 10).replace('.', ',') + ' jt', jum = (k) => B.reduce((a, x) => a + x[k] * x[2], 0), total = jum(1), kirim = jum(3), dp = pol === 'dp', tagih = iv ? kirim : 0, lunas = iv && dp ? 78 : 0, siap = /^Disetujui/.test(nodes[0].st), kode = (x) => x.split(' ')[0];
+      const sisa = B.filter((x) => x[3] < x[1]).map((x) => (x[1] - x[3]) + ' ' + x[0].split(' ').slice(1, 2).join('').toLowerCase()).join(', ');
+      const T = (n, a, on, k, i) => ({ n, s: a >= total - 0.01 ? 'Selesai' : a > 0 ? 'Sebagian' : 'Belum', a: jt(a), d: 'dari ' + jt(total), w: 'width:' + 100 * a / total + '%', k, c: on ? 'on' : '', sel: chain[i].sel ? 'true' : 'false', pick: chain[i].pick });
+      const X = [0, 204, 408, 612], dok = [], label = [], g = [], taruh = (kol, y, n, t, c) => dok.push({ n, t, c: c || '', p: 'left:' + X[kol] + 'px;top:' + y + 'px' }), hub = (k, y1, y2, n) => { const a = X[k] + 140, z = X[k + 1], m = (a + z) / 2; g.push('M' + a + ' ' + (y1 + 29) + 'C' + m + ' ' + (y1 + 29) + ' ' + m + ' ' + (y2 + 29) + ' ' + z + ' ' + (y2 + 29)); label.push({ t: n, p: 'left:' + m + 'px;top:' + ((y1 + y2) / 2 + 29 - (y1 === y2 ? 11 : 0)) + 'px' }); };
+      const asal = (KAIT[prof][0] || [''])[0]; let rendah = 58;
+      taruh(0, 0, asal, 'Penawaran'); taruh(1, 0, p.code, jt(total), 'on'); hub(0, 0, 0, '');
+      if (kirim) { taruh(2, 0, 'DO/2026/00981', jt(kirim)); hub(1, 0, 0, kirim + ' jt'); }
+      if (iv) { taruh(3, 0, p.invCode, jt(kirim)); hub(2, 0, 0, kirim + ' jt'); }
+      if (pol === 'bulan' && prof === 'c3') { taruh(2, 84, '3 surat jalan', 'dari order lain'); taruh(3, 42, 'Faktur gabungan', 'terbit 31 Des'); hub(2, 0, 42, ''); hub(2, 84, 42, ''); rendah = 142; }
+      return { ada: true, tanpa: false, b1: b === 'b1', b2: b === 'b2', b3: b === 'b3', bentuk: [['b1', 'Angka di alur'], ['b2', 'Per barang'], ['b3', 'Peta dokumen']].map(([k, t]) => ({ t, on: k === b ? 'true' : 'false', k: () => this.setState({ jb: k }) })),
+        tahap: [{ ...T('Dipesan', total, !siap, B.length + ' jenis barang', 0), s: nodes[0].st, d: p.code }, T('Dikirim', kirim, siap && kirim < total, sisa ? 'Kurang ' + sisa : 'Tidak ada yang tersisa', 1), T('Ditagih', tagih, kirim > tagih, !kirim ? 'Belum ada yang dikirim' : tagih < kirim ? (pol === 'bulan' ? jt(kirim) + ' ikut tagihan 31 Des' : jt(kirim) + ' siap ditagih') : 'Semua yang dikirim sudah ditagih', 2), T('Lunas', lunas, tagih > lunas, tagih ? 'Sisa ' + jt(tagih - lunas) + ' di 1 faktur' : dp && prof === 'c3' ? 'Uang muka Rp 123,6 jt sudah masuk' : 'Belum ada faktur', 3)],
+        baris: B.map((x) => ({ n: x[0], p: x[1], k: x[3], t: iv ? x[3] : 0, s: x[1] - x[3] })), dok, label: label.filter((l) => l.t), garis: g.join(''), tinggi: 'height:' + rendah + 'px',
+        ket: b === 'b2' ? 'Pembayaran dihitung per faktur, jadi tidak ada di tabel ini.' : b === 'b3' ? 'Nilai sebelum PPN. Dokumen berikutnya muncul setelah dibuat.' : 'Nilai sebelum PPN. Satu order bisa berada di beberapa tahap sekaligus.' };
+    })(JANJI[prof]);
     const timeline = (invoiced ? [['24 Nov 10:30', 'Faktur ' + p.invCode + ' diterbitkan atas nama ' + ent + ' dan dicatat']] : []).concat(p.timeline).map(([time, what]) => ({ time, what }));
     // Hijau hanya bila ada pekerjaan yang menunggu; yang boleh dilakukan tetapi tidak wajib berwarna abu.
     const buatPajak = !!po.pajak, jadi = buatPajak && !!this.state.pajak;
@@ -1368,7 +1401,7 @@ class Component extends DCLogic {
       headline: p.head[iv] || p.head[0],
       chain, timeline,
       pick: { code: nodes[s].code, text: nodes[s].text },
-      act, dt, kec, lk,
+      act, dt, kec, lk, jx,
       pn: this.langkah(prof, po === p.pols.bulan ? 'bulan' : polIds.find((k) => p.pols[k] === po), iv, jadi, reader ? p.roles[0].split(' · ')[0] : 'Anda', p.cust),
       pv: {
         open: open && !invoiced && canPv,
@@ -1401,7 +1434,8 @@ class Component extends DCLogic {
     ["new", "Panel \"Sekarang\": siapa berikutnya dan apa langkahnya", "ADR-0278 tahap 3"],
     ["new", "Contoh ritel (kasir), pabrik, langganan, dan proyek: modulnya belum ada", "ADR-0135"],
     ["new", "Pengecualian satu dokumen: diminta dengan alasan dan diputuskan orang lain", "ADR-0303, menunggu mesin proses"],
-    ["new", "Langkah khusus: dipilih Manajer Sales dari daftar yang diizinkan, dengan batas waktu", "ADR-0304, menunggu mesin proses"]];
+    ["new", "Langkah khusus: dipilih Manajer Sales dari daftar yang diizinkan, dengan batas waktu", "ADR-0304, menunggu mesin proses"],
+    ["adj", "Angka di tiap tahap: jumlah dikirim, ditagih, dan dibayar sudah dicatat. Yang belum ada adalah satu jawaban gabungan untuk banyak order", "getFulfillment, billedQuantities; ADR-0305"]];
   // Label digambar di lapisan sendiri, supaya tidak menggeser atau terpotong isi layar.
   const label = (on) => {
     document.documentElement.classList.toggle('sb7on', on);
