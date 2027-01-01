@@ -1294,7 +1294,9 @@ Version 1 simulation focuses on:
 - one document may skip one step, with a reason and a decision by another person, where the module and the version allow it
   ([ADR-0303](../decisions/0303-let-one-document-skip-one-step.md));
 - a step may be filled while a document runs, from a list that the version allows; parallel branches meet again, and every wait has a limit
-  and a path for "too late" ([ADR-0304](../decisions/0304-let-a-person-choose-some-steps-while-a-document-runs.md)).
+  and a path for "too late" ([ADR-0304](../decisions/0304-let-a-person-choose-some-steps-while-a-document-runs.md));
+- a flow counts what is still owed on the lines of its documents, so one order can be in several stages, and a shared delivery or
+  invoice stays one document ([ADR-0305](../decisions/0305-let-a-flow-count-what-is-still-owed.md)).
 
 A draft can be discarded by whoever may draft. It is kept and can be restored while the flow has no other draft, and its
 number is not used again. A draft that nobody has changed since it was made leaves nothing behind. Discarding changes nothing for the version in force.
