@@ -125,9 +125,32 @@ const webPackages: Record<
   await run("pnpm", ["--filter", "@tumaata/web", "licenses", "list", "--prod", "--json"]),
 )
 
+// The web application is bundled by another tool: a second build names its source files. Styles are not
+// among them, so the packages that bring only styles are named here.
+const webMaps = join(temporary, "web")
+
+await run("pnpm", ["--filter", "@tumaata/web", "run", "build", "--sourcemap", "--outDir", webMaps])
+
+for (const file of await describeTree(webMaps)) {
+  if (!file.path.endsWith(".map")) continue
+
+  const { sources }: { readonly sources: ReadonlyArray<string> } = JSON.parse(
+    await readFile(join(webMaps, file.path), "utf8"),
+  )
+
+  // The paths are relative to a folder that the bundler chose; what follows the repository's root is certain.
+  bundledFiles.push(
+    ...sources.flatMap(
+      (source) => /(?:node_modules\/\.pnpm|packages)\/.*/u.exec(source)?.[0] ?? [],
+    ),
+  )
+}
+
 await writeFile(
   `${outputPath}/THIRD-PARTY-LICENSES.txt`,
   thirdPartyLicenses(bundledFiles, [
+    "apps/web/node_modules/@phosphor-icons/web",
+    "apps/web/node_modules/tailwindcss",
     ...Object.values(webPackages).flatMap((found) => found.flatMap(({ paths }) => paths)),
     "node_modules/varlock",
     ...new Set(allFontFiles.map((file) => `node_modules/@expo-google-fonts/${file.split("/")[0]}`)),
