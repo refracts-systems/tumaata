@@ -72,21 +72,26 @@ export const parseDecision = (path: string, text: string): DecisionRecord => {
   }
 }
 
-/** Owner documents named in a Changes header that do not exist. */
+export const exists = (path: string) =>
+  stat(path).then(
+    () => true,
+    (cause: NodeJS.ErrnoException) => {
+      if (cause.code === "ENOENT") return false
+      throw cause
+    },
+  )
+
+/** Owner documents named in a Changes header that do not exist. A build may leave out an extension (ADR-0309). */
 const missingChanges = async (record: DecisionRecord) => {
   const paths = [...(record.changes ?? "").matchAll(/`([^`]+)`/g)].map((match) => match[1]!)
   const missing: string[] = []
 
   for (const path of paths) {
-    const found = await stat(path).then(
-      () => true,
-      (cause: NodeJS.ErrnoException) => {
-        if (cause.code === "ENOENT") return false
-        throw cause
-      },
-    )
+    const extension = /^extensions\/[^/]+(?=\/)/.exec(path)?.[0]
 
-    if (!found) missing.push(path)
+    if (extension !== undefined && !(await exists(extension))) continue
+
+    if (!(await exists(path))) missing.push(path)
   }
 
   return missing

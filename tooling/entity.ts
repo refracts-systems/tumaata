@@ -1,7 +1,7 @@
 // `tumaata new module <name> --entity <entity>` (ADR-0094): writes an entity module, registers it in
 // the hand-written composition files, regenerates the module composition, and generates its migration.
 import { execFileSync } from "node:child_process"
-import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises"
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 
 import { format, generate } from "./codegen.ts"
@@ -12,18 +12,10 @@ import {
   addSchemaFilter,
   addServiceLayer,
 } from "./entity-edits.ts"
+import { exists } from "./decision-index.ts"
 import { entityNames, type EntityNames, renderEntityModule } from "./entity-templates.ts"
 
 const migrations = "db/migrations"
-
-const exists = (path: string) =>
-  stat(path).then(
-    () => true,
-    (cause: NodeJS.ErrnoException) => {
-      if (cause.code === "ENOENT") return false
-      throw cause
-    },
-  )
 
 type Edit = { readonly path: string; readonly apply: (source: string) => string }
 

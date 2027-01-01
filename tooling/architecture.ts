@@ -135,13 +135,15 @@ const containingPackage = (path: string) => normalizePath(path).match(packagePat
 
 const isPublicEntry = (path: string) => path === "mod.ts" || path === "mod.tsx"
 
-// A module's HTTP adapter (ADR-0094) is a second entry point reserved for the composition root.
+// A module's HTTP adapter (ADR-0094) and what an extension installs (ADR-0309) are entry points reserved for the
+// composition root.
 const entryFailure = (path: string, target: { readonly name: string; readonly path: string }) => {
-  if (target.path !== "http.ts") return `must use ${target.name}/mod.ts`
+  if (target.path !== "http.ts" && target.path !== "runtime.ts")
+    return `must use ${target.name}/mod.ts`
 
   return /^(?:erp\/runtime|tests|tooling)\//.test(path)
     ? undefined
-    : `only the composition root may import ${target.name}/http.ts`
+    : `only the composition root may import ${target.name}/${target.path}`
 }
 
 const importFailure = (path: string, specifier: string, packages: ReadonlySet<string>) => {
@@ -198,6 +200,12 @@ const forbiddenLayers: ReadonlyMap<string, readonly string[]> = new Map([
   ["erp", ["extensions"]],
 ])
 
+/** Written by hand, a name of an extension in the runtime would keep that extension from being removed (ADR-0309). */
+const namesExtension = (path: string, target: string) =>
+  path.startsWith("erp/runtime/") &&
+  !/\.(?:gen|test)\.ts$/.test(path) &&
+  layerOf(target) === "extensions"
+
 export const analyzeLayerImports = (files: readonly SourceFile[]): readonly string[] => {
   const failures: string[] = []
 
@@ -211,6 +219,10 @@ export const analyzeLayerImports = (files: readonly SourceFile[]): readonly stri
 
       if (targetLayer !== undefined && forbidden.includes(targetLayer)) {
         failures.push(`${path}: ${layerOf(path)} must not import ${targetLayer}: ${specifier}`)
+      }
+
+      if (target !== undefined && namesExtension(path, normalizePath(target))) {
+        failures.push(`${path}: only a generated file may import an extension: ${specifier}`)
       }
     }
   }

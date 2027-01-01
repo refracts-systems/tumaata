@@ -65,6 +65,20 @@ describe("repository tooling", () => {
     ])
   })
 
+  it("lets only generated files of the runtime name an extension", () => {
+    const source = 'import { ExtraLive } from "../../extensions/extra/mod.ts"'
+
+    assert.deepStrictEqual(
+      analyzeLayerImports([
+        { path: "erp/runtime/layers.ts", source },
+        { path: "erp/runtime/extensions.gen.ts", source },
+      ]),
+      [
+        "erp/runtime/layers.ts: only a generated file may import an extension: ../../extensions/extra/mod.ts",
+      ],
+    )
+  })
+
   it("keeps the framework independent of the ERP and extensions", () => {
     const failures = analyzeLayerImports([
       {

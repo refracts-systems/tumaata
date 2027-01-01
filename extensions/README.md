@@ -15,6 +15,18 @@ Localizations are named `localization_<country>`
 Extensions import only the public entry points of
 `framework/` and `erp/` modules ([ADR-0091](../docs/decisions/0091-adopt-framework-and-flagship-erp.md)).
 
+## Install and remove
+
+An extension is part of a build when its folder is here
+([ADR-0309](../docs/decisions/0309-install-an-extension-by-its-folder.md)). After you add or remove a folder, run
+`pnpm run tumaata gen`, then build. Tables of an extension that was removed stay in the database.
+
+`<name>/runtime.ts` exports `<Name>Runtime` with what the extension adds: its services, its answers to questions of core
+modules, and a few lists. The capabilities and the kinds of situations of a new extension still have to be added to
+the closed lists in `framework/modules/authorization` and `erp/modules/situations`.
+
+## Rules
+
 An extension owns its database objects in its own chain
 ([ADR-0136](../docs/decisions/0136-adopt-per-extension-migration-chains.md)):
 

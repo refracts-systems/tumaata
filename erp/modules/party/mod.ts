@@ -109,7 +109,7 @@ export { PayeeAccountReader, PayeeAccountReaderLive } from "./src/payee-accounts
 
 export { PartyModule } from "./manifest.ts"
 
-export { IdentifierSchemes } from "./src/identifier-schemes.ts"
+export { contributeIdentifierSchemes, IdentifierSchemes } from "./src/identifier-schemes.ts"
 
 export {
   AssignLegalEntityInput,

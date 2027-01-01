@@ -238,7 +238,7 @@ export type {
 
 export type { ChartTemplate, TemplateAccount } from "./src/chart-templates.ts"
 
-export { ChartTemplateRegistry } from "./src/chart-templates.ts"
+export { ChartTemplateRegistry, contributeChartTemplates } from "./src/chart-templates.ts"
 
 export {
   BalanceSheet,

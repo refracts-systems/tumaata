@@ -14,8 +14,6 @@ import {
   UserAccountAlreadyExists,
   UserAccountService,
 } from "../../../framework/modules/identity/mod.ts"
-import { HelpdeskCapabilities } from "../../../extensions/helpdesk/mod.ts"
-import { QualityCapabilities } from "../../../extensions/quality/mod.ts"
 import { AccountingCapabilities } from "../../modules/accounting/mod.ts"
 import { BillingCapabilities } from "../../modules/billing/mod.ts"
 import { CommunicationCapabilities } from "../../modules/communication/mod.ts"
@@ -25,6 +23,7 @@ import { ProcurementCapabilities } from "../../modules/procurement/mod.ts"
 import { SalesCapabilities } from "../../modules/sales/mod.ts"
 import { SettlementCapabilities } from "../../modules/settlement/mod.ts"
 import { SituationsCapabilities } from "../../modules/situations/mod.ts"
+import { extensionSituationsCapabilities } from "../extensions.ts"
 
 /**
  * What the situations worker needs. It changes only situations and quotations. An owner that shows
@@ -37,10 +36,8 @@ const situationsCapabilities: ReadonlyArray<CapabilityType> = [
   ApprovalCapabilities.requestRead,
   BillingCapabilities.documentRead,
   CommunicationCapabilities.reminderRead,
-  HelpdeskCapabilities.ticketRead,
   InventoryCapabilities.stockRead,
   ProcurementCapabilities.purchaseOrderRead,
-  QualityCapabilities.recallRead,
   SalesCapabilities.orderRead,
   SettlementCapabilities.reportRead,
   AuthorizationCapabilities.accessReviewDecide,
@@ -51,6 +48,7 @@ const situationsCapabilities: ReadonlyArray<CapabilityType> = [
   AuthorizationCapabilities.roleAssign,
   AuthorizationCapabilities.signInHistoryRead,
   AuthorizationCapabilities.upkeepRead,
+  ...extensionSituationsCapabilities,
 ]
 
 const emailCapabilities: ReadonlyArray<CapabilityType> = [
