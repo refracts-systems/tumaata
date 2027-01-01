@@ -17,6 +17,7 @@ export const selectEvent = {
   actorPrincipalId: eventOutbox.actorPrincipalId,
   occurredAt: eventOutbox.occurredAt,
   payload: eventOutbox.payload,
+  legalEntityId: eventOutbox.legalEntityId,
   publishedAt: eventOutbox.publishedAt,
   attempts: eventOutbox.attempts,
 }
@@ -62,6 +63,7 @@ export const envelopeMatches = (input: AppendEventInput, event: EventEnvelope) =
   input.causationId === event.causationId &&
   input.idempotencyKey === event.idempotencyKey &&
   input.actorPrincipalId === event.actorPrincipalId &&
+  input.legalEntityId === event.legalEntityId &&
   new Date(input.occurredAt).getTime() === new Date(event.occurredAt).getTime() &&
   Equal.equals(input.payload, event.payload)
 

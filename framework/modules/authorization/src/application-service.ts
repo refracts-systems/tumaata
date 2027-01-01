@@ -20,6 +20,7 @@ import {
   ListApplicationsInput,
   RemoveApplicationInput,
 } from "./application-contract.ts"
+import { ApplicationEvents } from "./application-events.ts"
 import {
   AuthorizationCapabilities,
   CapabilityDefinitions,
@@ -50,6 +51,7 @@ export const makeApplicationService = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
   const legalEntities = yield* GrantLegalEntities
+  const { offered, sending } = yield* ApplicationEvents
   const authorized = scopedCommand(authorization)
 
   /** The applications of a tenant; one when an id is given. */
@@ -138,6 +140,37 @@ export const makeApplicationService = Effect.gen(function* () {
     read: approvalOf(tenantId, applicationId),
   })
 
+  /** An event tells that something exists, so an application asks to read that too. */
+  const requireHearable = Effect.fnUntraced(function* (
+    tenantId: string,
+    { scopes, optionalScopes = [], listens = [] }: ApplicationManifest,
+  ) {
+    if (listens.length === 0) return
+
+    const reads = new Map(offered.map(({ name, read }) => [name, read]))
+    const asked = new Set([...scopes, ...optionalScopes])
+
+    const refuse = (
+      reason: ApplicationRefused["reason"],
+      events: Array<string>,
+      capabilities: Array<Capability>,
+    ) => Effect.fail(new ApplicationRefused({ tenantId, reason, events, capabilities }))
+
+    if (!sending) return yield* refuse("ApplicationEventsNotSent", [...listens], [])
+
+    const unknown = listens.filter((event) => !reads.has(event))
+
+    if (unknown.length > 0) return yield* refuse("ApplicationEventNotOffered", unknown, [])
+
+    const unread = listens.filter((event) => !asked.has(reads.get(event)!))
+
+    if (unread.length > 0) {
+      return yield* refuse("ApplicationEventNeedsScope", unread, [
+        ...new Set(unread.map((event) => reads.get(event)!)),
+      ])
+    }
+  })
+
   const requireHoldable = Effect.fnUntraced(function* (tenantId: string, approval: Approval) {
     const { manifest, approvedScopes, legalEntityIds } = approval
     const scopes = scopesOf(approval)
@@ -162,6 +195,8 @@ export const makeApplicationService = Effect.gen(function* () {
       "ApplicationScopeNotOffered",
       scopes.filter((capability) => !isOfferedToApplications(capability)),
     )
+
+    yield* requireHearable(tenantId, manifest)
 
     if (legalEntityIds === null) return
 

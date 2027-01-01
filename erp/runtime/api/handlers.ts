@@ -8,7 +8,7 @@ import * as Option from "effect/Option"
 import * as Redacted from "effect/Redacted"
 import * as Schema from "effect/Schema"
 
-import { DatabaseFailure, Uuid, uuidv7 } from "../../../framework/foundation/mod.ts"
+import { DatabaseFailure, omitUndefined, Uuid, uuidv7 } from "../../../framework/foundation/mod.ts"
 import { ApprovalService } from "../../../framework/modules/approvals/mod.ts"
 import {
   AuthService,
@@ -53,6 +53,7 @@ import {
   apiErrorMapping,
   invalidRequest,
 } from "../../../framework/modules/http/mod.ts"
+import { ApplicationDeliveryService } from "../../../framework/modules/integrations/mod.ts"
 import {
   IdentityCapabilities,
   type UserAccount,
@@ -117,6 +118,7 @@ const coreApiErrorPolicy = {
   RoleGrantNotFound: "not_found",
   RoleInUse: "conflict",
   AccessRequestNotFound: "not_found",
+  ApplicationDeliveryNotGivenUp: "not_found",
   AccessRequestRefused: "conflict",
   AccessReviewNotFound: "not_found",
   AccessReviewRefused: "conflict",
@@ -170,7 +172,11 @@ export const toCoreApiError = (error: CoreApiFailure) =>
         new ApiConflict({ code: "RoleCannotBeLimited", capabilities: error.capabilities })
       : error instanceof ApplicationRefused
         ? // An administrator has to know which scopes to leave out (ADR-0311).
-          new ApiConflict({ code: error.reason, capabilities: error.capabilities })
+          new ApiConflict({
+            code: error.reason,
+            capabilities: error.capabilities,
+            ...omitUndefined({ events: error.events }),
+          })
         : coreApiMapping.toApiError(error)
 
 const coreApiEffect = <A, E extends CoreApiFailure, R>(effect: Effect.Effect<A, E, R>) =>
@@ -1283,6 +1289,8 @@ export const RuleHistoryHandlers = HttpApiBuilder.group(TumaataApi, "RuleHistory
 export const ApplicationHandlers = HttpApiBuilder.group(TumaataApi, "Applications", (handlers) =>
   Effect.gen(function* () {
     const applications = yield* ApplicationService
+    const deliveries = yield* ApplicationDeliveryService
+    const { applicationEventKeys = [] } = yield* CurrentRuntimeConfiguration
 
     return handlers
       .handle(
@@ -1316,6 +1324,40 @@ export const ApplicationHandlers = HttpApiBuilder.group(TumaataApi, "Application
               principal,
               tenantId: headers["x-tenant-id"],
               applicationId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle("listEventKeys", () => Effect.succeed(applicationEventKeys))
+      .handle(
+        "listApplicationDeliveries",
+        Effect.fn("Http.Applications.listApplicationDeliveries")(function* ({
+          headers,
+          params,
+          query,
+        }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            deliveries.list({
+              ...query,
+              principal,
+              tenantId: headers["x-tenant-id"],
+              applicationId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "repeatApplicationDelivery",
+        Effect.fn("Http.Applications.repeatApplicationDelivery")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            deliveries.repeat({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              deliveryId: params.id,
             }),
           )
         }),

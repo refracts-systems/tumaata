@@ -344,7 +344,7 @@ export const makeSalesServiceFromStore = <R>(storeEffect: Effect.Effect<SalesSto
 
       const mutation = yield* store.confirmOrder(
         normalized,
-        (order) =>
+        (order, legalEntityId) =>
           Schema.decodeUnknownEffect(SalesOrderConfirmedEventPayload)({
             orderId: order.id,
             total: order.total,
@@ -364,6 +364,7 @@ export const makeSalesServiceFromStore = <R>(storeEffect: Effect.Effect<SalesSto
                 actorPrincipalId: normalized.principal.userAccountId,
                 occurredAt: order.confirmedAt!,
                 payload,
+                legalEntityId,
               }),
             ),
           ),

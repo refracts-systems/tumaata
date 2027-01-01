@@ -838,6 +838,7 @@ describe("inventory contract", () => {
             itemId: item.id,
           },
           publishedAt: null,
+          legalEntityId: null,
           attempts: 0,
         })
         assert.ok(Number.isFinite(new Date(events[0]!.occurredAt).getTime()))

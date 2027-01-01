@@ -377,6 +377,36 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           assert.strictEqual(replayed.number, delivered.number)
 
+          const { number, lines } = yield* documents.getDelivery({ ...scope, deliveryId })
+          assert.strictEqual(number, delivered.number)
+          assert.deepStrictEqual(
+            lines.map(({ orderId: of, quantity }) => [of, Number(quantity)]),
+            [[orderId, 2]],
+          )
+
+          const missing = yield* Effect.flip(
+            documents.getDelivery({ ...scope, deliveryId: uuidv7() }),
+          )
+
+          assert.strictEqual(missing._tag, "DeliveryNotFound")
+
+          // The warehouse's courier hears of it once, whoever asked twice (ADR-0312).
+          const told = yield* Effect.promise(
+            () => client`select aggregate_id, legal_entity_id, payload from messaging.event_outbox
+              where event_type = 'sales.delivery.shipped'`,
+          )
+
+          assert.deepStrictEqual(
+            [...told],
+            [
+              {
+                aggregate_id: deliveryId,
+                legal_entity_id: delivered.legalEntityId,
+                payload: { deliveryId, warehouseId: warehouse!.id, orderIds: [orderId] },
+              },
+            ],
+          )
+
           const after = yield* documents.getFulfillment({ ...scope, orderId })
           assert.strictEqual(after.lines[0]!.delivered, "2")
         }).pipe(Effect.provide(erpChainLayers(client, grants)))

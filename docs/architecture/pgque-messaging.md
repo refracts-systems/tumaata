@@ -23,7 +23,7 @@
 The internal event path is the transaction-aware `MessagingService`, `messaging.event_outbox`,
 PgQue, and completed consumer receipts. PgQue is the one delivery path for committed events, installed
 in every environment and always on (ADR-0182). It does not claim that an external provider completed
-delivery. Its first and only consumer today is the escalation e-mail; the others are handed their
+delivery. Its consumers today are the escalation e-mail and the events to applications (ADR-0312); the others are handed their
 event directly until they move. PgQue serves:
 
 - domain-event fan-out;

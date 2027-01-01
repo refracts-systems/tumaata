@@ -18,6 +18,8 @@ const databaseUrl = process.env["DATABASE_URL"]
 
 const issuer = issuerAt("applications.example.test")
 
+const eventKey = "whpk_uWKK13PfwqyOgrqT0OrWKcS2uVD7e89+oUKnkoPjx7w="
+
 const HttpServices = Layer.mergeAll(Path.layer, Etag.layerWeak, HttpPlatform.layer).pipe(
   Layer.provideMerge(FileSystem.layerNoop({})),
 )
@@ -49,6 +51,7 @@ it.live.skipIf(databaseUrl === undefined)(
               makeApiRoutes(client, {
                 deploymentProfile: "entry",
                 authentication: { profile: "oidc", ...issuer },
+                applicationEventKeys: [eventKey],
               }).pipe(Layer.provide(HttpServices)),
               { disableLogger: true },
             ),
@@ -114,6 +117,36 @@ it.live.skipIf(databaseUrl === undefined)(
         assert.strictEqual(yield* status("/sales/quotations"), 403)
         assert.strictEqual(yield* status("/applications"), 403)
         assert.strictEqual(yield* status("/applications", approval), 403)
+
+        // An application has no session when it checks an event (ADR-0312).
+        const keys = yield* Effect.promise(() =>
+          handler(new Request("http://localhost/applications/event-keys")),
+        )
+
+        assert.deepStrictEqual(yield* read(Schema.Array(Schema.String), keys), [eventKey])
+
+        const deliveries = yield* call(admin, `/applications/${id}/deliveries?status=given_up`)
+        assert.deepStrictEqual(yield* read(Schema.Array(Schema.Unknown), deliveries), [])
+        assert.strictEqual(yield* status(`/applications/${id}/deliveries`), 403)
+        assert.strictEqual(
+          (yield* call(admin, `/applications/deliveries/${id}/again`, {})).status,
+          404,
+        )
+
+        const unread = yield* call(admin, "/applications", {
+          ...approval,
+          manifest: {
+            ...approval.manifest,
+            listens: ["sales.order.confirmed@1"],
+            deliverTo: "https://kurir.example.com/events",
+          },
+        })
+
+        const Unread = Schema.Struct({ code: Schema.String, events: Schema.Array(Schema.String) })
+        assert.deepStrictEqual(yield* read(Unread, unread), {
+          code: "ApplicationEventNeedsScope",
+          events: ["sales.order.confirmed@1"],
+        })
 
         const history = yield* call(admin, "/rule-changes?rule=authorization.application")
         const changes = Schema.Array(Schema.Struct({ subject: Schema.String }))

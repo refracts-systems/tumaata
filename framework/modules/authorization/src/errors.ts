@@ -345,7 +345,14 @@ export class ApplicationRefused extends Schema.TaggedError<ApplicationRefused>()
       "ApplicationScopeNotAsked",
       /** They hold for the whole tenant only. */
       "ApplicationScopeCannotBeLimited",
+      /** It listens, and this deployment sends nothing (ADR-0312). */
+      "ApplicationEventsNotSent",
+      /** No application is told of these events. */
+      "ApplicationEventNotOffered",
+      /** It listens to events about what it does not ask to read. */
+      "ApplicationEventNeedsScope",
     ]),
     capabilities: Schema.Array(Capability),
+    events: Schema.optionalKey(Schema.Array(Schema.String)),
   },
 ) {}

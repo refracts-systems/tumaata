@@ -18,6 +18,10 @@ import { partial } from "../../../tests/support/partial.ts"
 import { erpChainLayers } from "../../../tests/support/erp-layers.ts"
 import { withTemporaryDatabase } from "../../../tests/support/postgres-database.ts"
 import { postgresConstraint } from "../../../tests/support/postgres-error.ts"
+import {
+  ApplicationDeliveryService,
+  type ApplicationDeliveryServiceContract,
+} from "../../../framework/modules/integrations/mod.ts"
 import { unusedService } from "../../../tests/support/unused-service.ts"
 import { AccountingService, type AccountingServiceContract } from "../../modules/accounting/mod.ts"
 import {
@@ -85,9 +89,14 @@ const emailLayers = (chain: ReturnType<typeof erpChainLayers>) => {
     Layer.provide(Layer.mergeAll(chain, process, identity, attempts)),
   )
 
+  const applications = Layer.succeed(
+    ApplicationDeliveryService,
+    unusedService<ApplicationDeliveryServiceContract>("application deliveries"),
+  )
+
   const preferences = EmailPreferenceLive.pipe(Layer.provide(chain))
 
-  return { process, emails: Layer.merge(emails, preferences) }
+  return { process, emails: Layer.mergeAll(emails, preferences, applications) }
 }
 
 const makeScenario = (client: Sql) =>

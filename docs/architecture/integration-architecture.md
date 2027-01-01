@@ -40,11 +40,12 @@ handling, timeouts, retries, and failures remain in the integration boundary. Do
 not wait on them, and their output remains a rebuildable search projection governed by
 [`search-architecture.md`](./search-architecture.md).
 
-Provider/model adapters and persistence adapters are separate responsibilities. The current
-provider-neutral reliability proof is owned by the dedicated integration persistence adapter at
-`framework/modules/integrations/src/reliability-store.ts`; it may use the foundation database capability and
+Provider/model adapters and persistence adapters are separate responsibilities. The
+deliveries to applications (`application-deliveries-store.ts`) and the
+provider-neutral reliability proof are each owned by a dedicated integration persistence adapter, the latter at
+`framework/modules/integrations/src/reliability-store.ts`; such an adapter may use the foundation database capability and
 integration-owned tables, but it must not import provider SDKs or execute provider calls. The
-AI/provider boundary check allowlists only this explicit persistence seam; other provider/model
+AI/provider boundary check allowlists only these explicit persistence seams; other provider/model
 files remain unable to access private persistence.
 
 ```text
@@ -303,6 +304,54 @@ External event delivery must provide:
 - delivery log and correlation metadata;
 - poison-event and dead-letter handling;
 - redaction and retention policy.
+
+## Events to Applications
+
+An installed application can ask for released events and name the address they go to
+([ADR-0312](../decisions/0312-tell-outside-applications-of-events-with-signed-deliveries.md)):
+
+```json
+{
+  "scopes": ["sales.order.read"],
+  "listens": ["sales.order.confirmed@1", "sales.delivery.shipped@1"],
+  "deliverTo": "https://kurir.example.com/events"
+}
+```
+
+It is told that something happened, and reads the rest through the API with its own rights:
+
+```text
+POST https://kurir.example.com/events
+content-type: application/cloudevents+json
+webhook-id: 019b7a3e-...          the same at each attempt, so a repeated one is known by it
+webhook-timestamp: 1798812000     seconds, and new at each attempt
+webhook-signature: v2a,<base64>   one for each key of the deployment, separated by spaces
+
+{
+  "specversion": "1.0",
+  "id": "019b7a3e-...",
+  "source": "urn:tumaata:tenant:<tenant id>",
+  "type": "sales.order.confirmed@1",
+  "subject": "sales.order/<order id>",
+  "time": "2027-01-01T15:00:00.000Z",
+  "datacontenttype": "application/json",
+  "data": { "tenantId": "<tenant id>", "legalEntityId": "<legal entity id, or null>" }
+}
+```
+
+The signature is `v2a` of [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks): Ed25519 over the SHA-256 of
+`<installation id>.<webhook-id>.<webhook-timestamp>.<body>`. `GET /applications/event-keys` has the public keys. An application refuses what is
+older than five minutes, answers with a 2xx within 15 seconds, and does its work after that. Events can come twice and in another order.
+
+| Event | `subject` | Needs | Read it at |
+| --- | --- | --- | --- |
+| `sales.order.confirmed@1` | `sales.order` | `sales.order.read` | `/sales/orders/<id>` |
+| `sales.delivery.shipped@1` | `sales.delivery` | `sales.order.read` | `/sales/deliveries/<id>` |
+| `procurement.purchase_order.confirmed@2` | `procurement.purchase_order` | `procurement.purchase_order.read` | `/procurement/purchase-orders/<id>` |
+| `billing.invoice.issued@1` | `billing.customer_invoice` | `billing.document.read` | `/billing/documents/<id>` |
+| `party.created@1` | `party.party` | `party.read` | `/parties/<id>` |
+
+A module offers an event with `toApplications` in its catalog entry, and so does an extension.
 
 ## AsyncAPI Role
 

@@ -1408,6 +1408,7 @@ describe("accounting contract", () => {
             orderId: input.orderId,
           },
           publishedAt: null,
+          legalEntityId: null,
           attempts: 0,
         })
         assert.strictEqual(

@@ -950,6 +950,7 @@ export const makeProcurementService = Effect.gen(function* () {
                 actorPrincipalId: decoded.principal.userAccountId,
                 occurredAt: confirmedAt.toISOString(),
                 payload,
+                legalEntityId,
               })
 
               return ConfirmPurchaseOrderOutcome.Confirmed({ order })

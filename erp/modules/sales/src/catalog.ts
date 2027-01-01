@@ -10,9 +10,14 @@ import {
   SalesOrderInvalidState,
   SalesOrderNotFound,
 } from "./contract.ts"
-import { SalesOrderConfirmedEvent } from "./events.ts"
+import { SalesDeliveryShippedEvent, SalesOrderConfirmedEvent } from "./events.ts"
 
-export { SalesOrderConfirmedEvent, SalesOrderConfirmedEventPayload } from "./events.ts"
+export {
+  SalesDeliveryShippedEvent,
+  SalesDeliveryShippedEventPayload,
+  SalesOrderConfirmedEvent,
+  SalesOrderConfirmedEventPayload,
+} from "./events.ts"
 
 export const SalesConfirmOrderAction = defineActionCatalogEntry({
   kind: "DomainAction",
@@ -45,4 +50,4 @@ export const SalesConfirmOrderAction = defineActionCatalogEntry({
 })
 
 export const SalesTypedActionCatalog = [SalesConfirmOrderAction] as const
-export const SalesTypedEventCatalog = [SalesOrderConfirmedEvent] as const
+export const SalesTypedEventCatalog = [SalesOrderConfirmedEvent, SalesDeliveryShippedEvent] as const

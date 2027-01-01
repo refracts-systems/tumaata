@@ -113,7 +113,7 @@ API never sees it.
 
 | Service | What stops without it | Serves |
 | --- | --- | --- |
-| `event-worker` | [Events](../../docs/operations/event-delivery.md) wait, so an escalation causes no e-mail | Every tenant |
+| `event-worker` | [Events](../../docs/operations/event-delivery.md) wait, so an escalation causes no e-mail and [no application is told](../../docs/operations/event-delivery.md#tell-applications) | Every tenant |
 | `worker` | Financial operations wait | The tenant of `bootstrap` |
 | `situations-worker` | Nothing late is found or escalated, and quotations do not expire | The tenant of `bootstrap` |
 | `email-worker` | Orders, reminders, and escalations are not sent | The tenant of `bootstrap` |

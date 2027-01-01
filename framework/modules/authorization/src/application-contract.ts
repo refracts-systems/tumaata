@@ -62,6 +62,29 @@ const Scopes = Schema.Array(Capability).check(
   differ((capability) => capability),
 )
 
+const isDeliveryAddress = (text: string) => {
+  const url = URL.canParse(text) ? new URL(text) : undefined
+
+  return (
+    url !== undefined &&
+    url.protocol === "https:" &&
+    url.port === "" &&
+    url.username === "" &&
+    url.password === "" &&
+    url.hash === "" &&
+    // A name of the internet ends in letters, so no address and no name of a local network.
+    /\.[a-z][a-z0-9-]*$/.test(url.hostname)
+  )
+}
+
+/** A server on the internet. Where its name leads is checked when something is sent. */
+const DeliveryAddress = Schema.String.check(
+  Schema.isMaxLength(2_000),
+  Schema.makeFilter(isDeliveryAddress, {
+    expected: "an https address of a server on the internet",
+  }),
+)
+
 /** Parts of a manifest that nothing reads yet. They are refused, so that nobody believes they work. */
 const notYet = Schema.optionalKey(Schema.Never)
 
@@ -84,12 +107,30 @@ export const ApplicationManifest = Schema.Struct({
     Schema.isMaxLength(3),
     differ(({ kid }) => kid),
   ),
+  /** The events that it is told of, such as `sales.order.confirmed@1` (ADR-0312). */
+  listens: Schema.optionalKey(
+    Schema.Array(
+      Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9_.]{2,120}@[1-9]\d{0,4}$/)),
+    ).check(
+      Schema.isMinLength(1),
+      Schema.isMaxLength(100),
+      differ((event) => event),
+    ),
+  ),
+  /** Where they are sent. */
+  deliverTo: Schema.optionalKey(DeliveryAddress),
   tumaata: notYet,
-  listens: notYet,
   situations: notYet,
   steps: notYet,
   places: notYet,
-})
+}).check(
+  Schema.makeFilter(
+    ({ listens, deliverTo }) => (listens === undefined) === (deliverTo === undefined),
+    {
+      expected: "both listens and deliverTo, or neither",
+    },
+  ),
+)
 
 export type ApplicationManifest = Schema.Schema.Type<typeof ApplicationManifest>
 

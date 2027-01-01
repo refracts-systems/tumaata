@@ -27,6 +27,7 @@ major version is 0, a minor version may break what came before.
 - Helpdesk, quality, governance, and the Indonesian localization as extensions that a build can leave out.
 - An extension of anybody brings its own permissions, roles, situations, and steps for flows, without a change in tumaata.
 - Outside applications sign in with a key of their own, for what an administrator approved, until they are removed.
+- Those applications are told of orders, deliveries, invoices, and new parties, with signed messages that are repeated.
 - Changes that a company turns on itself, upgrades rehearsed on a copy, and a build in every release.
 
 **Fixed**

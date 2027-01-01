@@ -86,7 +86,7 @@ it.live.skipIf(databaseUrl === undefined)(
           )
 
           const events = yield* Effect.forkChild(
-            startEventDeliveryWorker(url, configuration, 50, 60_000),
+            startEventDeliveryWorker(url, configuration, undefined, 50, 60_000),
           )
 
           const emails = yield* Effect.forkChild(work)

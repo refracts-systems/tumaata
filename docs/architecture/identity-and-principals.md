@@ -221,6 +221,9 @@ claims   iss: the installation id       aud: tumaata   iat, exp: at most 300 sec
 Each request also names the tenant in `x-tenant-id`, and any other tenant is refused. The Principal has the installation id as
 `userAccountId` and `application` as `authentication`. An application has no membership, no session, and no tenant of its own to choose.
 
+It can also be told of events, which tumaata signs: see
+[Events to Applications](./integration-architecture.md#events-to-applications).
+
 ### Machines of the operator
 
 Machine identities are explicit `ServicePrincipal` values. They use the selected IdentityProvider's

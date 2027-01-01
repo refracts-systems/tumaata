@@ -29,15 +29,18 @@ and again as urgent after it. The name in the first column is the one it uses.
 | `smtp`            | `TUMAATA_SMTP_PASSWORD`       | E-mail worker            | Send e-mail as the company                            |
 | `sign-in-rules`   | `TUMAATA_ZITADEL_RULES_KEY`   | API                      | Read and change ZITADEL's policies; no user           |
 | `sign-in-history` | `TUMAATA_ZITADEL_HISTORY_KEY` | `sign-in-history`        | Read every event of ZITADEL, password hashes included, and change every user |
+| `application-events` | `TUMAATA_APPLICATION_EVENTS_SECRET_KEYS` | `event-worker`    | Write to installed applications as this deployment    |
 
 With a replica, the API also has `POSTGRES_REPLICA_URL`, to read it, and `TUMAATA_POSTGRES_CONSISTENCY_SECRET`, to sign the
-marks that say how new a read must be. Add `replica` and `consistency` to `TUMAATA_SECRET_DATES` to be reminded of them.
+marks that say how new a read must be. Add `replica`, `consistency`, and
+`application-events` to `TUMAATA_SECRET_DATES` to be reminded of them.
 
 - **`database`:** the entry profile uses one role with every right, `postgres`, with an example password. In production give
   each process [its own role](./database-roles.md). To replace it, set a new password for the role, restart the processes
   that use it, and write the day in `TUMAATA_SECRET_DATES`. Until a day is written there, the check asks for it.
 - **`smtp` and `consistency`:** set the new one, restart, and write the day down. Marks that are still out are refused and
   the read goes to the primary.
+- **`application-events`:** replace it [in three steps](./event-delivery.md#tell-applications), so that no application misses an event.
 - **The two keys for ZITADEL:** see below.
 
 ## Secrets of ZITADEL in the entry profile

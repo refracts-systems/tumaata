@@ -121,6 +121,13 @@ export interface DomainEventCatalogEntry {
   readonly occurredAtSemantics: "owner_commit_time"
   readonly deliveryExpectation: EventDeliveryExpectation
   readonly sensitivity: EventSensitivity
+  /** Set when installed applications may be told of it (ADR-0312). */
+  readonly toApplications?: {
+    /** The one name of what it is about, such as `sales.order`. Applications depend on it, so it stays. */
+    readonly object: string
+    /** What an application must be allowed to read before it is told. */
+    readonly read: string
+  }
 }
 
 export type ActionCatalogEntry = DomainActionCatalogEntry

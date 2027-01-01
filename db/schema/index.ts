@@ -95,6 +95,7 @@ export {
 } from "./document-templates.ts"
 
 export {
+  applicationDeliveries,
   externalConnectorGovernance,
   externalConnectorStatus,
   externalDeliveryState,

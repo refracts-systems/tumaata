@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema"
 
 import { defineEventCatalogEntry } from "../../../../framework/modules/module/mod.ts"
+import { BillingCapabilities } from "./capabilities.ts"
 
 const Uuid = Schema.String.check(Schema.isUUID())
 
@@ -27,4 +28,5 @@ export const BillingInvoiceIssuedEvent = defineEventCatalogEntry({
   occurredAtSemantics: "owner_commit_time",
   deliveryExpectation: "at_least_once",
   sensitivity: "business_internal_minimized",
+  toApplications: { object: "billing.customer_invoice", read: BillingCapabilities.documentRead },
 })

@@ -557,6 +557,7 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
     decoded: ConfirmOrderCommand,
     append: (
       order: SalesOrder,
+      legalEntityId: string | null,
     ) => Effect.Effect<unknown, EventIdempotencyConflict | DatabaseFailure | Schema.SchemaError>,
     checkCredit: CreditCheck,
     numberOrder: NumberOrder,
@@ -684,7 +685,9 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
             })
           }, "sales.order.confirm")
 
-          if (ConfirmationMutation.$is("Confirmed")(mutation)) yield* append(mutation.order)
+          if (ConfirmationMutation.$is("Confirmed")(mutation)) {
+            yield* append(mutation.order, decided.legalEntityId)
+          }
 
           return mutation
         }),

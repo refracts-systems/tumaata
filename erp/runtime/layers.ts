@@ -15,6 +15,8 @@ import {
   DutyRulesLive as DutyRulesServiceLayer,
   EmergencyAccessLive as EmergencyAccessServiceLayer,
   ApplicationAdmissionLive,
+  ApplicationEvents,
+  ApplicationListenersLive,
   ApplicationsLive as ApplicationsServiceLayer,
   EmergencyAdmissionLive,
   EmergencySignInLive as EmergencySignInServiceLayer,
@@ -66,6 +68,8 @@ import {
   DocumentTemplatesLive,
 } from "../../framework/modules/document-templates/mod.ts"
 import { PrintLayoutsLive, printLayoutPointsOf } from "../../framework/modules/print-layouts/mod.ts"
+import { ApplicationDeliveriesLive as ApplicationDeliveriesServiceLayer } from "../../framework/modules/integrations/mod.ts"
+import { applicationEvents } from "./application-events.ts"
 import { ErpModules } from "./modules.gen.ts"
 import {
   partyReferenceTarget,
@@ -253,7 +257,23 @@ export const serviceLayers = (
 
   const RolesLive = RolesServiceLayer.pipe(Layer.provide(GrantRequirements))
 
-  const ApplicationsLive = ApplicationsServiceLayer.pipe(Layer.provide(GrantRequirements))
+  const ApplicationEventsLive = Layer.succeed(ApplicationEvents, {
+    offered: applicationEvents,
+    sending: (configuration.applicationEventKeys ?? []).length > 0,
+  })
+
+  const ApplicationsLive = ApplicationsServiceLayer.pipe(
+    Layer.provide(Layer.merge(GrantRequirements, ApplicationEventsLive)),
+  )
+
+  const ApplicationDeliveriesLive = ApplicationDeliveriesServiceLayer.pipe(
+    Layer.provide(
+      ApplicationListenersLive.pipe(
+        Layer.provide(Layer.merge(DatabaseLive, ApplicationEventsLive)),
+      ),
+    ),
+    Layer.provide(BusinessRequirements),
+  )
 
   const RoleTemplatesLive = RoleTemplatesServiceLayer.pipe(
     Layer.provide(Layer.merge(BusinessRequirements, RolesLive)),
@@ -596,6 +616,7 @@ export const serviceLayers = (
         TaxServiceLive,
         NumberingServiceLive,
         ApprovalServiceLive,
+        MessagingLive,
       ),
     ),
   )
@@ -982,6 +1003,7 @@ export const serviceLayers = (
     RoleTemplatesLive,
     RolesLive,
     ApplicationsLive,
+    ApplicationDeliveriesLive,
     TeamsLive,
     MembershipManagersLive,
     PurchaseDocumentServiceLive,
