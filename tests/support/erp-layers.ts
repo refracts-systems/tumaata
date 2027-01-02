@@ -495,6 +495,8 @@ export const erpChainLayers = (
 
   const objectSources = ReportObjectsLive.pipe(Layer.provide(objects), Layer.provide(reporters))
 
+  const contacts = PartyContactsLive.pipe(Layer.provide(platform))
+
   const documents = DocumentsLive.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -507,6 +509,7 @@ export const erpChainLayers = (
         stock,
         approvals,
         party,
+        contacts,
         exchangeRates,
         objectSources,
       ),
@@ -568,8 +571,6 @@ export const erpChainLayers = (
     Layer.provide(ManagedMemberWorkLive.pipe(Layer.provide(managers))),
     Layer.provide(platform),
   )
-
-  const contacts = PartyContactsLive.pipe(Layer.provide(platform))
 
   const payeeAccounts = PayeeAccountCheckLive.pipe(Layer.provide(Layer.merge(platform, contacts)))
 

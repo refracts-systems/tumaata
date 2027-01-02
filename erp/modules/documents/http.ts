@@ -19,6 +19,8 @@ import {
   moduleApi,
 } from "../../../framework/modules/http/mod.ts"
 import {
+  Correspondents,
+  CorrespondentsInput,
   CustomerPosition,
   CustomerPositionInput,
   DocumentChain,
@@ -76,6 +78,16 @@ export const DocumentsHttpGroup = HttpApiGroup.make("Documents")
       headers: TenantHeaders,
       query: { legalEntityId: Uuid, text: SearchInput.fields.text },
       success: Search,
+      error: ApiErrors,
+    })
+      .middleware(BearerAuth)
+      .annotate(ForPeople, true),
+  )
+  .add(
+    HttpApiEndpoint.get("correspondents", "/documents/correspondents", {
+      headers: TenantHeaders,
+      query: { email: CorrespondentsInput.fields.email },
+      success: Correspondents,
       error: ApiErrors,
     })
       .middleware(BearerAuth)
@@ -202,6 +214,16 @@ export const DocumentsHttpHandlers = HttpApiBuilder.group(
 
             return yield* DocumentsHttpErrors.apiEffect(
               everywhere.search({ principal, tenantId: headers["x-tenant-id"], ...query }),
+            )
+          }),
+        )
+        .handle(
+          "correspondents",
+          Effect.fn("Http.Documents.correspondents")(function* ({ headers, query }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* DocumentsHttpErrors.apiEffect(
+              documents.correspondents({ principal, tenantId: headers["x-tenant-id"], ...query }),
             )
           }),
         )

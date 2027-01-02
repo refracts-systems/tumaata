@@ -22,6 +22,12 @@ export class TicketSubjectRefused extends Schema.TaggedError<TicketSubjectRefuse
   { tenantId: Uuid, subjectType: Schema.String },
 ) {}
 
+/** Only an application names a source, and one source has one ticket, which this caller may not see. */
+export class TicketSourceRefused extends Schema.TaggedError<TicketSourceRefused>()(
+  "TicketSourceRefused",
+  { tenantId: Uuid, reason: Schema.Literals(["not_an_application", "has_a_ticket"]) },
+) {}
+
 /** A ticket goes only to a person who may work it: a holder of `helpdesk.ticket.resolve`. */
 export class TicketAssigneeRefused extends Schema.TaggedError<TicketAssigneeRefused>()(
   "TicketAssigneeRefused",

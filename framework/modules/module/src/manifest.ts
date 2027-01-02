@@ -62,6 +62,12 @@ export interface ExtensionAdditions {
    * List one when its checks name that place (ADR-0187, ADR-0199).
    */
   readonly capabilityLimits?: Readonly<Record<string, ReadonlyArray<"legal_entity" | "warehouse">>>
+  /**
+   * What of its own, besides reading, an administrator may give to an outside application (ADR-0317). Such a
+   * change records something from outside, or makes what a person still works on: none pays, posts, moves
+   * stock, or approves.
+   */
+  readonly applicationChanges?: ReadonlyArray<string>
   /** Roles that a tenant can copy. */
   readonly roles?: ReadonlyArray<ProposedRole>
   /** What it adds to a role that the core proposes, from a version of that role on. */
@@ -422,6 +428,11 @@ const additionFailures = ({ name, layer, capabilities, release, adds }: ModuleMa
         ? [`${name} limits ${capability} to a warehouse but not to its legal entity`]
         : []),
     ]),
+    ...(adds.applicationChanges ?? []).flatMap((capability) =>
+      declared.has(capability)
+        ? []
+        : [`${name} offers undeclared capability ${capability} to applications`],
+    ),
     ...names.flatMap((added) =>
       snakeName.test(added) && added.startsWith(prefix)
         ? []

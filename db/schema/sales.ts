@@ -118,6 +118,10 @@ export const customers = salesSchema.table(
       table.legalEntityId,
       table.customerGroupId,
     ),
+    // The customers that a party is, in every legal entity (ADR-0317).
+    index("customers_party_idx")
+      .on(table.tenantId, table.partyId)
+      .where(sql`${table.partyId} is not null`),
     unique("customers_tenant_party_relationship_key").on(table.tenantId, table.partyRelationshipId),
     foreignKey({
       columns: [table.tenantId, table.customerGroupId],

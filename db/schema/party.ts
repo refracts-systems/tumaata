@@ -420,6 +420,10 @@ export const partyContacts = partySchema.table(
       foreignColumns: [parties.tenantId, parties.id],
       name: "party_contacts_party_fkey",
     }).onDelete("cascade"),
+    // Who writes from an address (ADR-0317).
+    index("party_contacts_email_idx")
+      .on(table.tenantId, table.email)
+      .where(sql`${table.email} is not null`),
     check(
       "party_contacts_name_check",
       sql`${table.name} = btrim(${table.name}) and ${table.name} ~ '[^[:space:]]'`,

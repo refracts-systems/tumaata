@@ -27,7 +27,10 @@ modules, and a few lists.
 Its manifest declares what it adds to the lists of the core
 ([ADR-0310](../docs/decisions/0310-let-an-extension-declare-its-capabilities-roles-and-situations.md)): `capabilities`, and
 in `adds` how far each can be limited (`capabilityLimits`), roles to copy (`roles`), capabilities for a role of the core
-(`roleCapabilities`), and kinds of situations (`situations`). `gen` writes them into the core, and no file of the core
+(`roleCapabilities`), and kinds of situations (`situations`). `applicationChanges` names what an administrator may give to an
+outside application besides reading, such as making a ticket
+([ADR-0317](../docs/decisions/0317-answer-who-wrote-a-letter-and-take-work-from-outside.md)). Offer only what records something
+from outside or what a person still works on. `gen` writes all of this into the core, and no file of the core
 is changed by hand. An extension that is not released with tumaata starts the names of its roles and situations with its
 own name. Its situations appear once `runtime.ts` contributes what detects them.
 

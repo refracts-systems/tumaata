@@ -33,6 +33,8 @@ export const HelpdeskModule = defineModule({
       "helpdesk.target.configure": ["legal_entity"],
       "helpdesk.service_agreement.configure": ["legal_entity"],
     },
+    // A mail client makes a ticket of a letter; people do the rest.
+    applicationChanges: ["helpdesk.ticket.create"],
     roles: [
       {
         key: "service_agent",

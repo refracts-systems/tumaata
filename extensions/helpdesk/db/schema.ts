@@ -132,10 +132,23 @@ export const tickets = helpdeskSchema.table(
     // A document the work is about, for context; never an approval (ADR-0132).
     subjectType: text("subject_type"),
     subjectId: uuid("subject_id"),
+    // The outside application that made it, and what it calls the letter or message behind it (ADR-0317).
+    sourceApplicationId: uuid("source_application_id"),
+    sourceReference: text("source_reference"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (table) => [
+    // One letter gives one ticket; without a reference nothing is compared.
+    unique("tickets_source_key").on(
+      table.tenantId,
+      table.sourceApplicationId,
+      table.sourceReference,
+    ),
+    check(
+      "tickets_source_check",
+      sql`${table.sourceReference} is null or ${table.sourceApplicationId} is not null`,
+    ),
     unique("tickets_tenant_id_id_key").on(table.tenantId, table.id),
     unique("tickets_legal_entity_number_key").on(table.tenantId, table.legalEntityId, table.number),
     index("tickets_queue_idx")

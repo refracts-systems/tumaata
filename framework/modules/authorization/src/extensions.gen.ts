@@ -47,6 +47,9 @@ export const ExtensionCapabilityLimits = {
   "quality.inspection.release": ["legal_entity"],
 } as const
 
+/** What they offer to outside applications, besides reading (ADR-0317). */
+export const ExtensionApplicationChanges = ["helpdesk.ticket.create"] as const
+
 /** Roles that they propose. */
 export const ExtensionRoles = [
   {

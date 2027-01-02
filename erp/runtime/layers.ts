@@ -771,6 +771,7 @@ export const serviceLayers = (
         StockKeepingServiceLive,
         ApprovalServiceLive,
         PartyLive,
+        PartyContactServiceLive,
         ExchangeRateServiceLive,
         ObjectSourcesLive,
       ),

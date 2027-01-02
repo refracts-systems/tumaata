@@ -402,6 +402,38 @@ PUT /application-reports
 within five minutes. An application can have 500 reports that ask for somebody at the same time. When an administrator removes the
 application, its last reports stay beside their documents without a link, and its situations are resolved.
 
+## Letters and Tickets
+
+A mail client that is open on a letter asks who wrote it, for the person in front of it
+([ADR-0317](../decisions/0317-answer-who-wrote-a-letter-and-take-work-from-outside.md)):
+
+```text
+GET /documents/correspondents?email=rina@maju.example
+```
+
+| Field | What it has |
+| --- | --- |
+| `contacts` | At most 20 contact persons with exactly this address, each with its party. `more` says that there are others. |
+| `customers` | At most 50 customers with this address, or whose contact has it, each with its legal entity. |
+| `denied` | `party.party` or `sales.customer` when the person may not read that half. |
+
+It needs `party.read`, `sales.customer.read`, or both. With a customer, the lists and the position of that customer are open as before.
+
+When the helpdesk is part of the build, an application with `helpdesk.ticket.create` makes a ticket of the letter:
+
+```text
+POST /helpdesk/tickets
+{
+  "legalEntityId": "<legal entity of the customer>",
+  "title": "Kertas datang basah",
+  "customerId": "<partyId of the customer>",
+  "sourceReference": "<Message-ID of the letter>"
+}
+```
+
+The same reference again answers with the first ticket. `409` says that there is one which this person may not read.
+`POST /documents/references` with the type `helpdesk.ticket` tells how it stands.
+
 ## AsyncAPI Role
 
 AsyncAPI is a machine-readable catalog and contract for message-driven

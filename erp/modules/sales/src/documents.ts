@@ -103,6 +103,7 @@ import {
   normalizeMoney,
   QuotationTransition,
 } from "./quotation.ts"
+import { makeFindCustomers } from "./find-customers.ts"
 import { makeFindReferences } from "./references.ts"
 import { makeAdvanceHold, makeAdvanceRequests } from "./advances.ts"
 import { makeSalesDrafts } from "./drafts.ts"
@@ -1576,6 +1577,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     getUndeliveredOrders,
     getDeliverySummary,
     findByNumber,
+    findCustomers: yield* makeFindCustomers,
     findReferences: yield* makeFindReferences,
     recordDelivery,
     recordOrdersDelivery,

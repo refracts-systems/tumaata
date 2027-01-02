@@ -1,5 +1,6 @@
 import { CapabilityIds, getCapabilityDefinition } from "./capabilities.ts"
 import type { Capability } from "./contract.ts"
+import { ExtensionApplicationChanges } from "./extensions.gen.ts"
 
 /** Reading these shows who works here, what they may do, or how the tenant protects itself. */
 const closedOwners = new Set([
@@ -13,7 +14,7 @@ const closedOwners = new Set([
 
 /**
  * What an application may change. Each one records what happened outside, or makes something that a person
- * still confirms. None pays, posts, moves stock, or approves.
+ * still confirms. None pays, posts, moves stock, or approves. An extension names its own in its manifest.
  */
 const changes: ReadonlyArray<Capability> = [
   "application_reports.report.record",
@@ -30,6 +31,7 @@ const changes: ReadonlyArray<Capability> = [
   "procurement.purchase_order.create",
   "procurement.purchase_order_date.record",
   "settlement.bank_statement.import",
+  ...ExtensionApplicationChanges,
 ]
 
 const offered = new Set<Capability>([
