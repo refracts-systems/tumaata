@@ -14,6 +14,7 @@ import {
   ApiErrors as errors,
   BaseApiErrorPolicy,
   BearerAuth,
+  ForPeople,
   NeedsStepUp,
   CurrentPrincipal,
   NonEmptyString,
@@ -84,19 +85,25 @@ export const PartyHttpGroup = HttpApiGroup.make("Parties").add(
     },
     success: Schema.Array(PartyDirectoryEntry),
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.get("get", "/parties/:id", {
     params: { id: Uuid },
     headers: tenantHeaders,
     success: PartyDetail,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.post("create", "/parties", {
     headers: tenantHeaders,
     payload: Schema.Struct({ kind: PartyKind, name: ShortString }),
     success: CreatedParty,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.post("createLegalEntity", "/parties/:id/legal-entity", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -180,7 +187,9 @@ export const PartyHttpGroup = HttpApiGroup.make("Parties").add(
     headers: tenantHeaders,
     success: PartyContactBook,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.post("addAddress", "/parties/:id/addresses", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -196,7 +205,9 @@ export const PartyHttpGroup = HttpApiGroup.make("Parties").add(
     }),
     success: PartyAddress.pipe(HttpApiSchema.status(201)),
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.put("setDocumentPreferences", "/parties/:id/document-preferences", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -215,7 +226,9 @@ export const PartyHttpGroup = HttpApiGroup.make("Parties").add(
     }),
     success: PartyContact.pipe(HttpApiSchema.status(201)),
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.post("addBankAccount", "/parties/:id/bank-accounts", {
     params: { id: Uuid },
     headers: tenantHeaders,

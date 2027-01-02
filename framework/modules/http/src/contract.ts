@@ -44,7 +44,10 @@ export class ApiInvalidRequest extends Schema.TaggedError<ApiInvalidRequest>()(
 
 export class ApiForbidden extends Schema.TaggedError<ApiForbidden>()(
   "ApiForbidden",
-  { code: Schema.Literal("forbidden") },
+  {
+    /** `daily_limit_reached` is for an application, which may go on tomorrow in UTC (ADR-0316). */
+    code: Schema.Literals(["forbidden", "daily_limit_reached"]),
+  },
   { httpApiStatus: 403 },
 ) {}
 
@@ -68,6 +71,21 @@ export class ApiSecondFactorRequired extends Schema.TaggedError<ApiSecondFactorR
 
 /** Marks an endpoint that needs a fresh sign-in with a second factor: `.annotate(NeedsStepUp, true)`. */
 export const NeedsStepUp = Context.Reference<boolean>("tumaata/Http/NeedsStepUp", {
+  defaultValue: () => false,
+})
+
+/** One application sends more than it may (ADR-0316); `Retry-After` says the same. */
+export class ApiTooManyRequests extends Schema.TaggedError<ApiTooManyRequests>()(
+  "ApiTooManyRequests",
+  { code: Schema.Literal("too_many_requests"), retryAfterSeconds: Schema.Int },
+  { httpApiStatus: 429 },
+) {}
+
+/**
+ * Marks an endpoint that an application may call for a person who agreed: `.annotate(ForPeople, true)`. Only
+ * one that checks a capability, never one that answers with what is the person's own (ADR-0316).
+ */
+export const ForPeople = Context.Reference<boolean>("tumaata/Http/ForPeople", {
   defaultValue: () => false,
 })
 
@@ -121,7 +139,14 @@ export class BearerAuth extends HttpApiMiddleware.Service<
     provides: CurrentPrincipal
   }
 >()("tumaata/Http/BearerAuth", {
-  error: [ApiUnauthorized, ApiStepUpRequired, ApiSecondFactorRequired, ApiServiceUnavailable],
+  error: [
+    ApiUnauthorized,
+    ApiForbidden,
+    ApiStepUpRequired,
+    ApiSecondFactorRequired,
+    ApiTooManyRequests,
+    ApiServiceUnavailable,
+  ],
   security: { bearer: HttpApiSecurity.bearer },
 }) {}
 
@@ -281,6 +306,10 @@ export const apiErrorMapping = <const Policy extends Record<string, ApiErrorKind
 ) => {
   const toApiError = (error: ApiFailure<Policy>) => {
     if (Schema.isSchemaError(error)) return invalidRequest(error)
+
+    if (Predicate.hasProperty(error, "dailyLimit") && error.dailyLimit === true) {
+      return new ApiForbidden({ code: "daily_limit_reached" })
+    }
 
     if (!(error instanceof ReplicaConsistencyFailure)) {
       return transportErrors[policy[error._tag]](error._tag)

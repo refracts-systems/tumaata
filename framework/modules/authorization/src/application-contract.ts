@@ -2,7 +2,13 @@ import * as Context from "effect/Context"
 import type * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
-import { type DatabaseFailure, InstantString, TrimmedText, Uuid } from "../../../foundation/mod.ts"
+import {
+  CalendarDate,
+  type DatabaseFailure,
+  InstantString,
+  TrimmedText,
+  Uuid,
+} from "../../../foundation/mod.ts"
 import { Principal } from "../../auth/mod.ts"
 import { Capability } from "./contract.ts"
 import type {
@@ -123,10 +129,12 @@ export const ApplicationManifest = Schema.Struct({
   ),
   /** What screens call it. */
   name: TrimmedText(100),
-  /** It cannot work without these. */
-  scopes: Scopes.check(Schema.isMinLength(1)),
+  /** It cannot work without these. Empty only when it does everything for people. */
+  scopes: Scopes,
   /** It works without these, and an administrator may leave each of them out. */
   optionalScopes: Schema.optionalKey(Scopes),
+  /** What it does for a person who agrees, and never more than that person may (ADR-0316). */
+  forPeople: Schema.optionalKey(Schema.Struct({ scopes: Scopes.check(Schema.isMinLength(1)) })),
   /** Two or three while a new key takes over from an old one. */
   keys: Schema.Array(ApplicationKey).check(
     Schema.isMinLength(1),
@@ -165,9 +173,34 @@ export const ApplicationManifest = Schema.Struct({
       expected: "both listens and deliverTo, or neither",
     },
   ),
+  Schema.makeFilter(({ scopes, forPeople }) => scopes.length > 0 || forPeople !== undefined, {
+    expected: "scopes of its own, or for people",
+  }),
 )
 
 export type ApplicationManifest = Schema.Schema.Type<typeof ApplicationManifest>
+
+/** How far one capability goes, whether it is used for a person or not (ADR-0316). */
+export const ApplicationLimit = Schema.Struct({
+  capability: Capability,
+  /** At most this many requests a day (UTC) that change something. */
+  perDay: Schema.optionalKey(
+    Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 1_000_000 })),
+  ),
+  /** The last day it holds (UTC). */
+  until: Schema.optionalKey(CalendarDate),
+}).check(
+  Schema.makeFilter(({ perDay, until }) => perDay !== undefined || until !== undefined, {
+    expected: "a number for each day, a last day, or both",
+  }),
+)
+
+export type ApplicationLimit = Schema.Schema.Type<typeof ApplicationLimit>
+
+const Limits = Schema.Array(ApplicationLimit).check(
+  Schema.isMaxLength(200),
+  differ(({ capability }) => capability),
+)
 
 /** What an administrator approves: the manifest, what of it that is optional, and where. */
 export const ApproveApplicationPayload = Schema.Struct({
@@ -182,6 +215,7 @@ export const ApproveApplicationPayload = Schema.Struct({
       differ((id) => id),
     ),
   ),
+  limits: Schema.optionalKey(Limits),
   ...RuleChangeNote,
 })
 
@@ -219,6 +253,9 @@ export const Application = Schema.Struct({
       lastUsedOn: Schema.NullOr(Schema.String),
     }),
   ),
+  /** What it may do for people who agreed. */
+  forPeople: Schema.Array(Capability),
+  limits: Schema.Array(ApplicationLimit),
   legalEntityIds: Schema.NullOr(Schema.Array(Uuid)),
   installedBy: Uuid,
   installedAt: InstantString,

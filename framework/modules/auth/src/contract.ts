@@ -47,8 +47,10 @@ export const Principal = Schema.Struct({
   userAccountId: Schema.String,
   sessionId: Schema.String,
   authentication: Schema.optionalKey(
-    Schema.Literals(["local", "external", "emergency", "application"]),
+    Schema.Literals(["local", "external", "emergency", "application", "delegated"]),
   ),
+  /** The application that acts for this person, with `delegated` (ADR-0316). */
+  applicationId: Schema.optionalKey(Schema.String),
   externalIssuer: Schema.optionalKey(Schema.String),
   externalSubject: Schema.optionalKey(Schema.String),
   /** Which sign-in the token came from, to look up how the person signed in (ADR-0244). */

@@ -20,6 +20,7 @@ import {
   ApiErrors as errors,
   BaseApiErrorPolicy,
   BearerAuth,
+  ForPeople,
   BoundedArray,
   ConsistencyHeaders as consistencyHeaders,
   CurrentPrincipal,
@@ -115,7 +116,9 @@ export const ProcurementHttpGroup = HttpApiGroup.make("Procurement").add(
     },
     success: Schema.Array(SupplierAccount),
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.post("createSupplierAccount", "/procurement/supplier-accounts", {
     headers: tenantHeaders,
     payload: Schema.Struct({ supplierRelationshipId: Uuid }),
@@ -136,7 +139,9 @@ export const ProcurementHttpGroup = HttpApiGroup.make("Procurement").add(
     },
     success: Schema.Array(PurchaseOrder),
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.post("createPurchaseOrder", "/procurement/purchase-orders", {
     headers: tenantHeaders,
     payload: Schema.Struct({
@@ -146,13 +151,17 @@ export const ProcurementHttpGroup = HttpApiGroup.make("Procurement").add(
     }),
     success: CreatedPurchaseOrder,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.get("getPurchaseOrder", "/procurement/purchase-orders/:id", {
     params: { id: Uuid },
     headers: consistencyHeaders,
     success: PurchaseOrder,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.post("confirmPurchaseOrder", "/procurement/purchase-orders/:id/confirm", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -246,13 +255,17 @@ export const ProcurementHttpGroup = HttpApiGroup.make("Procurement").add(
     }),
     success: PurchaseDates,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.get("getPurchaseDates", "/procurement/purchase-orders/:id/dates", {
     params: { id: Uuid },
     headers: tenantHeaders,
     success: PurchaseDates,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.get("getArrivalPunctuality", "/procurement/punctuality", {
     headers: tenantHeaders,
     query: { legalEntityId: Uuid, ...PunctualityPeriod },
@@ -264,7 +277,9 @@ export const ProcurementHttpGroup = HttpApiGroup.make("Procurement").add(
     query: { legalEntityId: Uuid, until: CalendarDate },
     success: Schema.Array(DueArrival),
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.post("requestPurchaseApproval", "/procurement/purchase-orders/:id/approval", {
     params: { id: Uuid },
     headers: tenantHeaders,

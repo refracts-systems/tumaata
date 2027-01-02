@@ -26,6 +26,7 @@ import {
   ApiErrors,
   BaseApiErrorPolicy,
   BearerAuth,
+  ForPeople,
   CurrentPrincipal,
   apiErrorMapping,
   moduleApi,
@@ -64,18 +65,24 @@ export const ProductHttpGroup = HttpApiGroup.make("Product").add(
     },
     success: Schema.Array(Product),
     error: ApiErrors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.get("listProductCategories", "/product/categories", {
     headers: TenantHeaders,
     success: Schema.Array(Schema.String),
     error: ApiErrors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.get("getProduct", "/product/products/:id", {
     params: { id: Uuid },
     headers: TenantHeaders,
     success: Product,
     error: ApiErrors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.post("createProduct", "/product/products", {
     headers: TenantHeaders,
     payload: Schema.Struct({
@@ -87,7 +94,9 @@ export const ProductHttpGroup = HttpApiGroup.make("Product").add(
     }),
     success: Product.pipe(HttpApiSchema.status(201)),
     error: ApiErrors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.post("changeProduct", "/product/products/:id/changes", {
     params: { id: Uuid },
     headers: TenantHeaders,
@@ -99,7 +108,9 @@ export const ProductHttpGroup = HttpApiGroup.make("Product").add(
     }),
     success: Product,
     error: ApiErrors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.get("listProductChanges", "/product/products/:id/changes", {
     params: { id: Uuid },
     headers: TenantHeaders,

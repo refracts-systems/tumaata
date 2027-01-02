@@ -11,6 +11,7 @@ import {
   ApiErrors,
   BaseApiErrorPolicy,
   BearerAuth,
+  ForPeople,
   CurrentPrincipal,
   TenantHeaders,
   Uuid,
@@ -56,7 +57,9 @@ export const DocumentsHttpGroup = HttpApiGroup.make("Documents")
       query: { documentType: FlowEntryType, documentId: Uuid },
       success: DocumentChain,
       error: ApiErrors,
-    }).middleware(BearerAuth),
+    })
+      .middleware(BearerAuth)
+      .annotate(ForPeople, true),
   )
   .add(
     HttpApiEndpoint.get("documentLookup", "/documents/lookup", {
@@ -64,7 +67,9 @@ export const DocumentsHttpGroup = HttpApiGroup.make("Documents")
       query: { number: TrimmedText(64) },
       success: Lookup,
       error: ApiErrors,
-    }).middleware(BearerAuth),
+    })
+      .middleware(BearerAuth)
+      .annotate(ForPeople, true),
   )
   .add(
     HttpApiEndpoint.get("searchDocuments", "/documents/search", {
@@ -72,7 +77,9 @@ export const DocumentsHttpGroup = HttpApiGroup.make("Documents")
       query: { legalEntityId: Uuid, text: SearchInput.fields.text },
       success: Search,
       error: ApiErrors,
-    }).middleware(BearerAuth),
+    })
+      .middleware(BearerAuth)
+      .annotate(ForPeople, true),
   )
   .add(
     HttpApiEndpoint.get("documentSerial", "/documents/serial", {
@@ -101,7 +108,9 @@ export const DocumentsHttpGroup = HttpApiGroup.make("Documents")
       },
       success: CustomerPosition,
       error: ApiErrors,
-    }).middleware(BearerAuth),
+    })
+      .middleware(BearerAuth)
+      .annotate(ForPeople, true),
   )
   .add(
     HttpApiEndpoint.get("documentPipeline", "/documents/pipeline", {
@@ -136,7 +145,9 @@ export const DocumentsHttpGroup = HttpApiGroup.make("Documents")
       payload: Schema.Struct({ references: ReferencesInput.fields.references }),
       success: Schema.Array(DocumentReference),
       error: ApiErrors,
-    }).middleware(BearerAuth),
+    })
+      .middleware(BearerAuth)
+      .annotate(ForPeople, true),
   )
   .add(
     // The same for every tenant: what this build of tumaata has (ADR-0313).

@@ -32,7 +32,8 @@ type Read<A> = Effect.Effect<ReadonlyArray<A>, CommonFailure>
 /**
  * One kind of thing of a module above Documents, under its name of ADR-0313 (ADR-0314). The owner
  * checks the rights of the caller in each read: it leaves out what the caller may not see, or refuses
- * with `AuthorizationDenied`. Every answer has at most `limit` entries, the newest first.
+ * with `AuthorizationDenied`. What somebody sees only because it is their own is not for an application that
+ * acts for them, whose principal has an `applicationId` (ADR-0316). Every answer has at most `limit` entries, the newest first.
  */
 export interface ObjectSource {
   readonly type: string

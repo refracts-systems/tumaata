@@ -59,11 +59,14 @@ export interface ApplicationAdmission {
    * Lets an installed application in, or refuses its token. Undefined when the token is not one of an
    * application, so that somebody else reads it.
    */
-  readonly admit: (
-    token: string,
-  ) =>
+  readonly admit: (token: string) =>
     | Effect.Effect<
-        { readonly applicationId: string; readonly tenantId: string },
+        {
+          readonly applicationId: string
+          readonly tenantId: string
+          /** The person it acts for, who agreed to that (ADR-0316), and when it signed this. */
+          readonly person?: { readonly userAccountId: string; readonly issuedAt: number }
+        },
         | import("./errors.ts").InvalidSessionToken
         | import("../../../foundation/mod.ts").DatabaseFailure
       >

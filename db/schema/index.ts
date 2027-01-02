@@ -36,6 +36,10 @@ export { authSchema, sessions, stepUps, tenants } from "./auth.ts"
 
 export {
   applicationCapabilities,
+  applicationChanges,
+  applicationConsents,
+  applicationLimits,
+  applicationRates,
   applications,
   authorizationSchema,
   memberships,

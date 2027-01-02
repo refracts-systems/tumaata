@@ -1,13 +1,13 @@
 # ADR-0311: Let an Outside Application Sign In with Its Own Key
 
 - Status: Accepted
-- Implementation: Partial
+- Implementation: Implemented
 - Date: 2027-01-01
 - Amends: ADR-0058 (an installed application is a machine identity that tumaata itself admits), ADR-0169 (the API accepts one
   more kind of token)
 - Compatible with: ADR-0019, ADR-0185, ADR-0187, ADR-0199, ADR-0277, ADR-0310
 - Supersedes: None
-- Amended by: ADR-0312 (a manifest can name events and where they go), ADR-0315 (a manifest can name kinds of reports)
+- Amended by: ADR-0312 (a manifest can name events and where they go), ADR-0315 (a manifest can name kinds of reports), ADR-0316 (a token can name a person, and an approval can set limits)
 - Superseded by: None
 - Changes: `docs/architecture/identity-and-principals.md`, `docs/architecture/authorization.md`, `docs/architecture/api.md`,
   `docs/architecture/integration-architecture.md`
@@ -78,12 +78,12 @@ then need two systems.
 
 ## Implementation status
 
-Compared with the code on 2027-01-01.
+Compared with the code on 2027-01-02.
 
 - [x] Installing, changing, removing, and the history (decisions 1, 3, 6, 7, 8)
 - [x] Tokens, and capabilities apart from members (decisions 2, 4, 5)
-- [ ] An application that acts for a person, with only what both may do
-- [ ] A limit on the number of requests of one application
+- [x] An application that acts for a person, with only what both may do (ADR-0316)
+- [x] A limit on the number of requests of one application (ADR-0316)
 
 ## Validation
 

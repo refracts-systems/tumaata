@@ -16,7 +16,11 @@ import {
   isDatabaseConstraint,
   omitUndefined,
 } from "../../../foundation/mod.ts"
-import { isApplication, readApplicationPlaces } from "./application-grants.ts"
+import {
+  applicationOf,
+  countApplicationChange,
+  readApplicationPlaces,
+} from "./application-grants.ts"
 import { AuthorizationCapabilities, isKnownCapability } from "./capabilities.ts"
 import { recordUse, usedToday } from "./capability-use.ts"
 import {
@@ -156,7 +160,10 @@ const recordEmergencyUse = (
     )
   })
 
-/** Whether a person may act in this place, by their own grants or those of their roles and teams. */
+/**
+ * Whether a person may act in this place, by their own grants or those of their roles and teams. Emergency
+ * access is for that person alone, never for an application that acts for them (ADR-0316).
+ */
 const authorizePerson = Effect.fnUntraced(function* (
   database: DatabaseService,
   decoded: Schema.Schema.Type<typeof AuthorizationInput>,
@@ -183,6 +190,7 @@ const authorizePerson = Effect.fnUntraced(function* (
             eq(held.tenantId, decoded.tenantId),
             eq(held.capability, decoded.capability),
             covers(decoded),
+            decoded.principal.applicationId === undefined ? undefined : eq(held.emergency, false),
           ),
         )
         // The widest grant names the reach of the decision, and an emergency one only when no
@@ -227,43 +235,56 @@ const authorizePerson = Effect.fnUntraced(function* (
   } satisfies Schema.Schema.Type<typeof AuthorizationDecision>
 })
 
-/** Whether an application may act in this place; no warehouse limits one. */
+/** Whether an application may act in this place, and the person it acts for too; no warehouse limits one. */
 const authorizeApplication = Effect.fnUntraced(function* (
   database: DatabaseService,
   question: Schema.Schema.Type<typeof AuthorizationInput>,
+  applicationId: string,
 ) {
-  const { tenantId, capability, legalEntityId } = question
-  const places = yield* readApplicationPlaces(database, question)
-  const decision = { allowed: true as const, tenantId, capability, grant: "application" as const }
+  const { principal, tenantId, capability, legalEntityId } = question
+  const places = yield* readApplicationPlaces(database, question, applicationId)
+  const everywhere = places.includes(null)
 
-  if (places.includes(null)) return decision
+  if (!everywhere && (legalEntityId === undefined || !places.includes(legalEntityId))) {
+    return yield* Effect.fail(new AuthorizationDenied({ tenantId, capability }))
+  }
 
-  return legalEntityId !== undefined && places.includes(legalEntityId)
-    ? { ...decision, legalEntityId }
-    : yield* Effect.fail(new AuthorizationDenied({ tenantId, capability }))
+  const decision =
+    principal.applicationId === undefined
+      ? { allowed: true as const, tenantId, capability, grant: "application" as const }
+      : yield* authorizePerson(database, question)
+
+  yield* countApplicationChange(database, question, applicationId)
+
+  return everywhere ? decision : { ...decision, ...omitUndefined({ legalEntityId }) }
 })
 
-/** Where a person or an application holds a capability through the grants that count; nowhere is a refusal. */
-const readReach = Effect.fnUntraced(function* (
+/** The part of a reach that lies in these legal entities; null among them is the whole tenant. */
+const reachWithin = (
+  reach: WarehouseReach,
+  places: ReadonlyArray<string | null>,
+): WarehouseReach => {
+  if (places.includes(null)) return reach
+
+  const legalEntityIds = places.flatMap((place) => place ?? [])
+
+  return reach === "tenant"
+    ? { legalEntityIds, warehouses: [] }
+    : {
+        legalEntityIds: reach.legalEntityIds.filter((id) => legalEntityIds.includes(id)),
+        warehouses: reach.warehouses.filter(({ legalEntityId }) =>
+          legalEntityIds.includes(legalEntityId),
+        ),
+      }
+}
+
+/** Where a person holds a capability through the grants that count; nowhere is a refusal. */
+const readPersonReach = Effect.fnUntraced(function* (
   database: DatabaseService,
-  input: Schema.Codec.Encoded<typeof LegalEntityReachInput>,
+  decoded: Schema.Schema.Type<typeof LegalEntityReachInput>,
   counts: (grant: HeldPlace) => boolean,
 ) {
-  const decoded = yield* Schema.decodeUnknownEffect(LegalEntityReachInput)(input)
   const { principal, tenantId, capability } = decoded
-
-  if (isApplication(principal)) {
-    const places = yield* readApplicationPlaces(database, decoded)
-
-    return placesOf(
-      places.map((legalEntityId) => ({
-        legalEntityId,
-        warehouseId: null,
-        emergency: false,
-        roleGrantId: null,
-      })),
-    )
-  }
 
   const grants = (yield* database.query((db) => {
     const { held, active } = effectiveGrants(db)
@@ -309,6 +330,36 @@ const readReach = Effect.fnUntraced(function* (
   return reach
 })
 
+/** The same for an application, and for one that acts for a person only where both may. */
+const readReach = Effect.fnUntraced(function* (
+  database: DatabaseService,
+  input: Schema.Codec.Encoded<typeof LegalEntityReachInput>,
+  counts: (grant: HeldPlace) => boolean,
+) {
+  const decoded = yield* Schema.decodeUnknownEffect(LegalEntityReachInput)(input)
+  const { principal, tenantId, capability } = decoded
+  const applicationId = applicationOf(principal)
+
+  if (applicationId === undefined) return yield* readPersonReach(database, decoded, counts)
+
+  const places = yield* readApplicationPlaces(database, decoded, applicationId)
+
+  const person: WarehouseReach =
+    principal.applicationId === undefined
+      ? "tenant"
+      : yield* readPersonReach(database, decoded, (grant) => !grant.emergency && counts(grant))
+
+  const reach = reachWithin(person, places)
+
+  if (sizeOf(reach) === 0) {
+    return yield* Effect.fail(new AuthorizationDenied({ tenantId, capability }))
+  }
+
+  yield* countApplicationChange(database, decoded, applicationId)
+
+  return reach
+})
+
 const readMember = (
   database: DatabaseService,
   input: Schema.Codec.Encoded<typeof TenantMembershipInput>,
@@ -345,9 +396,11 @@ export const makePostgresAuthorizationService = (
       Effect.gen(function* () {
         const decoded = yield* Schema.decodeUnknownEffect(AuthorizationInput)(input)
 
-        return yield* isApplication(decoded.principal)
-          ? authorizeApplication(database, decoded)
-          : authorizePerson(database, decoded)
+        const applicationId = applicationOf(decoded.principal)
+
+        return yield* applicationId === undefined
+          ? authorizePerson(database, decoded)
+          : authorizeApplication(database, decoded, applicationId)
       }),
   ),
   legalEntityReach: Effect.fn("AuthorizationService.legalEntityReach")(

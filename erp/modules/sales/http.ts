@@ -16,6 +16,7 @@ import {
   ApiErrors as errors,
   BaseApiErrorPolicy,
   BearerAuth,
+  ForPeople,
   BoundedArray,
   CurrentPrincipal,
   Email,
@@ -158,25 +159,33 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
     },
     success: Schema.Array(Customer),
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.get("getCustomer", "/sales/customers/:id", {
     params: { id: Uuid },
     headers: tenantHeaders,
     success: Customer,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.post("createCustomer", "/sales/customers", {
     headers: tenantHeaders,
     payload: Schema.Struct({ name: ShortString, email: Email }),
     success: CreatedCustomer,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.post("createPartyCustomer", "/sales/party-customers", {
     headers: tenantHeaders,
     payload: Schema.Struct({ partyRelationshipId: Uuid, email: Email }),
     success: CreatedPartyCustomer,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.get("listQuotations", "/sales/quotations", {
     headers: tenantHeaders,
     query: {
@@ -191,13 +200,17 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
     },
     success: Schema.Array(Quotation),
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.get("getQuotation", "/sales/quotations/:id", {
     params: { id: Uuid },
     headers: tenantHeaders,
     success: Quotation,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.get("listOrders", "/sales/orders", {
     headers: tenantHeaders,
     query: {
@@ -212,13 +225,17 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
     },
     success: Schema.Array(SalesOrder),
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.get("getOrder", "/sales/orders/:id", {
     params: { id: Uuid },
     headers: tenantHeaders,
     success: SalesOrder,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.post("createOrder", "/sales/orders", {
     headers: tenantHeaders,
     payload: Schema.Struct({
@@ -230,7 +247,9 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
     }),
     success: CreatedOrder,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.get("getOrderDraft", "/sales/orders/:id/draft", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -276,13 +295,17 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
     }),
     success: CreatedSalesQuotation,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.get("getQuotationDraft", "/sales/quotation-documents/:id/draft", {
     params: { id: Uuid },
     headers: tenantHeaders,
     success: QuotationDraft,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.put("changeQuotationDraft", "/sales/quotation-documents/:id/draft", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -299,7 +322,9 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
     headers: tenantHeaders,
     success: SalesQuotation,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.get("listSalesCustomFields", "/sales/custom-fields", {
     headers: tenantHeaders,
     success: Schema.Array(CustomFieldDefinition),
@@ -367,7 +392,9 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
     headers: tenantHeaders,
     success: CreditStanding,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.post("setCreditLimit", "/sales/customers/:id/credit-limit", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -395,7 +422,9 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
     headers: tenantHeaders,
     success: Schema.Array(PriceListSummary),
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.get("listPrices", "/sales/price-lists/:id/prices", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -405,7 +434,9 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
     },
     success: ProductPricePage,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   // On `PriceChanged` nothing is saved; the caller reads the prices again to see which ones differ.
   HttpApiEndpoint.post("savePrices", "/sales/price-lists/prices", {
     headers: tenantHeaders,
@@ -507,7 +538,9 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
     headers: tenantHeaders,
     success: OrderFulfillment,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.put("setInvoicingTerms", "/sales/customers/:id/invoicing-terms", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -521,7 +554,9 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
     payload: ProofPayload,
     success: DeliveryProof.pipe(HttpApiSchema.status(201)),
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.post("requestOrderApproval", "/sales/orders/:id/approval", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -557,19 +592,25 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
     }),
     success: OrderDates,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.get("getOrderDates", "/sales/orders/:id/dates", {
     params: { id: Uuid },
     headers: tenantHeaders,
     success: OrderDates,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.get("listDueDeliveries", "/sales/due-deliveries", {
     headers: tenantHeaders,
     query: { legalEntityId: Uuid, until: RecordOrderDateInput.fields.dueOn },
     success: Schema.Array(DueDelivery),
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.get("getDeliveryPunctuality", "/sales/punctuality", {
     headers: tenantHeaders,
     query: { legalEntityId: Uuid, ...PunctualityPeriod },
@@ -581,7 +622,9 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
     headers: tenantHeaders,
     success: OrdersDelivery,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.post("requestReturn", "/sales/deliveries/:id/returns", {
     params: { id: Uuid },
     headers: tenantHeaders,

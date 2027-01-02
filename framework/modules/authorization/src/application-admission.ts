@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm"
+import { and, eq, isNull, sql } from "drizzle-orm"
 import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
@@ -6,7 +6,11 @@ import * as Match from "effect/Match"
 import * as Option from "effect/Option"
 import * as Schema from "effect/Schema"
 
-import { applications } from "../../../../db/schema/authorization.ts"
+import {
+  applicationConsents,
+  applications,
+  tenantMemberships,
+} from "../../../../db/schema/authorization.ts"
 import { Database, Uuid } from "../../../foundation/mod.ts"
 import {
   ApplicationAdmission,
@@ -17,6 +21,8 @@ import {
   type UnverifiedToken,
 } from "../../auth/mod.ts"
 import { type ApplicationKey, ApplicationManifest } from "./application-contract.ts"
+import { consentInForce } from "./application-grants.ts"
+import { currentDay } from "./effective-grants.ts"
 
 /** What the header of a token says, so that no other token is taken for one (RFC 8725, section 3.11). */
 const TokenType = "tumaata-application+jwt"
@@ -31,6 +37,8 @@ const Header = Schema.Struct({ kid: Schema.String, alg: Schema.String })
 
 const Claims = Schema.Struct({
   iss: Uuid,
+  /** The person it acts for, who agreed to that; without it, it acts in its own name (ADR-0316). */
+  sub: Schema.optionalKey(Uuid),
   aud: Schema.Literal("tumaata"),
   iat: Schema.Int,
   exp: Schema.Int,
@@ -85,6 +93,46 @@ export const makeApplicationAdmission = Effect.gen(function* () {
       )
       .pipe(Effect.map(([found]) => found))
 
+  /** Refuses an application that acts for somebody who did not agree, or is no active member. */
+  const requireConsent = Effect.fnUntraced(function* (
+    tenantId: string,
+    applicationId: string,
+    userAccountId: string,
+  ) {
+    const [consent] = yield* database.query(
+      (db) =>
+        db
+          .select({
+            id: applicationConsents.id,
+            usedToday: sql<boolean>`${applicationConsents.lastUsedOn} is not distinct from ${currentDay}`,
+          })
+          .from(applicationConsents)
+          .innerJoin(
+            tenantMemberships,
+            and(
+              eq(tenantMemberships.userAccountId, applicationConsents.userAccountId),
+              eq(tenantMemberships.tenantId, applicationConsents.tenantId),
+              eq(tenantMemberships.status, "active"),
+            ),
+          )
+          .where(consentInForce(tenantId, applicationId, userAccountId)),
+      "authorization.application.consent",
+    )
+
+    if (consent === undefined) return yield* refuse
+
+    if (!consent.usedToday) {
+      yield* database.query(
+        (db) =>
+          db
+            .update(applicationConsents)
+            .set({ lastUsedOn: currentDay })
+            .where(eq(applicationConsents.id, consent.id)),
+        "authorization.application.consent.use",
+      )
+    }
+  })
+
   const admitToken = Effect.fn("ApplicationAdmission.admit")(function* (token: UnverifiedToken) {
     const now = Math.floor((yield* Clock.currentTimeMillis) / 1_000)
     const said = Option.getOrUndefined(readClaims(token, now))
@@ -101,9 +149,16 @@ export const makeApplicationAdmission = Effect.gen(function* () {
       return yield* refuse
     }
 
-    return (yield* isSigned(token, key))
-      ? { applicationId: claims.iss, tenantId: found.tenantId }
-      : yield* refuse
+    if (!(yield* isSigned(token, key))) return yield* refuse
+
+    const { iss: applicationId, sub: userAccountId, iat: issuedAt } = claims
+    const { tenantId } = found
+
+    if (userAccountId === undefined) return { applicationId, tenantId }
+
+    yield* requireConsent(tenantId, applicationId, userAccountId)
+
+    return { applicationId, tenantId, person: { userAccountId, issuedAt } }
   })
 
   return {
