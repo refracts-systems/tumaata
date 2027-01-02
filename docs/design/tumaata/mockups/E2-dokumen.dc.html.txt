@@ -708,7 +708,7 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 <footer style="max-width:1280px;margin:0 auto;padding:0 28px 40px"><div class="mono" style="font-size:13px;color:#6B6B73">[DATA CONTOH] objek, orang, dan nominal di layar ini dari paparan tumaata atau karangan, bukan data nyata.</div></footer>
 <sc-if value="{{ sb7.on }}" hint-placeholder-val="{{ false }}">
 <aside class="sb7p" aria-labelledby="sb7-h" tabindex="0">
-<div class="sb7h"><div><h2 id="sb7-h">Status backend</h2><p>Dicocokkan dengan kode di main, 31 Des 2026. Layarnya sendiri dibangun mulai Januari.</p></div><button class="sb7x" type="button" onClick="{{ sb7.k }}">Tutup</button></div>
+<div class="sb7h"><div><h2 id="sb7-h">Status backend</h2><p>Dicocokkan dengan kode di main, 2 Jan 2027. Layarnya sendiri dibangun mulai Januari.</p></div><button class="sb7x" type="button" onClick="{{ sb7.k }}">Tutup</button></div>
 <div class="sb7c"><span><i class="sb7d ok"></i>{{sb7.a}} ada</span><span><i class="sb7d adj"></i>{{sb7.s}} sesuaikan</span><span><i class="sb7d new"></i>{{sb7.n}} baru</span></div>
 <ol><sc-for list="{{sb7.isi}}" as="b" hint-placeholder-count="5"><li><i>{{b.no}}</i><span>{{b.t}}</span><span class="sb7k {{b.k}}">{{b.w}}</span><small>{{b.b}}</small></li></sc-for></ol>
 </aside>
@@ -1028,7 +1028,7 @@ class Component extends DCLogic {
     const KS = 'Karyo S. · Kepala Gudang';
     return {
       'DO/2026/00981': { jenis: 'Surat jalan', alur: 'Order ke kas · Surat jalan', mod: 'SAL · Penjualan', judul: 'DO/2026/00981 sudah dikirim ke PT Abadi Sentosa', sub: '8 kompresor dan 20 panel berangkat dari Gudang Cikarang pada 24 Nov 2026.', st: 'Terkirim', tgl: '24 Nov 2026', gd: 'Gudang Cikarang', org: KS, pihak: ['Pelanggan', 'PT Abadi Sentosa'], kep: ['Dikirim'],
-        baris: [[KA, ['KA40-0001'], 'dan 7 lainnya', 8], ['PL-12 Panel listrik 12 jalur', [], '', 20]], waktu: [['24 Nov 09:12', 'Barang keluar dari Gudang Cikarang dan stoknya berkurang'], ['24 Nov 08:30', 'Surat jalan dibuat dari SO/2026/00412']], kait: [['SO/2026/00412', 'Order asal, Rp 412 jt', 'E2-dokumen.dc.html'], AB] },
+        baris: [[KA, ['KA40-0001'], 'dan 7 lainnya', 8], ['PL-12 Panel listrik 12 jalur', [], '', 20]], waktu: [['24 Nov 09:12', 'Barang keluar dari Gudang Cikarang dan stoknya berkurang'], ['24 Nov 08:30', 'Surat jalan dibuat dari SO/2026/00412']], kait: [['SO/2026/00412', 'Order asal, Rp 412 jt', 'E2-dokumen.dc.html'], ['KLT-240981', 'Resi Ekspedisi Kilat, gagal diantar 25 Nov', 'E29-aplikasi-di-layar.dc.html#app'], AB] },
       'GR/2026/00041': { jenis: 'Penerimaan, Cikarang', alur: 'Beli ke bayar · Penerimaan barang', mod: 'PRC · Pembelian', judul: 'GR/2026/00041 diterima di Gudang Cikarang', sub: '30 kompresor dan 10 pompa dari PT Mesin Nusantara diterima pada 12 Nov 2026.', st: 'Diterima', tgl: '12 Nov 2026', gd: 'Gudang Cikarang', org: KS, pihak: ['Pemasok', 'PT Mesin Nusantara'], kep: ['Diterima'],
         baris: [[KA, ['KA40-0001', 'KA40-0310'], 'dan 28 lainnya', 30], ['PA-100 Pompa air', ['100-245'], 'dan 9 lainnya', 10]], waktu: [['12 Nov 14:20', 'Barang diterima dan stoknya bertambah']], kait: [['RTS/2026/00006', '1 kompresor diretur, 20 Nov', '#RTS/2026/00006'], MN] },
       'GR/2026/00042': { jenis: 'Penerimaan, Surabaya', alur: 'Beli ke bayar · Penerimaan barang', mod: 'PRC · Pembelian', judul: 'GR/2026/00042 diterima di Gudang Surabaya', sub: '12 kompresor dan 6 kipas dari PT Mesin Nusantara diterima pada 12 Nov 2026.', st: 'Diterima', tgl: '12 Nov 2026', gd: 'Gudang Surabaya', org: 'Wati L. · Kepala Gudang', pihak: ['Pemasok', 'PT Mesin Nusantara'], kep: ['Diterima'],
@@ -1455,7 +1455,7 @@ class Component extends DCLogic {
         cancel: () => this.setState({ open: false }),
         issue: () => { if (!reader) this.setState({ invoiced: true, open: false }); }
       },
-      terkait: jx.kait.concat(prof === 'c4' ? [] : [[p.cust, prof === 'c12' ? 'Mitra' : 'Pelanggan', 'E12-pelanggan.dc.html']]).map((x) => ({ nm: x[0], ket: x[1], href: x[2] || (this.BRG[x[0]] ? '#' + x[0] : 'E2-dokumen.dc.html') }))
+      terkait: jx.kait.concat(prof === 'c3' ? [['KLT-240981', 'Resi Ekspedisi Kilat, gagal diantar 25 Nov', 'E29-aplikasi-di-layar.dc.html#app'], ['HD/2026/00057', 'Tiket, minta jadwal kirim genset', 'A5-tiket-sla.dc.html']] : []).concat(prof === 'c4' ? [] : [[p.cust, prof === 'c12' ? 'Mitra' : 'Pelanggan', 'E12-pelanggan.dc.html']]).map((x) => ({ nm: x[0], ket: x[1], href: x[2] || (this.BRG[x[0]] ? '#' + x[0] : 'E2-dokumen.dc.html') }))
     };
   }
 }
@@ -1464,6 +1464,7 @@ class Component extends DCLogic {
   const P = Component.prototype, asli = P.renderVals, KATA = { ok: 'Ada', adj: 'Sesuaikan', new: 'Baru' };
   const ISI = [["ok", "Order, kirim sebagian, sisa dilepas, dan tanggal janji", "/sales/orders/:id/fulfillment, /close-rest, /dates"],
     ["ok", "Barang, surat jalan, faktur, dan pembayaran yang terhubung dengan order", "/documents/chain"],
+    ["ok", "Tiket, pemeriksaan, penarikan, dan nomor dari aplikasi luar di Terkait, hanya yang boleh dibaca", "/documents/chain (ADR-0314, ADR-0315)"],
     ["ok", "Terbitkan faktur per pengiriman, gabungan sebulan, atau potong uang muka", "/billing/invoices, /billing/combined-invoices (ADR-0200)"],
     ["adj", "Faktur pajak: berkas Coretax dan nomornya sudah ada. Untuk uang muka masih diisi di Coretax", "/localization-id/tax-invoices (ADR-0206)"],
     ["ok", "Templat cetak dan versi yang dibekukan saat terbit", "/billing/print-layouts/customer-invoice"],

@@ -399,7 +399,8 @@ PUT /application-reports
 | `attention` | `low`, `medium`, or `high` opens the situation `application_report`. Without it, that one is resolved. |
 
 `POST /application-reports/withdrawal` with the kind, the number, and `asOf` takes a report back. Situations follow with the next detection,
-within five minutes. An application can have 500 reports that ask for somebody at the same time.
+within five minutes. An application can have 500 reports that ask for somebody at the same time. When an administrator removes the
+application, its last reports stay beside their documents without a link, and its situations are resolved.
 
 ## AsyncAPI Role
 

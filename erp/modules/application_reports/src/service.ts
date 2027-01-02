@@ -75,7 +75,9 @@ const make = Effect.gen(function* () {
     const reach = yield* authorization.legalEntityReach({ principal, tenantId, capability })
 
     const application = isApplication(principal)
-      ? (yield* reporters.list(tenantId)).find(({ id }) => id === principal.userAccountId)
+      ? (yield* reporters.list(tenantId)).find(
+          ({ id, removed }) => !removed && id === principal.userAccountId,
+        )
       : undefined
 
     return application === undefined

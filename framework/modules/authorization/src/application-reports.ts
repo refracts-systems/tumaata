@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull } from "drizzle-orm"
+import { asc, eq } from "drizzle-orm"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
@@ -19,17 +19,19 @@ export const ApplicationReportRules = Context.Service<{
   readonly flows: ReadonlyArray<string>
 }>("tumaata/ApplicationReportRules")
 
-/** An installed application, and the kinds of reports that its approved manifest declares. */
+/** An application, and the kinds of reports that its approved manifest declares. */
 export interface ApplicationReporter {
   readonly id: string
   readonly name: string
+  /** An administrator ended it: what it reported stays, and nothing new comes. */
+  readonly removed: boolean
   readonly opensAt: string | undefined
   readonly reports: ReadonlyArray<ApplicationReportKind>
 }
 
 const operation = "authorization.application.reporters"
 
-/** The applications that are installed now; what a removed one reported is not shown any more. */
+/** The applications of a tenant that declare reports, those that were removed too. */
 export const ApplicationReporters = Context.Service<{
   readonly list: (
     tenantId: string,
@@ -45,16 +47,22 @@ export const ApplicationReportersLive = Layer.effect(
       const rows = yield* database.query(
         (db) =>
           db
-            .select({ id: applications.id, manifest: applications.manifest })
+            .select()
             .from(applications)
-            .where(and(eq(applications.tenantId, tenantId), isNull(applications.removedAt)))
+            .where(eq(applications.tenantId, tenantId))
             .orderBy(asc(applications.id)),
         operation,
       )
 
-      const found = yield* Effect.forEach(rows, ({ id, manifest }) =>
+      const found = yield* Effect.forEach(rows, ({ id, manifest, removedAt }) =>
         Schema.decodeUnknownEffect(ApplicationManifest)(manifest).pipe(
-          Effect.map(({ name, opensAt, reports = [] }) => ({ id, name, opensAt, reports })),
+          Effect.map(({ name, opensAt, reports = [] }) => ({
+            id,
+            name,
+            removed: removedAt !== null,
+            opensAt,
+            reports,
+          })),
           Effect.mapError((cause) => new DatabaseFailure({ operation, cause })),
         ),
       )

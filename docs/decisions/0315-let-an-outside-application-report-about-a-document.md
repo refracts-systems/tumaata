@@ -48,8 +48,9 @@ build. An application runs elsewhere, may be slow or gone, and is trusted with n
    manifest. How long it may wait, who is told next, and who follows stay with tumaata (ADR-0129), so an application cannot call
    the director. At most 500 reports of one application ask at the same time.
 
-8. **Removal ends everything at once.** The key stops, the reports are shown no more, and the next detection resolves their situations. The
-   rows stay, because situations of the past name them. Installing it again starts anew.
+8. **Removal ends the work, and keeps the record.** The key stops at once, and the next detection resolves the situations. The last report stays
+   beside its document, without a link and marked as `removed`: a receipt number matters after the courier was changed. Installing the application again
+   starts anew.
 
 9. **Only an application reports.** A person who holds the right to record is refused, so nobody can write in the name of a courier.
 

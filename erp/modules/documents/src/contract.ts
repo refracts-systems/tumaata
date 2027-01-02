@@ -76,6 +76,8 @@ export const ObjectOrigin = Schema.Struct({
   kind: Schema.Struct({ id: Schema.String, en: Schema.String }),
   /** Where it opens there, on the server that an administrator approved. */
   link: Schema.NullOr(Schema.String),
+  /** The application was removed, so this says how it was then. */
+  removed: Schema.Boolean,
 })
 
 export type ObjectOrigin = Schema.Schema.Type<typeof ObjectOrigin>

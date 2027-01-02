@@ -261,6 +261,7 @@ it.live.skipIf(databaseUrl === undefined)(
               application: "Kurir Cepat",
               kind: { id: "Resi", en: "Shipment" },
               link: "https://kurir.example.com/resi/KC-0001",
+              removed: false,
             },
           }
 
@@ -412,7 +413,7 @@ it.live.skipIf(databaseUrl === undefined)(
 
           assert.isNull((yield* chainOf(seller))[0]?.origin?.link)
 
-          // ---- Removed: its reports are gone, and so is what they asked.
+          // ---- Removed: the receipt stays with the order, without a link, and asks for nobody.
 
           yield* applications.remove({
             ...admin,
@@ -421,8 +422,12 @@ it.live.skipIf(databaseUrl === undefined)(
           })
           yield* lookAgain
 
-          assert.deepStrictEqual(yield* chainOf(seller), [])
-          assert.deepStrictEqual(yield* foundBy(seller, "pembeli"), [])
+          assert.deepStrictEqual((yield* chainOf(seller))[0]?.origin, {
+            ...shown.origin,
+            link: null,
+            removed: true,
+          })
+          assert.lengthOf(yield* foundBy(seller, "pembeli"), 1)
           assert.deepStrictEqual(yield* open, [])
           assert.strictEqual(yield* reasonOf({}), "AuthorizationDenied")
         }).pipe(Effect.provide(erpChainLayers(client, [], authorization)))

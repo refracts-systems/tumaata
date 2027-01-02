@@ -4,6 +4,7 @@ import * as Effect from "effect/Effect"
 import { reports, reportSearchText } from "../../../../db/schema/application_reports.ts"
 import { Database, wordsMatch } from "../../../../framework/foundation/mod.ts"
 import {
+  type ApplicationReporter,
   ApplicationReporters,
   ApplicationReportRules,
   AuthorizationService,
@@ -53,15 +54,14 @@ const makeReading = Effect.gen(function* () {
     return things.length === 0 ? null : and(own, or(...things))
   })
 
-  /** What installed applications say now, of the kinds that their manifests still declare. */
+  /** What these applications last said, of the kinds that their manifests still declare. */
   const read = Effect.fnUntraced(function* (
     scope: ObjectScope,
+    applications: ReadonlyArray<ApplicationReporter>,
     limit: number | undefined,
     ...conditions: ReadonlyArray<SQL | undefined>
   ) {
-    const installed = yield* reporters.list(scope.tenantId)
-
-    if (installed.length === 0) return []
+    if (applications.length === 0) return []
 
     const seen = yield* visible(scope)
 
@@ -76,7 +76,7 @@ const makeReading = Effect.gen(function* () {
             eq(reports.tenantId, scope.tenantId),
             isNull(reports.withdrawnAt),
             or(
-              ...installed.map((application) =>
+              ...applications.map((application) =>
                 and(
                   eq(reports.applicationId, application.id),
                   inArray(
@@ -96,7 +96,7 @@ const makeReading = Effect.gen(function* () {
     }, "application_reports.report.list")
 
     return rows.map((row) => {
-      const application = installed.find(({ id }) => id === row.applicationId)!
+      const application = applications.find(({ id }) => id === row.applicationId)!
 
       return {
         row,
@@ -106,10 +106,26 @@ const makeReading = Effect.gen(function* () {
     })
   })
 
-  return { read }
+  return {
+    readAll: (scope: ObjectScope, limit: number, ...conditions: ReadonlyArray<SQL | undefined>) =>
+      Effect.flatMap(reporters.list(scope.tenantId), (all) =>
+        read(scope, all, limit, ...conditions),
+      ),
+    /** What a removed application asked for, nobody can answer any more. */
+    readAsking: (scope: ObjectScope, legalEntityId: string) =>
+      Effect.flatMap(reporters.list(scope.tenantId), (all) =>
+        read(
+          scope,
+          all.filter(({ removed }) => !removed),
+          undefined,
+          eq(reports.legalEntityId, legalEntityId),
+          isNotNull(reports.attention),
+        ),
+      ),
+  }
 })
 
-type Entry = Effect.Success<ReturnType<Effect.Success<typeof makeReading>["read"]>>[number]
+type Entry = Effect.Success<ReturnType<Effect.Success<typeof makeReading>["readAll"]>>[number]
 
 const entryOf = ({ row, application, kind }: Entry) => ({
   id: row.id,
@@ -123,23 +139,24 @@ const entryOf = ({ row, application, kind }: Entry) => ({
     application: application.name,
     kind: kind.words,
     // An administrator can approve another server later, and then an older link leads nowhere.
-    link: linkOn(application.opensAt, row.link) ?? null,
+    link: application.removed ? null : (linkOn(application.opensAt, row.link) ?? null),
+    removed: application.removed,
   },
   documentId: row.aboutId,
 })
 
 /** Shows reports beside what they are about, in the search, and by reference (ADR-0314, ADR-0315). */
 export const ReportObjectsLive = contributeObjects(
-  Effect.map(makeReading, ({ read }): ReadonlyArray<ObjectSource> => [
+  Effect.map(makeReading, ({ readAll }): ReadonlyArray<ObjectSource> => [
     {
       type: ReportType,
       find: (scope, ids) =>
-        Effect.map(read(scope, ids.length, inArray(reports.id, [...ids])), (found) =>
+        Effect.map(readAll(scope, ids.length, inArray(reports.id, [...ids])), (found) =>
           found.map(entryOf),
         ),
       search: ({ legalEntityId, ...scope }, { text, limit }) =>
         Effect.map(
-          read(
+          readAll(
             scope,
             limit,
             eq(reports.legalEntityId, legalEntityId),
@@ -148,7 +165,7 @@ export const ReportObjectsLive = contributeObjects(
           (found) => found.map(entryOf),
         ),
       about: (scope, { documentIds, limit }) =>
-        Effect.map(read(scope, limit, inArray(reports.aboutId, [...documentIds])), (found) =>
+        Effect.map(readAll(scope, limit, inArray(reports.aboutId, [...documentIds])), (found) =>
           found.map(entryOf),
         ),
     },
@@ -157,17 +174,12 @@ export const ReportObjectsLive = contributeObjects(
 
 /** Every report that asks for somebody is a situation, until it stops asking (ADR-0315). */
 export const ReportSituationSourceLive = contributeSituations(
-  Effect.map(makeReading, ({ read }): ReadonlyArray<SituationSource> => [
+  Effect.map(makeReading, ({ readAsking }): ReadonlyArray<SituationSource> => [
     {
       type: "application_report",
       read: ({ principal, tenantId, legalEntityId }) =>
         Effect.map(
-          read(
-            { principal, tenantId },
-            undefined,
-            eq(reports.legalEntityId, legalEntityId),
-            isNotNull(reports.attention),
-          ),
+          readAsking({ principal, tenantId }, legalEntityId),
           (found) =>
             new Map(
               found.map(({ row, kind }): [string, Finding] => [
