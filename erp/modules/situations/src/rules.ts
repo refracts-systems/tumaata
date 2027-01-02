@@ -25,6 +25,7 @@ export const LegalEntitySituationTypes = [
   "delivery_late",
   "arrival_late",
   "lot_date_near",
+  "application_report",
   ...ExtensionLegalEntitySituationTypes,
 ] as const
 
@@ -137,6 +138,8 @@ export const NextSteps = {
     readCapability: "inventory.stock.read",
     messageCode: "situations.next_step.open_lots_near_date",
   },
+  // A report has no screen yet: the application's own link opens it (ADR-0315).
+  application_report: null,
   duty_exception_ending: {
     targetType: "authorization.duty_exception",
     readCapability: "authorization.duty_rule.read",
@@ -271,6 +274,8 @@ const flows = {
   delivery_late: "order_to_cash",
   arrival_late: "procure_to_pay",
   lot_date_near: "stock",
+  // The manifest of the application names it (ADR-0315).
+  application_report: null,
   duty_exception_ending: "access",
   access_review_due: "access",
   access_review_unanswered: "access",

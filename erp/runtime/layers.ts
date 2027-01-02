@@ -17,6 +17,7 @@ import {
   ApplicationAdmissionLive,
   ApplicationEvents,
   ApplicationListenersLive,
+  ApplicationReportersLive,
   ApplicationsLive as ApplicationsServiceLayer,
   EmergencyAdmissionLive,
   EmergencySignInLive as EmergencySignInServiceLayer,
@@ -186,6 +187,11 @@ import {
   PaymentPromiseLive,
   ReminderLive,
 } from "../modules/communication/mod.ts"
+import {
+  ApplicationReportsLive,
+  ReportObjectsLive,
+  ReportSituationSourceLive,
+} from "../modules/application_reports/mod.ts"
 import { InsightsLive } from "../modules/insights/mod.ts"
 import {
   CurrencyReaderLive,
@@ -201,6 +207,7 @@ import {
 import { OnboardingLive } from "../modules/onboarding/mod.ts"
 import { approvalSubjectsOf, ExtensionContributionsLive } from "./extensions.ts"
 import { objectTypes } from "./objects.ts"
+import { ApplicationReportRulesLive } from "./application-reports.ts"
 import { ErpExtensionServicesLive } from "./extensions.gen.ts"
 import { XlsxReaderLive } from "./spreadsheet/xlsx-reader.ts"
 
@@ -264,7 +271,15 @@ export const serviceLayers = (
   })
 
   const ApplicationsLive = ApplicationsServiceLayer.pipe(
-    Layer.provide(Layer.merge(GrantRequirements, ApplicationEventsLive)),
+    Layer.provide(
+      Layer.mergeAll(GrantRequirements, ApplicationEventsLive, ApplicationReportRulesLive),
+    ),
+  )
+
+  const ReporterRequirements = Layer.mergeAll(
+    BusinessRequirements,
+    ApplicationReportRulesLive,
+    ApplicationReportersLive.pipe(Layer.provide(DatabaseLive)),
   )
 
   const ApplicationDeliveriesLive = ApplicationDeliveriesServiceLayer.pipe(
@@ -329,6 +344,12 @@ export const serviceLayers = (
         WorkingCalendarServiceLive,
       ),
     ),
+  )
+
+  // The things that other modules show beside documents: those of extensions, and what applications report.
+  const ObjectSourcesLive = ReportObjectsLive.pipe(
+    Layer.provide(ContributionsLive),
+    Layer.provide(ReporterRequirements),
   )
 
   const PartyLive = PartyServiceLayer.pipe(
@@ -743,9 +764,13 @@ export const serviceLayers = (
         ApprovalServiceLive,
         PartyLive,
         ExchangeRateServiceLive,
-        ContributionsLive,
+        ObjectSourcesLive,
       ),
     ),
+  )
+
+  const ApplicationReportServiceLive = ApplicationReportsLive.pipe(
+    Layer.provide(Layer.merge(ReporterRequirements, DocumentsServiceLive)),
   )
 
   const DocumentSearchServiceLive = DocumentSearchLive.pipe(
@@ -755,7 +780,7 @@ export const serviceLayers = (
         BillListServiceLive,
         DocumentListsLive,
         StockKeepingServiceLive,
-        ContributionsLive,
+        ObjectSourcesLive,
       ),
     ),
   )
@@ -807,10 +832,11 @@ export const serviceLayers = (
           Layer.provide(StockSituationSourceLive),
           Layer.provide(PaymentPromiseSituationSourceLive),
           Layer.provide(AccessSituationSourcesLive),
+          Layer.provide(ReportSituationSourceLive),
           Layer.provide(ContributionsLive),
           Layer.provide(
             Layer.mergeAll(
-              BusinessRequirements,
+              ReporterRequirements,
               DutyRulesLive,
               AccessReviewsLive,
               AccessRequestsLive,
@@ -980,6 +1006,7 @@ export const serviceLayers = (
     ReminderServiceLive,
     PaymentPromiseServiceLive,
     InsightsServiceLive,
+    ApplicationReportServiceLive,
     OrgUnitServiceLive,
     RegisteredPlaceServiceLive,
     LegalEntityDayServiceLive,

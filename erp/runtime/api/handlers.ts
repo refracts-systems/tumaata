@@ -175,7 +175,7 @@ export const toCoreApiError = (error: CoreApiFailure) =>
           new ApiConflict({
             code: error.reason,
             capabilities: error.capabilities,
-            ...omitUndefined({ events: error.events }),
+            ...omitUndefined({ events: error.events, reports: error.reports }),
           })
         : coreApiMapping.toApiError(error)
 

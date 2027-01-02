@@ -177,6 +177,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             amount: "30.00",
             currency: "IDR",
             date: null,
+            origin: null,
           }
 
           const request = { type: "approvals.request", id: drafted.approval!.id }

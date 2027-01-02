@@ -37,6 +37,7 @@ export default defineConfig({
     "approvals",
     "situations",
     "insights",
+    "application_reports",
     "communication",
     "custom_fields",
     "print_layouts",

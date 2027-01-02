@@ -6,6 +6,7 @@
 - Amends: ADR-0107 (what a chain says), ADR-0300 (decision 1: which lists are asked)
 - Compatible with: ADR-0015, ADR-0027, ADR-0134, ADR-0202, ADR-0309, ADR-0313
 - Supersedes: None
+- Amended by: ADR-0315 (a thing can come from an outside application, and then says so)
 - Superseded by: None
 - Changes: `docs/architecture/search-architecture.md`, `extensions/README.md`
 

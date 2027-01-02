@@ -181,6 +181,8 @@ export const CapabilityIds = [
   "situations.flow.supervise",
   "situations.calendar.configure",
   "insights.kpi_target.set",
+  "application_reports.report.record",
+  "application_reports.report.read",
   "onboarding.import.stage",
   "onboarding.import.read",
   "onboarding.import.rehearse",
@@ -281,6 +283,7 @@ export const CapabilityOwner = Schema.Literals([
   "onboarding",
   "situations",
   "insights",
+  "application_reports",
   "features",
   "communication",
 ])
@@ -808,6 +811,14 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
     "legal_entity",
   ]),
   definition("insights.kpi_target.set", "insights", "kpi_target", "set", [
+    "tenant",
+    "legal_entity",
+  ]),
+  definition("application_reports.report.record", "application_reports", "report", "record", [
+    "tenant",
+    "legal_entity",
+  ]),
+  definition("application_reports.report.read", "application_reports", "report", "read", [
     "tenant",
     "legal_entity",
   ]),

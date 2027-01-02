@@ -68,6 +68,12 @@ export const SituationTypeWords = {
     definition:
       "A warehouse holds usable units of a lot that soon expires or has to be tested again, or whose day has passed. Selling, testing, blocking, or removing them ends it.",
   },
+  application_report: {
+    id: "Laporan aplikasi perlu dilihat",
+    en: "Application report needs a look",
+    definition:
+      "An installed application says that somebody has to look at what it reported about a document, such as a parcel that is held. The application ends it by saying that it is over.",
+  },
   duty_exception_ending: {
     id: "Pengecualian tugas berakhir",
     en: "Duty exception ending",

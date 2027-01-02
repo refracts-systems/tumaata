@@ -12,6 +12,7 @@ import { billingState, paymentState } from "./chain.ts"
 import {
   type CommonFailure,
   type DocumentReference,
+  type ObjectOrigin,
   type ReferencedDocument,
   ReferencesInput,
 } from "./contract.ts"
@@ -62,9 +63,10 @@ type Target = { readonly type: string; readonly id: string }
 type Resolution = Target | "denied" | "missing"
 
 /** A document before Party names its party and Accounting its currency. */
-type Found = Omit<ReferencedDocument, "party" | "name"> & {
+type Found = Omit<ReferencedDocument, "party" | "name" | "origin"> & {
   readonly relationshipId: string | null
   readonly name?: string | null
+  readonly origin?: ObjectOrigin
 }
 
 /** The rows of an owner that allows the caller, or null from one that does not. */
@@ -104,8 +106,8 @@ const partyOf = (document: Found, book: PartyBook): PartyEntry | null =>
 
 /** Sales names its own customers; for the other owners the name comes from Party. */
 const withParty = (document: Found, book: PartyBook): ReferencedDocument => {
-  const { relationshipId: _, name = null, ...rest } = document
-  const found = { ...rest, name }
+  const { relationshipId: _, name = null, origin = null, ...rest } = document
+  const found = { ...rest, name, origin }
 
   if (found.partyName !== null) return { ...found, party: "shown" }
 

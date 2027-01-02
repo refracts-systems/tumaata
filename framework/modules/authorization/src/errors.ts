@@ -351,8 +351,14 @@ export class ApplicationRefused extends Schema.TaggedError<ApplicationRefused>()
       "ApplicationEventNotOffered",
       /** It listens to events about what it does not ask to read. */
       "ApplicationEventNeedsScope",
+      /** It reports about a thing, or for a flow, that tumaata does not know. */
+      "ApplicationReportNotOffered",
+      /** It reports without asking to record that, or to read what it is about. */
+      "ApplicationReportNeedsScope",
     ]),
     capabilities: Schema.Array(Capability),
     events: Schema.optionalKey(Schema.Array(Schema.String)),
+    /** The things and flows of its reports that are refused. */
+    reports: Schema.optionalKey(Schema.Array(Schema.String)),
   },
 ) {}

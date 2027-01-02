@@ -352,4 +352,13 @@ export {
   eventName,
 } from "./src/application-events.ts"
 
+export {
+  type ApplicationReporter,
+  ApplicationReporters,
+  ApplicationReportersLive,
+  ApplicationReportRules,
+} from "./src/application-reports.ts"
+
+export { isApplication } from "./src/application-grants.ts"
+
 export { AuthorizationObjects } from "./src/objects.ts"

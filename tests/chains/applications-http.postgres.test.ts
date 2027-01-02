@@ -59,11 +59,16 @@ it.live.skipIf(databaseUrl === undefined)(
           ({ dispose }) => Effect.promise(dispose),
         )
 
-        const call = (token: string, path: string, body?: Schema.Json) =>
+        const call = (
+          token: string,
+          path: string,
+          body?: Schema.Json,
+          method = body === undefined ? "GET" : "POST",
+        ) =>
           Effect.promise(() =>
             handler(
               new Request(`http://localhost${path}`, {
-                method: body === undefined ? "GET" : "POST",
+                method,
                 headers: {
                   authorization: `Bearer ${token}`,
                   "x-tenant-id": tenantId,
@@ -148,9 +153,56 @@ it.live.skipIf(databaseUrl === undefined)(
           events: ["sales.order.confirmed@1"],
         })
 
+        // What it reports, with its own key (ADR-0315).
+        const courier = yield* call(admin, "/applications", {
+          ...approval,
+          manifest: {
+            ...approval.manifest,
+            id: "kurir_lapor",
+            scopes: ["sales.order.read", "application_reports.report.record"],
+            reports: [
+              {
+                kind: "shipment",
+                words: { id: "Resi", en: "Shipment" },
+                about: ["sales.order"],
+                flow: "order_to_cash",
+              },
+            ],
+          },
+        })
+
+        const courierId = (yield* read(Schema.Struct({ id: Schema.String }), courier)).id
+        const Code = Schema.Struct({ code: Schema.String })
+
+        const report = (method: string, path: string, body: Schema.JsonObject) =>
+          Effect.gen(function* () {
+            const response = yield* call(yield* key.sign(courierId), path, body, method)
+
+            return [response.status, (yield* read(Code, response)).code]
+          })
+
+        const shipment = { kind: "shipment", number: "KC/1", asOf: "2027-01-01T03:00:00.000Z" }
+        const about = { about: { type: "sales.order", id }, state: "Dikirim" }
+
+        assert.deepStrictEqual(
+          yield* report("PUT", "/application-reports", { ...shipment, ...about }),
+          [404, "ReportAboutNotFound"],
+        )
+        assert.deepStrictEqual(
+          yield* report("PUT", "/application-reports", { ...shipment, ...about, kind: "parcel" }),
+          [409, "ReportKindNotDeclared"],
+        )
+        assert.deepStrictEqual(yield* report("POST", "/application-reports/withdrawal", shipment), [
+          404,
+          "ReportNotFound",
+        ])
+
         const history = yield* call(admin, "/rule-changes?rule=authorization.application")
         const changes = Schema.Array(Schema.Struct({ subject: Schema.String }))
-        assert.deepStrictEqual(yield* read(changes, history), [{ subject: "kurir_cepat" }])
+        assert.deepStrictEqual(yield* read(changes, history), [
+          { subject: "kurir_lapor" },
+          { subject: "kurir_cepat" },
+        ])
 
         const removal = { reason: "Ganti kurir" }
         const removed = yield* call(admin, `/applications/${id}/removal`, removal)

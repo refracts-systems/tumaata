@@ -16,6 +16,7 @@ const closedOwners = new Set([
  * still confirms. None pays, posts, moves stock, or approves.
  */
 const changes: ReadonlyArray<Capability> = [
+  "application_reports.report.record",
   "party.create",
   "party.party_address.add",
   "party.party_contact.add",

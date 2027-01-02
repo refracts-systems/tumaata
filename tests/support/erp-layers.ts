@@ -8,6 +8,7 @@ import {
   AccessRequestsLive,
   MemberWorkLive,
   AccessReviewsLive,
+  ApplicationReportersLive,
   AuthorizationService,
   type AuthorizationServiceContract,
   DutyRulesLive,
@@ -75,6 +76,12 @@ import {
   SituationsLive,
   WorkingCalendarLive,
 } from "../../erp/modules/situations/mod.ts"
+import {
+  ApplicationReportsLive,
+  ReportObjectsLive,
+  ReportSituationSourceLive,
+} from "../../erp/modules/application_reports/mod.ts"
+import { ApplicationReportRulesLive } from "../../erp/runtime/application-reports.ts"
 import { InsightsLive } from "../../erp/modules/insights/mod.ts"
 import {
   CurrencyReaderLive,
@@ -480,7 +487,13 @@ export const erpChainLayers = (
     ),
   )
 
-  const objectSources = objects.pipe(Layer.provide(platform))
+  const reporters = Layer.mergeAll(
+    platform,
+    ApplicationReportRulesLive,
+    ApplicationReportersLive.pipe(Layer.provide(database)),
+  )
+
+  const objectSources = ReportObjectsLive.pipe(Layer.provide(objects), Layer.provide(reporters))
 
   const documents = DocumentsLive.pipe(
     Layer.provide(
@@ -498,6 +511,10 @@ export const erpChainLayers = (
         objectSources,
       ),
     ),
+  )
+
+  const applicationReports = ApplicationReportsLive.pipe(
+    Layer.provide(Layer.merge(reporters, documents)),
   )
 
   const documentSearch = DocumentSearchLive.pipe(
@@ -566,10 +583,11 @@ export const erpChainLayers = (
     Layer.provide(RecallSituationSourceLive),
     Layer.provide(PaymentPromiseSituationSourceLive),
     Layer.provide(AccessSituationSourcesLive),
+    Layer.provide(ReportSituationSourceLive),
     Layer.provide(NoSituationSourcesLive),
     Layer.provide(
       Layer.mergeAll(
-        platform,
+        reporters,
         duties,
         reviews,
         requests,
@@ -668,6 +686,7 @@ export const erpChainLayers = (
     purchasing,
     documentSearch,
     documents,
+    applicationReports,
     jobEnqueuer,
     situations,
     governance,

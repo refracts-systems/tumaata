@@ -2,6 +2,11 @@
 import type { ModuleManifest } from "../../framework/modules/module/mod.ts"
 import { AccountingHttpGroup, AccountingHttpHandlers } from "../modules/accounting/http.ts"
 import { AccountingModule } from "../modules/accounting/mod.ts"
+import {
+  ApplicationReportsHttpGroup,
+  ApplicationReportsHttpHandlers,
+} from "../modules/application_reports/http.ts"
+import { ApplicationReportsModule } from "../modules/application_reports/mod.ts"
 import { BillingHttpGroup, BillingHttpHandlers } from "../modules/billing/http.ts"
 import { BillingModule } from "../modules/billing/mod.ts"
 import { CommunicationHttpGroup, CommunicationHttpHandlers } from "../modules/communication/http.ts"
@@ -45,6 +50,7 @@ import { QualityModule } from "../../extensions/quality/mod.ts"
 /** The installed ERP modules and extensions. */
 export const ErpModules: ReadonlyArray<ModuleManifest> = [
   AccountingModule,
+  ApplicationReportsModule,
   BillingModule,
   CommunicationModule,
   DocumentsModule,
@@ -68,6 +74,7 @@ export const ErpModules: ReadonlyArray<ModuleManifest> = [
 /** HttpApi groups the runtime composes into TumaataApi. */
 export const ErpHttpGroups = [
   AccountingHttpGroup,
+  ApplicationReportsHttpGroup,
   BillingHttpGroup,
   CommunicationHttpGroup,
   DocumentsHttpGroup,
@@ -91,6 +98,7 @@ export const ErpHttpGroups = [
 /** Handler layers for ErpHttpGroups. */
 export const ErpHttpHandlers = [
   AccountingHttpHandlers,
+  ApplicationReportsHttpHandlers,
   BillingHttpHandlers,
   CommunicationHttpHandlers,
   DocumentsHttpHandlers,
