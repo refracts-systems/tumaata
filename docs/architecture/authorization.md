@@ -101,6 +101,8 @@ An outside application is no member ([ADR-0311](../decisions/0311-let-an-outside
 only what an administrator approved from its manifest, in the whole tenant or in some legal entities. It is never in a list of holders, and no
 role, team, or direct grant reaches it. What an application can be given at all is the list in
 `framework/modules/authorization/src/application-capabilities.ts`, which leaves out paying, posting, stock, approvals, and access.
+An extension names its own in its manifest
+([ADR-0317](../decisions/0317-answer-who-wrote-a-letter-and-take-work-from-outside.md)).
 `GET /applications` shows the last day it used each capability.
 
 An application that acts for a person may do only what both may do

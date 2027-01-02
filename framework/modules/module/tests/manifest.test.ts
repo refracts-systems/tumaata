@@ -226,6 +226,12 @@ describe("module registry", () => {
     assert.match(withLimits({ "royalty.other.read": ["legal_entity"] })[0] ?? "", /undeclared/)
     assert.match(withLimits({ "royalty.statement.read": ["warehouse"] })[0] ?? "", /legal entity/)
 
+    const offering = (...applicationChanges: ReadonlyArray<string>) =>
+      failuresOf([{ ...royalty, adds: { applicationChanges } }])
+
+    assert.deepStrictEqual(offering("royalty.statement.read"), [])
+    assert.match(offering("royalty.statement.pay")[0] ?? "", /offers undeclared/)
+
     const clerk = { key: "clerk", scope: "tenant", versions: [[]] } as const
     assert.match(
       failuresOf([{ ...royalty, adds: { roles: [clerk] } }])[0] ?? "",

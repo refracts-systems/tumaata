@@ -580,6 +580,21 @@ export const SalesPipelineFacts = Schema.Struct({
   ),
 })
 
+/** Customers with exactly this address, and those that one of these parties is. */
+export const FindCustomersInput = Schema.Struct({
+  ...ScopedInput,
+  email: Schema.String.check(Schema.isMaxLength(320)),
+  partyIds: Schema.Array(Uuid).check(Schema.isMaxLength(100)),
+})
+
+export const FoundCustomer = Schema.Struct({
+  id: Uuid,
+  name: Schema.String,
+  /** Null, as its legal entity, for a customer without a Party role. */
+  partyId: Schema.NullOr(Uuid),
+  legalEntityId: Schema.NullOr(Uuid),
+})
+
 export const SalesStageInput = Schema.Struct({
   ...ScopedInput,
   legalEntityId: Uuid,
@@ -760,6 +775,10 @@ export interface SalesDocumentService
   readonly findReferences: (
     input: Schema.Codec.Encoded<typeof FindReferencesInput>,
   ) => Effect.Effect<ReadonlyArray<DocumentFacts>, CommonFailure>
+  /** At most 50 customers in the legal entities of the caller, by name (ADR-0317). */
+  readonly findCustomers: (
+    input: Schema.Codec.Encoded<typeof FindCustomersInput>,
+  ) => Effect.Effect<ReadonlyArray<Schema.Schema.Type<typeof FoundCustomer>>, CommonFailure>
   /** The stages of the quotations, orders, and deliveries of one legal entity. */
   readonly getPipelineFacts: (
     input: Schema.Codec.Encoded<typeof PipelineFactsInput>,

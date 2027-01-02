@@ -6,6 +6,7 @@
 - Amends: ADR-0309 (the closed lists no longer name an extension)
 - Compatible with: ADR-0031, ADR-0094, ADR-0180, ADR-0187, ADR-0199, ADR-0202
 - Supersedes: None
+- Amended by: ADR-0317 (an extension declares what it offers to outside applications)
 - Superseded by: None
 - Changes: `extensions/README.md`
 

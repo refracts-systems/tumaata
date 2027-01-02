@@ -35,6 +35,14 @@ A ticket takes the next gapless `HD/<fiscal year>/<value>` number of its legal e
 the one of its resolution clock (`HD-SLA-1`). A ticket past its due instant and not resolved is `breached`
 in the queue, which orders open tickets by due instant.
 
+### `HD-SRC-1` One letter gives one ticket
+
+An outside application may create tickets, in its own name or for a person who agreed
+([ADR-0317](../../docs/decisions/0317-answer-who-wrote-a-letter-and-take-work-from-outside.md)). A ticket keeps that application as
+its `source`, with the `sourceReference` the application gave, such as the `Message-ID` of a letter. The same
+application with the same reference again gets the first ticket unchanged, and no number is used. A caller who may not read that
+ticket is refused and learns only that there is one. Nobody else can name a source.
+
 ### `HD-SLA-1` Two clocks measure a ticket in service time
 
 A ticket starts a first response clock and a resolution clock. A clock is a list of segments, each

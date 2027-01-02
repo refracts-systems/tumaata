@@ -29,6 +29,7 @@ import type {
   TicketCustomerRefused,
   TicketInvalidState,
   TicketNotFound,
+  TicketSourceRefused,
   TicketSubjectRefused,
   TicketTierInvalid,
 } from "./errors.ts"
@@ -101,6 +102,10 @@ export const Ticket = Schema.Struct({
   customerId: Schema.NullOr(Uuid),
   subjectType: Schema.NullOr(Schema.String),
   subjectId: Schema.NullOr(Uuid),
+  /** The outside application that made it, or null for a ticket made in tumaata. */
+  source: Schema.NullOr(
+    Schema.Struct({ applicationId: Uuid, reference: Schema.NullOr(Schema.String) }),
+  ),
   createdAt: InstantString,
 })
 
@@ -155,6 +160,11 @@ export const CreateTicketInput = Schema.Struct({
   /** A document the work is about, for context. An approval is refused. */
   subjectType: Schema.optionalKey(Schema.String),
   subjectId: Schema.optionalKey(Uuid),
+  /**
+   * What an outside application calls the thing that this is made from, such as the `Message-ID` of a
+   * letter. The same one again answers with the first ticket (ADR-0317).
+   */
+  sourceReference: Schema.optionalKey(TrimmedText(1_000)),
 }).check(
   Schema.makeFilter(
     ({ priority, impact, urgency }) =>
@@ -422,7 +432,10 @@ type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
 export interface HelpdeskService extends ServiceAgreements, TicketReturns, TicketTime {
   readonly createTicket: (
     input: Schema.Codec.Encoded<typeof CreateTicketInput>,
-  ) => Effect.Effect<Ticket, TicketCustomerRefused | TicketSubjectRefused | CommonFailure>
+  ) => Effect.Effect<
+    Ticket,
+    TicketCustomerRefused | TicketSourceRefused | TicketSubjectRefused | CommonFailure
+  >
   readonly getTicket: (
     input: Schema.Codec.Encoded<typeof TicketQueryInput>,
   ) => Effect.Effect<Ticket, TicketNotFound | CommonFailure>

@@ -40,6 +40,7 @@ const inputs = {
   "GET /billing/documents": { query: ofEntity },
   "GET /billing/open-items": { query: `${ofEntity}&side=receivable&asOf=${day}` },
   "GET /documents/chain": { query: `?documentType=sales.order&documentId=${id}` },
+  "GET /documents/correspondents": { query: "?email=rina@toko.test" },
   "GET /documents/lookup": { query: "?number=SO-1" },
   "GET /documents/search": { query: `${ofEntity}&text=toko` },
   "GET /documents/customers/:id/position": { query: ofEntity },
@@ -78,6 +79,7 @@ const inputs = {
     body: { receivedOn: day, receivedBy: "Rina", differences: [] },
   },
   "POST /sales/orders/:id/dates": { body: { kind: "promised", dueOn: day } },
+  "POST /helpdesk/tickets": { body: { legalEntityId: id, title: "Printer rusak" } },
   "GET /sales/due-deliveries": { query: `${ofEntity}&until=${day}` },
 } satisfies Readonly<Record<string, Input>>
 

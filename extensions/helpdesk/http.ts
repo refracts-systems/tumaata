@@ -11,6 +11,7 @@ import {
   BaseApiErrorPolicy,
   BearerAuth,
   CurrentPrincipal,
+  ForPeople,
   TenantHeaders,
   Uuid,
   apiErrorMapping,
@@ -62,10 +63,13 @@ export const HelpdeskHttpGroup = HttpApiGroup.make("Helpdesk")
         customerId: Schema.optionalKey(Uuid),
         subjectType: Schema.optionalKey(Schema.String),
         subjectId: Schema.optionalKey(Uuid),
+        sourceReference: Schema.optionalKey(Schema.String),
       }),
       success: Ticket,
       error: ApiErrors,
-    }).middleware(BearerAuth),
+    })
+      .middleware(BearerAuth)
+      .annotate(ForPeople, true),
   )
   .add(
     HttpApiEndpoint.get("listMyTickets", "/helpdesk/tickets/mine", {
@@ -442,6 +446,7 @@ export const HelpdeskHttpErrors = apiErrorMapping({
   TicketInvalidState: "conflict",
   TicketNotFound: "not_found",
   TicketReturnRefused: "conflict",
+  TicketSourceRefused: "conflict",
   TicketSubjectRefused: "conflict",
   TicketTierInvalid: "conflict",
   TimeEntryNotFound: "not_found",

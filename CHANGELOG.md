@@ -32,6 +32,7 @@ major version is 0, a minor version may break what came before.
 - Those applications are told of orders, deliveries, invoices, and new parties, with signed messages that are repeated.
 - They report back: a receipt shows beside its order, in the search, and, when a parcel is held, in the list of work.
 - They act for a person who agreed, never further than that person may, and a company limits how often and how long.
+- A mail client learns who wrote a letter from its address, and makes one ticket of it.
 - Changes that a company turns on itself, upgrades rehearsed on a copy, and a build in every release.
 
 **Fixed**

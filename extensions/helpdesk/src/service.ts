@@ -8,6 +8,7 @@ import { incidents, serviceTargets, ticketEvents, ticketMessages, tickets } from
 import { Database, omitUndefined, uuidv7 } from "../../../framework/foundation/mod.ts"
 import {
   type AuthorizationDenied,
+  applicationOf,
   AuthorizationService,
   changeRule,
   legalEntityCommand,
@@ -61,11 +62,13 @@ import {
   TicketAssigneeRefused,
   TicketInvalidState,
   TicketNotFound,
+  TicketSourceRefused,
   TicketSubjectRefused,
   TicketTierInvalid,
 } from "./errors.ts"
 import { makeHandovers } from "./handover.ts"
 import { makeTicketHistory, type TicketRow } from "./history.ts"
+import { makeTicketSources, sourceOf } from "./ticket-source.ts"
 import { makeTicketReturns } from "./ticket-returns.ts"
 import { makeTicketTime } from "./ticket-time.ts"
 
@@ -170,6 +173,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
     customerId: row.customerId,
     subjectType: row.subjectType,
     subjectId: row.subjectId,
+    source: sourceOf(row),
     createdAt: row.createdAt.toISOString(),
   })
 
@@ -227,6 +231,23 @@ export const makeHelpdeskService = Effect.gen(function* () {
       ? Effect.succeed(true)
       : holds(principal, row, HelpdeskCapabilities.ticketRead)
 
+  const sources = makeTicketSources(database)
+
+  /** The ticket that this source has already, for a caller who may see it. */
+  const ticketOfSource = Effect.fnUntraced(function* (
+    decoded: Schema.Schema.Type<typeof CreateTicketInput>,
+  ) {
+    const row = yield* sources.find(decoded)
+
+    if (row === undefined) return undefined
+
+    return (yield* readable(decoded.principal, row))
+      ? toTicket(row, yield* databaseNow)
+      : yield* Effect.fail(
+          new TicketSourceRefused({ tenantId: decoded.tenantId, reason: "has_a_ticket" }),
+        )
+  })
+
   const createTicket = Effect.fn("HelpdeskService.createTicket")(function* (
     input: Schema.Codec.Encoded<typeof CreateTicketInput>,
   ) {
@@ -235,6 +256,23 @@ export const makeHelpdeskService = Effect.gen(function* () {
       HelpdeskCapabilities.ticketCreate,
     )(input)
 
+    const existing = yield* ticketOfSource(decoded)
+
+    if (existing !== undefined) return existing
+
+    return yield* openTicket(decoded).pipe(
+      // Somebody else made a ticket of the same letter at this moment.
+      Effect.catchIf(sources.isTaken, (error) =>
+        Effect.flatMap(ticketOfSource(decoded), (ticket) =>
+          ticket === undefined ? Effect.fail(error) : Effect.succeed(ticket),
+        ),
+      ),
+    )
+  })
+
+  const openTicket = Effect.fnUntraced(function* (
+    decoded: Schema.Schema.Type<typeof CreateTicketInput>,
+  ) {
     if (decoded.subjectType?.startsWith("approvals.") === true) {
       return yield* Effect.fail(
         new TicketSubjectRefused({
@@ -283,6 +321,8 @@ export const makeHelpdeskService = Effect.gen(function* () {
                 customerId: decoded.customerId ?? null,
                 subjectType: decoded.subjectType ?? null,
                 subjectId: decoded.subjectId ?? null,
+                sourceApplicationId: applicationOf(decoded.principal) ?? null,
+                sourceReference: decoded.sourceReference ?? null,
                 createdAt: now,
               })
               .returning(),

@@ -15,7 +15,13 @@ import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import type { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
 import { OpenItem } from "../../billing/mod.ts"
-import { type CustomerNotFound, CustomerObligations, LineObligation } from "../../sales/mod.ts"
+import { FoundPartyContacts } from "../../party/mod.ts"
+import {
+  type CustomerNotFound,
+  CustomerObligations,
+  FoundCustomer,
+  LineObligation,
+} from "../../sales/mod.ts"
 import { PaymentPurpose } from "../../settlement/mod.ts"
 import type { DocumentNotFound } from "./errors.ts"
 
@@ -478,7 +484,29 @@ export type CommonFailure =
  * Read port over the document chains of Order-to-Cash and Procure-to-Pay (ADR-0107). It joins what
  * the owning modules already expose; every read is authorized by the module that owns the document.
  */
+export const CorrespondentsInput = Schema.Struct({
+  principal: Principal,
+  tenantId: Uuid,
+  /** One address as a letter shows it; capitals do not count. */
+  email: TrimmedText(320).check(Schema.isPattern(/^[^\s@]+@[^\s@]+$/)),
+})
+
+/** Who writes from an address (ADR-0317). */
+export const Correspondents = Schema.Struct({
+  ...FoundPartyContacts.fields,
+  /** Those with this address, and those whose contact has it. */
+  customers: Schema.Array(FoundCustomer),
+  /** What the caller may not read, so an empty list is no answer. */
+  denied: Schema.Array(Schema.Literals(["party.party", "sales.customer"])),
+})
+
+export type Correspondents = Schema.Schema.Type<typeof Correspondents>
+
 export interface DocumentsService {
+  /** Who an address belongs to, for a letter. A caller who may read neither kind is denied. */
+  readonly correspondents: (
+    input: Schema.Codec.Encoded<typeof CorrespondentsInput>,
+  ) => Effect.Effect<Correspondents, CommonFailure>
   /** Where a serial went, for a warranty claim: item, state, delivery, and customer. */
   readonly serialLookup: (
     input: Schema.Codec.Encoded<typeof SerialLookupInput>,

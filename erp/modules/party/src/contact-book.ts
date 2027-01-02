@@ -166,6 +166,31 @@ export const ListPartyBankAccountsInput = Schema.Struct({
   partyIds: Schema.Array(Uuid).check(Schema.isMaxLength(2_000)),
 })
 
+/** The most contacts that one address answers with. */
+const maxContactsOfEmail = 20
+
+export const FindPartyContactsInput = Schema.Struct({
+  principal: Principal,
+  tenantId: Uuid,
+  email: Email,
+})
+
+/** The contacts with one address, and whether there are more than these. */
+export const FoundPartyContacts = Schema.Struct({
+  contacts: Schema.Array(
+    Schema.Struct({
+      id: Uuid,
+      name: Text,
+      jobTitle: Schema.NullOr(Text),
+      partyId: Uuid,
+      partyName: Schema.String,
+    }),
+  ),
+  more: Schema.Boolean,
+})
+
+type FoundContact = Schema.Schema.Type<typeof FoundPartyContacts>["contacts"][number]
+
 export const GetPartyContactBookInput = Schema.Struct(PartyScope)
 
 /** Replaces both preferences. */
@@ -231,6 +256,10 @@ export interface PartyContactService {
   readonly setDocumentPreferences: (
     input: Schema.Codec.Encoded<typeof SetDocumentPreferencesInput>,
   ) => Effect.Effect<PartyDocumentPreferences, PartyNotFound | CommonFailure>
+  /** Who has exactly this address, by name. One person can be a contact of several parties. */
+  readonly findContacts: (
+    input: Schema.Codec.Encoded<typeof FindPartyContactsInput>,
+  ) => Effect.Effect<Schema.Schema.Type<typeof FoundPartyContacts>, CommonFailure>
   readonly getContactBook: (
     input: Schema.Codec.Encoded<typeof GetPartyContactBookInput>,
   ) => Effect.Effect<PartyContactBook, CommonFailure>
@@ -267,6 +296,11 @@ interface ContactBookStore {
   readonly setDocumentPreferences: (
     command: SetPreferencesCommand,
   ) => Effect.Effect<PartyDocumentPreferences, PartyNotFound | DatabaseFailure>
+  readonly findContacts: (
+    tenantId: string,
+    email: string,
+    limit: number,
+  ) => Effect.Effect<ReadonlyArray<FoundContact>, DatabaseFailure>
   readonly getContactBook: (
     tenantId: string,
     partyId: string,
@@ -517,6 +551,30 @@ const makePostgresContactBookStore = Effect.gen(function* () {
               : Effect.succeed({ documentLanguage, sendChannel }),
           ),
         ),
+    findContacts: (tenantId, email, limit) =>
+      database.query(
+        (db) =>
+          db
+            .select({
+              id: partyContacts.id,
+              name: partyContacts.name,
+              jobTitle: partyContacts.jobTitle,
+              partyId: parties.id,
+              partyName: parties.name,
+            })
+            .from(partyContacts)
+            .innerJoin(
+              parties,
+              and(
+                eq(parties.tenantId, partyContacts.tenantId),
+                eq(parties.id, partyContacts.partyId),
+              ),
+            )
+            .where(and(eq(partyContacts.tenantId, tenantId), eq(partyContacts.email, email)))
+            .orderBy(asc(parties.name), asc(partyContacts.name), asc(partyContacts.id))
+            .limit(limit),
+        "party.contact.find",
+      ),
     getContactBook: (tenantId, partyId) =>
       database.transaction(async (tx) => {
         const scope = <
@@ -683,6 +741,17 @@ const makeMemoryContactBookStore = (knownParty: (tenantId: string, partyId: stri
 
         return chosen
       }),
+    // This store knows no names of parties.
+    findContacts: (tenantId, email, limit) =>
+      Effect.sync(() =>
+        contacts
+          .flatMap((contact) =>
+            contact.tenantId === tenantId && contact.email === email
+              ? [{ ...contact, partyName: "" }]
+              : [],
+          )
+          .slice(0, limit),
+      ),
     getContactBook: (tenantId, partyId) =>
       Effect.sync(() => {
         const owned = <T extends { tenantId: string; partyId: string }>(rows: T[]) =>
@@ -741,6 +810,7 @@ const makeContactServiceFromStore = <R>(storeEffect: Effect.Effect<ContactBookSt
       PartyCapabilities.documentPreferenceConfigure,
     )
 
+    const find = command(FindPartyContactsInput, PartyCapabilities.partyRead)
     const read = command(GetPartyContactBookInput, PartyCapabilities.partyRead)
 
     return {
@@ -789,6 +859,17 @@ const makeContactServiceFromStore = <R>(storeEffect: Effect.Effect<ContactBookSt
         input: Schema.Codec.Encoded<typeof SetDocumentPreferencesInput>,
       ) {
         return yield* store.setDocumentPreferences(yield* setPreferences(input))
+      }),
+      findContacts: Effect.fn("PartyContactService.findContacts")(function* (
+        input: Schema.Codec.Encoded<typeof FindPartyContactsInput>,
+      ) {
+        const { tenantId, email } = yield* find(input)
+        const found = yield* store.findContacts(tenantId, email, maxContactsOfEmail + 1)
+
+        return {
+          contacts: found.slice(0, maxContactsOfEmail),
+          more: found.length > maxContactsOfEmail,
+        }
       }),
       getContactBook: Effect.fn("PartyContactService.getContactBook")(function* (
         input: Schema.Codec.Encoded<typeof GetPartyContactBookInput>,

@@ -184,6 +184,11 @@ const renderCapabilities = (modules: readonly DiscoveredModule[]) => {
       Object.assign({}, ...adds.map(({ capabilityLimits }) => capabilityLimits)),
     ),
     constant(
+      "ExtensionApplicationChanges",
+      "What they offer to outside applications, besides reading (ADR-0317).",
+      adds.flatMap(({ applicationChanges = [] }) => applicationChanges),
+    ),
+    constant(
       "ExtensionRoles",
       "Roles that they propose.",
       adds.flatMap(({ roles = [] }) => roles),

@@ -79,6 +79,8 @@ export {
   AddPartyContactInput,
   DocumentLanguage,
   AddressPurpose,
+  FindPartyContactsInput,
+  FoundPartyContacts,
   GetPartyContactBookInput,
   makePartyContactsTestLayer,
   PartyAddress,
