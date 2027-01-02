@@ -167,6 +167,8 @@ describe("capability naming contract", () => {
         "situations.flow.supervise",
         "situations.calendar.configure",
         "insights.kpi_target.set",
+        "application_reports.report.record",
+        "application_reports.report.read",
         "communication.reminder.read",
         "communication.reminder_run.start",
         "communication.reminder_hold.set",

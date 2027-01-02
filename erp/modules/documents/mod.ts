@@ -10,6 +10,7 @@ export {
   FlowEntryType,
   Lookup,
   LookupInput,
+  ObjectOrigin,
   PayableStage,
   Pipeline,
   PipelineInput,

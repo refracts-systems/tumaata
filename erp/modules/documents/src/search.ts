@@ -16,7 +16,7 @@ import { PurchaseLists } from "../../procurement/mod.ts"
 import { ProductList } from "../../product/mod.ts"
 import { SalesLists } from "../../sales/mod.ts"
 import { PaymentList } from "../../settlement/mod.ts"
-import { type CommonFailure, DocumentsService, LookupCandidate } from "./contract.ts"
+import { type CommonFailure, DocumentsService, LookupCandidate, ObjectOrigin } from "./contract.ts"
 import { type ObjectSource, ObjectSources } from "./objects.ts"
 
 /** The most results of one list; the rest is in the list itself, with the same words. */
@@ -42,6 +42,8 @@ export const SearchResult = Schema.Struct({
   amount: Schema.NullOr(Schema.String),
   currency: Schema.NullOr(Schema.String),
   date: Schema.NullOr(Schema.String),
+  /** Null for a thing of tumaata itself. */
+  origin: Schema.NullOr(ObjectOrigin),
 })
 
 export type SearchResult = Schema.Schema.Type<typeof SearchResult>
@@ -91,6 +93,7 @@ const unknown = {
   amount: null,
   currency: null,
   date: null,
+  origin: null,
 }
 
 /** Asks one list. A list the caller may not read finds nothing and says why. */
@@ -131,13 +134,14 @@ const askSource = (
             more: entries.length > maxFoundPerList,
             results: entries
               .slice(0, maxFoundPerList)
-              .map(({ id, number, name, state, date }): SearchResult => ({
+              .map(({ id, number, name, state, date, origin = null }): SearchResult => ({
                 ...unknown,
                 id,
                 number,
                 name,
                 state,
                 date,
+                origin,
               })),
           },
         ]),

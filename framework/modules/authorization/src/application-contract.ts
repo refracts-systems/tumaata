@@ -85,6 +85,32 @@ const DeliveryAddress = Schema.String.check(
   }),
 )
 
+const isOrigin = (text: string) => isDeliveryAddress(text) && new URL(text).origin === text
+
+/** Only the server, such as `https://kurir.example.com`. */
+const Origin = Schema.String.check(
+  Schema.isMaxLength(300),
+  Schema.makeFilter(isOrigin, {
+    expected: "the https address of a server on the internet, without a path",
+  }),
+)
+
+/** A kind of report, in the words that tumaata shows for it (ADR-0315). */
+export const ApplicationReportKind = Schema.Struct({
+  kind: Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9_]{1,62}$/)),
+  words: Schema.Struct({ id: TrimmedText(60), en: TrimmedText(60) }),
+  /** The things that a report of this kind can be about, such as `sales.delivery`. */
+  about: Schema.Array(Schema.String.check(Schema.isMaxLength(120))).check(
+    Schema.isMinLength(1),
+    Schema.isMaxLength(20),
+    differ((type) => type),
+  ),
+  /** The flow whose owner answers when nobody takes what a report asks. */
+  flow: Schema.String.check(Schema.isMaxLength(60)),
+})
+
+export type ApplicationReportKind = Schema.Schema.Type<typeof ApplicationReportKind>
+
 /** Parts of a manifest that nothing reads yet. They are refused, so that nobody believes they work. */
 const notYet = Schema.optionalKey(Schema.Never)
 
@@ -119,8 +145,17 @@ export const ApplicationManifest = Schema.Struct({
   ),
   /** Where they are sent. */
   deliverTo: Schema.optionalKey(DeliveryAddress),
+  /** What it reports about things in tumaata (ADR-0315). */
+  reports: Schema.optionalKey(
+    Schema.Array(ApplicationReportKind).check(
+      Schema.isMinLength(1),
+      Schema.isMaxLength(20),
+      differ(({ kind }) => kind),
+    ),
+  ),
+  /** The server on which its reports open. Without it a report has no link. */
+  opensAt: Schema.optionalKey(Origin),
   tumaata: notYet,
-  situations: notYet,
   steps: notYet,
   places: notYet,
 }).check(

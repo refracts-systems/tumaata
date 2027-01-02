@@ -30,6 +30,8 @@ export {
   revenuePostingProfiles,
 } from "./accounting.ts"
 
+export { applicationReportsSchema, reports } from "./application_reports.ts"
+
 export { authSchema, sessions, stepUps, tenants } from "./auth.ts"
 
 export {

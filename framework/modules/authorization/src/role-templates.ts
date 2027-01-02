@@ -56,7 +56,7 @@ const extended = (
  * work of a company with these roles alone. To change one, raise its version and give each new
  * capability that version.
  */
-const coreRoles: ReadonlyArray<RoleTemplate> = [
+const dailyRoles: ReadonlyArray<RoleTemplate> = [
   extended(
     first("shared_records", "tenant", [
       "accounting.account.read",
@@ -301,6 +301,25 @@ const coreRoles: ReadonlyArray<RoleTemplate> = [
     ["communication.email_requirement.configure", "features.feature.configure"],
   ),
 ]
+
+/** Whoever reads documents also sees what outside applications report about them (ADR-0315). */
+const reportReaders = new Set([
+  "sales",
+  "sales_manager",
+  "buyer",
+  "purchasing_manager",
+  "warehouse_documents",
+  "receivables",
+  "payables",
+  "finance_manager",
+  "director",
+])
+
+const coreRoles = dailyRoles.map((template) =>
+  reportReaders.has(template.key)
+    ? extended(template, ["application_reports.report.read"])
+    : template,
+)
 
 type Added = {
   readonly role: string

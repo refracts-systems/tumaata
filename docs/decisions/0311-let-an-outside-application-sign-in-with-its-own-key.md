@@ -7,7 +7,7 @@
   more kind of token)
 - Compatible with: ADR-0019, ADR-0185, ADR-0187, ADR-0199, ADR-0277, ADR-0310
 - Supersedes: None
-- Amended by: ADR-0312 (a manifest can name events and where they go)
+- Amended by: ADR-0312 (a manifest can name events and where they go), ADR-0315 (a manifest can name kinds of reports)
 - Superseded by: None
 - Changes: `docs/architecture/identity-and-principals.md`, `docs/architecture/authorization.md`, `docs/architecture/api.md`,
   `docs/architecture/integration-architecture.md`

@@ -10,8 +10,10 @@ import { PartyGrantLegalEntitiesLive } from "../../erp/modules/party/mod.ts"
 import { MemberManagersLive } from "../../erp/runtime/adapters/access-review-managers.ts"
 import { IdentityMembershipAccessLive } from "../../erp/runtime/adapters/identity-membership-access.ts"
 import { applicationEvents } from "../../erp/runtime/application-events.ts"
+import { applicationReportRules } from "../../erp/runtime/application-reports.ts"
 import {
   ApplicationEvents,
+  ApplicationReportRules,
   ApplicationService,
   ApplicationsLive,
   AuthorizationService,
@@ -99,6 +101,7 @@ export const accessFixture = Effect.fnUntraced(function* <Name extends string>(
   const applications = yield* ApplicationService.pipe(
     Effect.provide(ApplicationsLive.pipe(Layer.provide(PartyGrantLegalEntitiesLive))),
     Effect.provideService(ApplicationEvents, { offered: applicationEvents, sending: true }),
+    Effect.provideService(ApplicationReportRules, applicationReportRules),
     Effect.provideService(Database, database),
     Effect.provideService(AuthorizationService, authorization),
   )

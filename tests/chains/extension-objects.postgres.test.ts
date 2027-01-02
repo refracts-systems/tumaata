@@ -253,6 +253,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             name: "Kemasan penyok",
             state: "open",
             date: late.createdAt.slice(0, 10),
+            origin: null,
           })
           assert.deepStrictEqual(idsOf((yield* chainOf(agent)).related), [late.id, inspection])
           assert.deepStrictEqual((yield* chainOf(seller)).related, [])

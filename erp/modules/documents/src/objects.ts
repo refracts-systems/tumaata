@@ -5,7 +5,7 @@ import * as Schema from "effect/Schema"
 
 import type { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { ObjectType } from "../../../../framework/modules/module/mod.ts"
-import type { CommonFailure, RelatedObject } from "./contract.ts"
+import type { CommonFailure, ObjectOrigin, RelatedObject } from "./contract.ts"
 
 /** What another module may show of a thing it owns. A null field is unknown or does not exist. */
 export interface ObjectEntry {
@@ -18,6 +18,8 @@ export interface ObjectEntry {
   /** The other side, whose name Party gives to a caller who may read it. */
   readonly partyId: string | null
   readonly date: string | null
+  /** Where it comes from, when an outside application keeps it. */
+  readonly origin?: ObjectOrigin
 }
 
 export type ObjectScope = {
@@ -93,15 +95,18 @@ export const relatedTo = Effect.fn("DocumentsService.related")(function* (
         ? Effect.succeed([])
         : about(scope, { documentIds, limit: maxRelatedPerKind + 1 }).pipe(
             Effect.map((entries) =>
-              entries.map(({ documentId, id, number, name, state, date }): RelatedObject => ({
-                about: documentId,
-                type,
-                id,
-                number,
-                name,
-                state,
-                date,
-              })),
+              entries.map(
+                ({ documentId, id, number, name, state, date, origin = null }): RelatedObject => ({
+                  about: documentId,
+                  type,
+                  id,
+                  number,
+                  name,
+                  state,
+                  date,
+                  origin,
+                }),
+              ),
             ),
             Effect.catchTag("AuthorizationDenied", () => Effect.succeed([])),
           ),

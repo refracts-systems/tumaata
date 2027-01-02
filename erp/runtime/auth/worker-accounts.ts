@@ -15,6 +15,7 @@ import {
   UserAccountService,
 } from "../../../framework/modules/identity/mod.ts"
 import { AccountingCapabilities } from "../../modules/accounting/mod.ts"
+import { ApplicationReportsCapabilities } from "../../modules/application_reports/mod.ts"
 import { BillingCapabilities } from "../../modules/billing/mod.ts"
 import { CommunicationCapabilities } from "../../modules/communication/mod.ts"
 import { InventoryCapabilities } from "../../modules/inventory/mod.ts"
@@ -31,6 +32,7 @@ import { extensionSituationsCapabilities } from "../extensions.ts"
  */
 const situationsCapabilities: ReadonlyArray<CapabilityType> = [
   SituationsCapabilities.situationDetect,
+  ApplicationReportsCapabilities.reportRead,
   SalesCapabilities.quotationDecide,
   AccountingCapabilities.legalEntityRead,
   ApprovalCapabilities.requestRead,

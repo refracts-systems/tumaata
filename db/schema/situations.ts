@@ -138,7 +138,7 @@ export const situations = situationsSchema.table(
     check(
       "situations_type_check",
       sql`case
-        when ${table.type} in ('receivable_overdue', 'bill_mismatch', 'approval_waiting', 'payee_account_unconfirmed', 'delivery_difference', 'return_waiting', 'payment_promise_broken', 'delivery_late', 'arrival_late', 'lot_date_near') then ${table.legalEntityId} is not null
+        when ${table.type} in ('receivable_overdue', 'bill_mismatch', 'approval_waiting', 'payee_account_unconfirmed', 'delivery_difference', 'return_waiting', 'payment_promise_broken', 'delivery_late', 'arrival_late', 'lot_date_near', 'application_report') then ${table.legalEntityId} is not null
         when ${table.type} in ('duty_exception_ending', 'access_review_due', 'access_review_unanswered', 'access_request_waiting', 'emergency_access_asked', 'emergency_access_ended', 'emergency_sign_in', 'sign_in_failures', 'upkeep_due') then ${table.legalEntityId} is null
         else ${table.type} ~ '^[a-z][a-z0-9_]{0,99}$'
       end`,

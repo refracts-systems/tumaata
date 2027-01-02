@@ -538,6 +538,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               amount: null,
               currency: null,
               date: "2026-10-05",
+              origin: null,
             },
           ])
           // Who may not read the delivery sees the unit and not its customer.

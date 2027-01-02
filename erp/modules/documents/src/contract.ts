@@ -68,6 +68,20 @@ export const DocumentNode = Schema.Struct({
 
 export type DocumentNode = Schema.Schema.Type<typeof DocumentNode>
 
+/** The outside application that keeps a thing of which tumaata shows only a summary (ADR-0315). */
+export const ObjectOrigin = Schema.Struct({
+  /** What the application calls itself. */
+  application: Schema.String,
+  /** What it calls this kind of thing. */
+  kind: Schema.Struct({ id: Schema.String, en: Schema.String }),
+  /** Where it opens there, on the server that an administrator approved. */
+  link: Schema.NullOr(Schema.String),
+  /** The application was removed, so this says how it was then. */
+  removed: Schema.Boolean,
+})
+
+export type ObjectOrigin = Schema.Schema.Type<typeof ObjectOrigin>
+
 /** A thing of another module that points at a document of a chain, such as a ticket about an order. */
 export const RelatedObject = Schema.Struct({
   /** The id of the document in the chain. */
@@ -78,6 +92,8 @@ export const RelatedObject = Schema.Struct({
   name: Schema.NullOr(Schema.String),
   state: Schema.String,
   date: Schema.NullOr(CalendarDate),
+  /** Null for a thing of tumaata itself. */
+  origin: Schema.NullOr(ObjectOrigin),
 })
 
 export type RelatedObject = Schema.Schema.Type<typeof RelatedObject>
@@ -227,6 +243,8 @@ export const ReferencedDocument = Schema.Struct({
   /** The document's own currency, else its legal entity's; null when neither is known or readable. */
   currency: Schema.NullOr(Schema.String),
   date: Schema.NullOr(CalendarDate),
+  /** Null for a thing of tumaata itself. */
+  origin: Schema.NullOr(ObjectOrigin),
 })
 
 export type ReferencedDocument = Schema.Schema.Type<typeof ReferencedDocument>

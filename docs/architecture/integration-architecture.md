@@ -355,6 +355,53 @@ A module offers an event with `toApplications` in its catalog entry, and so does
 of the event, and what it needs is the right that reads this object, both as the module declares them in its manifest
 ([ADR-0313](../decisions/0313-give-every-kind-of-thing-one-name-that-its-owner-declares.md)).
 
+## Reports from Applications
+
+An installed application can say something about a document of tumaata: a receipt beside an order, or a parcel that is held
+([ADR-0315](../decisions/0315-let-an-outside-application-report-about-a-document.md)). Its manifest declares the kinds:
+
+```json
+{
+  "scopes": ["sales.order.read", "application_reports.report.record"],
+  "opensAt": "https://kurir.example.com",
+  "reports": [
+    {
+      "kind": "shipment",
+      "words": { "id": "Resi", "en": "Shipment" },
+      "about": ["sales.delivery"],
+      "flow": "order_to_cash"
+    }
+  ]
+}
+```
+
+It sends the whole report as it is now, under its own number:
+
+```text
+PUT /application-reports
+{
+  "kind": "shipment",
+  "number": "KC/0001",
+  "about": { "type": "sales.delivery", "id": "<delivery id>" },
+  "asOf": "2027-01-02T03:00:00Z",
+  "state": "Paket tertahan",
+  "link": "https://kurir.example.com/resi/KC-0001",
+  "attention": "medium"
+}
+```
+
+| Field | What it does |
+| --- | --- |
+| `kind` and `number` | Find the report again. The same one sent twice changes nothing. |
+| `about` | A document of a chain. The application must be able to read it, and it never changes. |
+| `asOf` | When this was true. An older report changes nothing, and the answer has what is stored. |
+| `state`, `title`, `link` | What people read. The link must be on the server of `opensAt`. |
+| `attention` | `low`, `medium`, or `high` opens the situation `application_report`. Without it, that one is resolved. |
+
+`POST /application-reports/withdrawal` with the kind, the number, and `asOf` takes a report back. Situations follow with the next detection,
+within five minutes. An application can have 500 reports that ask for somebody at the same time. When an administrator removes the
+application, its last reports stay beside their documents without a link, and its situations are resolved.
+
 ## AsyncAPI Role
 
 AsyncAPI is a machine-readable catalog and contract for message-driven

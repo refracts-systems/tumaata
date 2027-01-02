@@ -21,6 +21,7 @@ import {
   RemoveApplicationInput,
 } from "./application-contract.ts"
 import { ApplicationEvents } from "./application-events.ts"
+import { ApplicationReportRules } from "./application-reports.ts"
 import {
   AuthorizationCapabilities,
   CapabilityDefinitions,
@@ -52,6 +53,7 @@ export const makeApplicationService = Effect.gen(function* () {
   const authorization = yield* AuthorizationService
   const legalEntities = yield* GrantLegalEntities
   const { offered, sending } = yield* ApplicationEvents
+  const rules = yield* ApplicationReportRules
   const authorized = scopedCommand(authorization)
 
   /** The applications of a tenant; one when an id is given. */
@@ -171,6 +173,47 @@ export const makeApplicationService = Effect.gen(function* () {
     }
   })
 
+  /** A report shows beside what it is about, so an application asks to read that too. */
+  const requireReportable = Effect.fnUntraced(function* (
+    tenantId: string,
+    { scopes, optionalScopes = [], reports = [] }: ApplicationManifest,
+  ) {
+    if (reports.length === 0) return
+
+    const asked = new Set([...scopes, ...optionalScopes])
+    const things = [...new Set(reports.flatMap(({ about }) => about))]
+    const flows = [...new Set(reports.map(({ flow }) => flow))]
+
+    const unknown = [
+      ...things.filter((type) => !rules.about.has(type)),
+      ...flows.filter((flow) => !rules.flows.includes(flow)),
+    ]
+
+    const needed = [rules.record, ...things.flatMap((type) => rules.about.get(type) ?? [])]
+    const missing = [...new Set(needed)].filter((capability) => !asked.has(capability))
+
+    if (unknown.length > 0) {
+      return yield* Effect.fail(
+        new ApplicationRefused({
+          tenantId,
+          reason: "ApplicationReportNotOffered",
+          capabilities: [],
+          reports: unknown,
+        }),
+      )
+    }
+
+    if (missing.length > 0) {
+      return yield* Effect.fail(
+        new ApplicationRefused({
+          tenantId,
+          reason: "ApplicationReportNeedsScope",
+          capabilities: missing,
+        }),
+      )
+    }
+  })
+
   const requireHoldable = Effect.fnUntraced(function* (tenantId: string, approval: Approval) {
     const { manifest, approvedScopes, legalEntityIds } = approval
     const scopes = scopesOf(approval)
@@ -197,6 +240,7 @@ export const makeApplicationService = Effect.gen(function* () {
     )
 
     yield* requireHearable(tenantId, manifest)
+    yield* requireReportable(tenantId, manifest)
 
     if (legalEntityIds === null) return
 

@@ -411,6 +411,7 @@ it.effect.skipIf(databaseUrl === undefined)(
                 amount: "60.00",
                 currency: "IDR",
                 date: "2026-12-01",
+                origin: null,
               },
             ],
           })
