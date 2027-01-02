@@ -1023,17 +1023,144 @@ export const applicationCapabilities = authorizationSchema.table(
     applicationId: uuid("application_id").notNull(),
     capability: text("capability").notNull(),
     legalEntityId: uuid("legal_entity_id"),
+    /** Only for a person who agreed, and never further than that person may (ADR-0316). */
+    forPeople: boolean("for_people").notNull().default(false),
     lastUsedOn: date("last_used_on", { mode: "string" }),
     createdAt: createdAt(),
   },
   (table) => [
     unique("application_capabilities_key")
-      .on(table.tenantId, table.applicationId, table.capability, table.legalEntityId)
+      .on(
+        table.tenantId,
+        table.applicationId,
+        table.capability,
+        table.legalEntityId,
+        table.forPeople,
+      )
       .nullsNotDistinct(),
     foreignKey({
       columns: [table.tenantId, table.applicationId],
       foreignColumns: [applications.tenantId, applications.id],
       name: "application_capabilities_application_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
+/** How far an administrator lets one capability of an application go, and what it used today (ADR-0316). */
+export const applicationLimits = authorizationSchema.table(
+  "application_limits",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    applicationId: uuid("application_id").notNull(),
+    capability: text("capability").notNull(),
+    /** At most this many requests a day (UTC). */
+    perDay: integer("per_day"),
+    /** The last day it holds (UTC). */
+    until: date("until", { mode: "string" }),
+    countedOn: date("counted_on", { mode: "string" }),
+    counted: integer("counted").notNull().default(0),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.applicationId, table.capability] }),
+    check(
+      "application_limits_some_check",
+      sql`${table.perDay} is not null or ${table.until} is not null`,
+    ),
+    check("application_limits_per_day_check", sql`${table.perDay} > 0`),
+    foreignKey({
+      columns: [table.tenantId, table.applicationId],
+      foreignColumns: [applications.tenantId, applications.id],
+      name: "application_limits_application_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
+/**
+ * Until when the requests of an application have used up its rate, so that one row and one statement decide
+ * for every API instance (ADR-0316).
+ */
+export const applicationRates = authorizationSchema.table(
+  "application_rates",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    applicationId: uuid("application_id").notNull(),
+    usedUntil: timestamp("used_until", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.applicationId] }),
+    foreignKey({
+      columns: [table.tenantId, table.applicationId],
+      foreignColumns: [applications.tenantId, applications.id],
+      name: "application_rates_application_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
+/** That a person lets an application act for them, and with which scopes (ADR-0316). */
+export const applicationConsents = authorizationSchema.table(
+  "application_consents",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    applicationId: uuid("application_id").notNull(),
+    userAccountId: uuid("user_account_id").notNull(),
+    scopes: text("scopes").array().notNull(),
+    lastUsedOn: date("last_used_on", { mode: "string" }),
+    createdAt: createdAt(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("application_consents_now_key")
+      .on(table.tenantId, table.applicationId, table.userAccountId)
+      .where(sql`${table.endedAt} is null`),
+    index("application_consents_person_idx").on(table.userAccountId, table.tenantId),
+    check("application_consents_scopes_check", sql`cardinality(${table.scopes}) > 0`),
+    foreignKey({
+      columns: [table.tenantId, table.applicationId],
+      foreignColumns: [applications.tenantId, applications.id],
+      name: "application_consents_application_fkey",
+    }).onDelete("cascade"),
+    // A person who leaves the tenant and comes back agrees again.
+    foreignKey({
+      columns: [table.userAccountId, table.tenantId],
+      foreignColumns: [tenantMemberships.userAccountId, tenantMemberships.tenantId],
+      name: "application_consents_member_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
+/** Each request with which an application changed something, and for whom (ADR-0316). */
+export const applicationChanges = authorizationSchema.table(
+  "application_changes",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    applicationId: uuid("application_id").notNull(),
+    /** The person it acted for; null when it acted in its own name. */
+    userAccountId: uuid("user_account_id"),
+    capability: text("capability").notNull(),
+    requestId: uuid("request_id").notNull(),
+    method: text("method").notNull(),
+    /** Without the query, as in `emergency_actions`. */
+    path: text("path").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    uniqueIndex("application_changes_request_key").on(
+      table.tenantId,
+      table.applicationId,
+      table.requestId,
+      table.capability,
+    ),
+    index("application_changes_latest_idx").on(
+      table.tenantId,
+      table.applicationId,
+      table.createdAt,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.applicationId],
+      foreignColumns: [applications.tenantId, applications.id],
+      name: "application_changes_application_fkey",
     }).onDelete("cascade"),
   ],
 )

@@ -221,6 +221,11 @@ claims   iss: the installation id       aud: tumaata   iat, exp: at most 300 sec
 Each request also names the tenant in `x-tenant-id`, and any other tenant is refused. The Principal has the installation id as
 `userAccountId` and `application` as `authentication`. An application has no membership, no session, and no tenant of its own to choose.
 
+With `sub`, the id of an account, the application acts for that person, who agreed to it before
+([ADR-0316](../decisions/0316-let-an-outside-application-act-for-a-person-who-agreed.md)). The Principal is then the person, with `delegated` as
+`authentication` and the installation as `applicationId`. Without a consent in force, an active membership, and an open account, the
+token is refused.
+
 It can also be told of events, which tumaata signs: see
 [Events to Applications](./integration-architecture.md#events-to-applications).
 

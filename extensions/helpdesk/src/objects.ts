@@ -23,21 +23,23 @@ const makeTicketObjects = Effect.gen(function* () {
       capability: HelpdeskCapabilities.ticketRead,
     })
 
-  /** A requester and an assignee see their own ticket without the right, as in `getTicket`. */
+  /**
+   * A requester and an assignee see their own ticket without the right, as in `getTicket`. An application
+   * that acts for them does not (ADR-0316).
+   */
   const visible = Effect.fnUntraced(function* (scope: ObjectScope) {
     const reach = yield* reachOf(scope).pipe(
       Effect.catchTag("AuthorizationDenied", () => Effect.succeed<ReadonlyArray<string>>([])),
     )
 
-    const me = scope.principal.userAccountId
+    if (reach === "tenant") return undefined
 
-    return reach === "tenant"
-      ? undefined
-      : or(
-          eq(tickets.requester, me),
-          eq(tickets.assignee, me),
-          inArray(tickets.legalEntityId, [...reach]),
-        )
+    const { userAccountId: me, applicationId } = scope.principal
+    const reached = inArray(tickets.legalEntityId, [...reach])
+
+    return applicationId === undefined
+      ? or(eq(tickets.requester, me), eq(tickets.assignee, me), reached)
+      : reached
   })
 
   const read = Effect.fnUntraced(function* (

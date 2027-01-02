@@ -15,6 +15,8 @@ import {
   DutyRulesLive as DutyRulesServiceLayer,
   EmergencyAccessLive as EmergencyAccessServiceLayer,
   ApplicationAdmissionLive,
+  ApplicationConsentsLive as ApplicationConsentsServiceLayer,
+  ApplicationRatesLive as ApplicationRatesServiceLayer,
   ApplicationEvents,
   ApplicationListenersLive,
   ApplicationReportersLive,
@@ -275,6 +277,12 @@ export const serviceLayers = (
       Layer.mergeAll(GrantRequirements, ApplicationEventsLive, ApplicationReportRulesLive),
     ),
   )
+
+  const ApplicationConsentsLive = ApplicationConsentsServiceLayer.pipe(
+    Layer.provide(BusinessRequirements),
+  )
+
+  const ApplicationRatesLive = ApplicationRatesServiceLayer.pipe(Layer.provide(DatabaseLive))
 
   const ReporterRequirements = Layer.mergeAll(
     BusinessRequirements,
@@ -1034,6 +1042,8 @@ export const serviceLayers = (
     RoleTemplatesLive,
     RolesLive,
     ApplicationsLive,
+    ApplicationConsentsLive,
+    ApplicationRatesLive,
     ApplicationDeliveriesLive,
     TeamsLive,
     MembershipManagersLive,

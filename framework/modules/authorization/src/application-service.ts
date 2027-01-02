@@ -1,14 +1,16 @@
 import { and, asc, eq, isNull, notInArray, type SQL, sql } from "drizzle-orm"
+import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
 
 import {
   applicationCapabilities,
+  applicationLimits,
   applications,
   dutyRules,
 } from "../../../../db/schema/authorization.ts"
-import { Database, isDatabaseConstraint, uuidv7 } from "../../../foundation/mod.ts"
+import { Database, isDatabaseConstraint, omitUndefined, uuidv7 } from "../../../foundation/mod.ts"
 import { isOfferedToApplications } from "./application-capabilities.ts"
 import {
   Application,
@@ -25,6 +27,7 @@ import { ApplicationReportRules } from "./application-reports.ts"
 import {
   AuthorizationCapabilities,
   CapabilityDefinitions,
+  getCapabilityDefinition,
   tenantOnlyCapabilities,
 } from "./capabilities.ts"
 import { AuthorizationService, type Capability } from "./contract.ts"
@@ -47,6 +50,9 @@ const reservedNames = new Set(CapabilityDefinitions.map(({ owner }) => owner))
 const scopesOf = ({ manifest, approvedScopes }: Approval) => [
   ...new Set([...manifest.scopes, ...approvedScopes]),
 ]
+
+/** What it may do only for a person who agreed. */
+const scopesForPeople = ({ manifest }: Approval) => manifest.forPeople?.scopes ?? []
 
 export const makeApplicationService = Effect.gen(function* () {
   const database = yield* Database
@@ -90,17 +96,37 @@ export const makeApplicationService = Effect.gen(function* () {
       "authorization.application.capabilities",
     )
 
+    const limits = yield* database.query(
+      (db) =>
+        db
+          .select()
+          .from(applicationLimits)
+          .where(
+            and(
+              eq(applicationLimits.tenantId, tenantId),
+              applicationId === undefined
+                ? undefined
+                : eq(applicationLimits.applicationId, applicationId),
+            ),
+          )
+          .orderBy(asc(applicationLimits.capability)),
+      "authorization.application.limits",
+    )
+
     const byApplication = Map.groupBy(held, (row) => row.applicationId)
+    const limitsOf = Map.groupBy(limits, (row) => row.applicationId)
 
     return yield* Schema.decodeUnknownEffect(Schema.Array(Application))(
       rows.map((row) => {
         const places = byApplication.get(row.id) ?? []
         const entities = places.flatMap((place) => place.legalEntityId ?? [])
+        const own = places.filter(({ forPeople }) => !forPeople)
+        const forPeople = places.filter((place) => place.forPeople)
 
         return {
           id: row.id,
           manifest: row.manifest,
-          capabilities: [...Map.groupBy(places, (place) => place.capability)].map(
+          capabilities: [...Map.groupBy(own, (place) => place.capability)].map(
             ([capability, uses]) => ({
               capability,
               lastUsedOn:
@@ -110,6 +136,11 @@ export const makeApplicationService = Effect.gen(function* () {
                   .at(-1) ?? null,
             }),
           ),
+          forPeople: [...new Set(forPeople.map(({ capability }) => capability))],
+          limits: (limitsOf.get(row.id) ?? []).map(({ capability, perDay, until }) => ({
+            capability,
+            ...omitUndefined({ perDay: perDay ?? undefined, until: until ?? undefined }),
+          })),
           legalEntityIds: entities.length === 0 ? null : [...new Set(entities)],
           installedBy: row.installedBy,
           installedAt: row.createdAt.toISOString(),
@@ -129,6 +160,8 @@ export const makeApplicationService = Effect.gen(function* () {
             applicationId,
             manifest: found.manifest,
             capabilities: found.capabilities.map(({ capability }) => capability),
+            forPeople: found.forPeople,
+            limits: found.limits,
             legalEntityIds: found.legalEntityIds,
           },
     )
@@ -214,9 +247,44 @@ export const makeApplicationService = Effect.gen(function* () {
     }
   })
 
+  /** A limit is for what it may do, and a number for each day only for what is counted (ADR-0316). */
+  const requireLimitable = Effect.fnUntraced(function* (tenantId: string, approval: Approval) {
+    const { limits = [] } = approval
+    const held = new Set([...scopesOf(approval), ...scopesForPeople(approval)])
+    const today = new Date(yield* Clock.currentTimeMillis).toISOString().slice(0, 10)
+
+    const refused = [
+      {
+        reason: "ApplicationLimitNeedsScope" as const,
+        of: limits.filter(({ capability }) => !held.has(capability)),
+      },
+      {
+        reason: "ApplicationLimitCountsChanges" as const,
+        of: limits.filter(
+          ({ capability, perDay }) =>
+            perDay !== undefined && getCapabilityDefinition(capability)?.verb === "read",
+        ),
+      },
+      {
+        reason: "ApplicationLimitInPast" as const,
+        of: limits.filter(({ until }) => until !== undefined && until < today),
+      },
+    ].find(({ of }) => of.length > 0)
+
+    if (refused !== undefined) {
+      return yield* Effect.fail(
+        new ApplicationRefused({
+          tenantId,
+          reason: refused.reason,
+          capabilities: refused.of.map(({ capability }) => capability),
+        }),
+      )
+    }
+  })
+
   const requireHoldable = Effect.fnUntraced(function* (tenantId: string, approval: Approval) {
     const { manifest, approvedScopes, legalEntityIds } = approval
-    const scopes = scopesOf(approval)
+    const scopes = [...new Set([...scopesOf(approval), ...scopesForPeople(approval)])]
     const optional = new Set(manifest.optionalScopes)
 
     const refuse = (reason: ApplicationRefused["reason"], capabilities: Array<Capability>) =>
@@ -241,6 +309,7 @@ export const makeApplicationService = Effect.gen(function* () {
 
     yield* requireHearable(tenantId, manifest)
     yield* requireReportable(tenantId, manifest)
+    yield* requireLimitable(tenantId, approval)
 
     if (legalEntityIds === null) return
 
@@ -298,11 +367,17 @@ export const makeApplicationService = Effect.gen(function* () {
     yield* lockAccess(database, tenantId)
     yield* requireSeparateDuties(tenantId, applicationId, scopes)
 
-    const rows = scopes.flatMap((capability) =>
+    // What it does for a person has no clash of its own: it never goes further than that person may.
+    const all = [
+      ...scopes.map((capability) => ({ capability, forPeople: false })),
+      ...scopesForPeople(approval).map((capability) => ({ capability, forPeople: true })),
+    ]
+
+    const rows = all.flatMap((scope) =>
       (approval.legalEntityIds ?? [null]).map((legalEntityId) => ({
+        ...scope,
         tenantId,
         applicationId,
-        capability,
         legalEntityId,
       })),
     )
@@ -318,6 +393,7 @@ export const makeApplicationService = Effect.gen(function* () {
               applicationCapabilities.applicationId,
               applicationCapabilities.capability,
               applicationCapabilities.legalEntityId,
+              applicationCapabilities.forPeople,
             ],
             set: { capability: sql`excluded.capability` },
           })
@@ -340,6 +416,60 @@ export const makeApplicationService = Effect.gen(function* () {
       "authorization.application.capabilities.end",
     )
   })
+
+  /** Makes its limits exactly what was approved; what it did today still counts. */
+  const writeLimits = Effect.fnUntraced(function* (
+    tenantId: string,
+    applicationId: string,
+    { limits = [] }: Approval,
+  ) {
+    yield* database.query(
+      (db) =>
+        db.delete(applicationLimits).where(
+          and(
+            eq(applicationLimits.tenantId, tenantId),
+            eq(applicationLimits.applicationId, applicationId),
+            notInArray(
+              applicationLimits.capability,
+              limits.map(({ capability }) => capability),
+            ),
+          ),
+        ),
+      "authorization.application.limits.end",
+    )
+
+    if (limits.length === 0) return
+
+    yield* database.query(
+      (db) =>
+        db
+          .insert(applicationLimits)
+          .values(
+            limits.map(({ capability, perDay, until }) => ({
+              tenantId,
+              applicationId,
+              capability,
+              perDay: perDay ?? null,
+              until: until ?? null,
+            })),
+          )
+          .onConflictDoUpdate({
+            target: [
+              applicationLimits.tenantId,
+              applicationLimits.applicationId,
+              applicationLimits.capability,
+            ],
+            set: { perDay: sql`excluded.per_day`, until: sql`excluded.until` },
+          }),
+      "authorization.application.limits.keep",
+    )
+  })
+
+  const writeApproval = (tenantId: string, applicationId: string, approval: Approval) =>
+    Effect.andThen(
+      writeCapabilities(tenantId, applicationId, approval),
+      writeLimits(tenantId, applicationId, approval),
+    )
 
   const list = Effect.fn("ApplicationService.list")(function* (
     input: Schema.Codec.Encoded<typeof ListApplicationsInput>,
@@ -387,7 +517,7 @@ export const makeApplicationService = Effect.gen(function* () {
     yield* changeRule(database, {
       ...ruleOf(tenantId, applicationId, manifest.id, principal.userAccountId),
       note: decoded,
-      write: Effect.andThen(insert, writeCapabilities(tenantId, applicationId, decoded)),
+      write: Effect.andThen(insert, writeApproval(tenantId, applicationId, decoded)),
     })
 
     return (yield* read(tenantId, applicationId))[0]!
@@ -460,7 +590,7 @@ export const makeApplicationService = Effect.gen(function* () {
       note: decoded,
       write: Effect.andThen(
         write(tenantId, applicationId, { manifest }),
-        writeCapabilities(tenantId, applicationId, decoded),
+        writeApproval(tenantId, applicationId, decoded),
       ),
     })
 

@@ -276,11 +276,19 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.deepStrictEqual(yield* finding(asker, "kemasan", medan), [
             ["helpdesk.ticket", own.id],
           ])
-          assert.strictEqual(
-            yield* finding(nobody, "kemasan").pipe(
+
+          const refused = (reader: typeof admin, legalEntityId = jakarta) =>
+            finding(reader, "kemasan", legalEntityId).pipe(
               Effect.as(null),
               Effect.catch(({ _tag }) => Effect.succeed(_tag)),
-            ),
+            )
+
+          assert.strictEqual(yield* refused(nobody), "AuthorizationDenied")
+
+          // An application that acts for the asker does not see what is only their own (ADR-0316).
+          const through = { ...asker.principal, applicationId: uuidv7() }
+          assert.strictEqual(
+            yield* refused({ ...asker, principal: through }, medan),
             "AuthorizationDenied",
           )
 

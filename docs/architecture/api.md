@@ -59,6 +59,9 @@ The global API boundary rejects malformed `Content-Length` values and request bo
 lengths return `400 invalid_content_length`. Route schemas add bounds for identifiers, strings,
 collections, and other domain-specific input values.
 
+An installed application may send 600 requests a minute, and 100 at once after it was quiet. More is answered with `429 too_many_requests`
+and `Retry-After`. People have no such limit in tumaata; the network in front of it protects the API from floods.
+
 ## Authentication boundary
 
 The API accepts only an OIDC/OAuth2 access token from the deployment's IdentityProvider: ZITADEL when
@@ -68,6 +71,9 @@ subject semantics before constructing a Principal.
 
 An installed application is the one exception: it signs a short token of its own, which the API checks against the public key that an
 administrator approved ([ADR-0311](../decisions/0311-let-an-outside-application-sign-in-with-its-own-key.md)).
+
+An endpoint takes a token of an application that acts for a person only when it has `.annotate(ForPeople, true)`. Mark one only when it checks a
+capability that applications can have, and never when it answers with what is somebody's own.
 
 The API does not trust raw provider claims as ERP authority. Provider-specific SDK types, claims,
 keys, tokens, and failure payloads stay below the public API and domain contracts.

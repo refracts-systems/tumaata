@@ -22,6 +22,7 @@ import {
   ApiServiceUnavailable,
   BaseApiErrorPolicy,
   BearerAuth,
+  ForPeople,
   CurrentPrincipal,
   ShortString,
   TenantHeaders,
@@ -94,13 +95,17 @@ export const BillingHttpGroup = HttpApiGroup.make("Billing").add(
     },
     success: Schema.Array(BillingDocument),
     error: ApiErrors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.get("getBillingDocument", "/billing/documents/:id", {
     params: { id: Uuid },
     headers: TenantHeaders,
     success: BillingDocument,
     error: ApiErrors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.get("getPrintedBillingDocument", "/billing/documents/:id/print", {
     params: { id: Uuid },
     headers: TenantHeaders,
@@ -119,7 +124,9 @@ export const BillingHttpGroup = HttpApiGroup.make("Billing").add(
     },
     success: Schema.Array(OpenItem),
     error: ApiErrors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(ForPeople, true),
   HttpApiEndpoint.post("loadOpeningItem", "/billing/opening-items", {
     headers: TenantHeaders,
     payload: Schema.Struct({ invoiceId: Uuid, ...OpeningItem.fields }),

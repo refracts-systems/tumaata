@@ -17,6 +17,7 @@ import {
 } from "../../../framework/modules/auth/mod.ts"
 import {
   AuthorizationDenied,
+  ApplicationRatesUnlimited,
   SecondFactorNotRequired,
 } from "../../../framework/modules/authorization/mod.ts"
 import { BearerAuth } from "../../../framework/modules/http/mod.ts"
@@ -50,6 +51,7 @@ const principal = { userAccountId: "invoice-user", sessionId: "invoice-session" 
 const bearer = BearerAuthLive.pipe(
   Layer.provide(StepUpNotRequired),
   Layer.provide(SecondFactorNotRequired),
+  Layer.provide(ApplicationRatesUnlimited),
   Layer.provide(
     Layer.succeed(
       AuthService,

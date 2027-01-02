@@ -1,9 +1,12 @@
 import type { CapabilityType } from "../../../framework/modules/authorization/mod.ts"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
+import { appendPreResponseHandler } from "effect/http/HttpEffect"
 import * as HttpServerRequest from "effect/http/HttpServerRequest"
+import * as HttpServerResponse from "effect/http/HttpServerResponse"
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder"
 import * as Layer from "effect/Layer"
+import * as Match from "effect/Match"
 import * as Option from "effect/Option"
 import * as Redacted from "effect/Redacted"
 import * as Schema from "effect/Schema"
@@ -14,6 +17,7 @@ import {
   AuthService,
   ExternalProviderUnavailable,
   InvalidSessionToken,
+  type Principal,
   StepUpProofRejected,
   StepUpRequired,
   StepUpService,
@@ -22,8 +26,13 @@ import {
   AuthorizationCapabilities,
   AuthorizationService,
   CapabilityDefinitions,
+  applicationOf,
+  ApplicationConsentRefused,
+  ApplicationConsentService,
+  ApplicationRates,
   ApplicationRefused,
   ApplicationService,
+  ApplicationTooFast,
   RoleCannotBeLimited,
   DutyConflictOpen,
   DutyRuleService,
@@ -49,6 +58,8 @@ import {
   ApiSecondFactorRequired,
   ApiStepUpRequired,
   BaseApiErrorPolicy,
+  ApiTooManyRequests,
+  ForPeople,
   NeedsStepUp,
   apiErrorMapping,
   invalidRequest,
@@ -106,6 +117,7 @@ const coreApiErrorPolicy = {
   DistinctApproverRequired: "conflict",
   ApprovalRequestNotFound: "not_found",
   ApplicationAlreadyInstalled: "conflict",
+  ApplicationConsentRefused: "conflict",
   ApplicationNotFound: "not_found",
   ApplicationRefused: "conflict",
   CapabilityAlreadyGranted: "conflict",
@@ -177,7 +189,9 @@ export const toCoreApiError = (error: CoreApiFailure) =>
             capabilities: error.capabilities,
             ...omitUndefined({ events: error.events, reports: error.reports }),
           })
-        : coreApiMapping.toApiError(error)
+        : error instanceof ApplicationConsentRefused
+          ? new ApiConflict({ code: error.reason })
+          : coreApiMapping.toApiError(error)
 
 const coreApiEffect = <A, E extends CoreApiFailure, R>(effect: Effect.Effect<A, E, R>) =>
   effect.pipe(Effect.mapError(toCoreApiError))
@@ -361,17 +375,43 @@ const tenantOf = (header: string | undefined) =>
 const secondFactorUrl = ({ issuerUrl, providerSessionId }: SecondFactorRequired) =>
   `${issuerUrl}/ui/v2/login/mfa/set?sessionId=${encodeURIComponent(providerSessionId)}&force=true&checkAfter=true`
 
-const toBearerError = (error: { readonly _tag: string }) =>
-  error instanceof SecondFactorRequired
-    ? new ApiSecondFactorRequired({
+/** How long an application waits, also in the header where a client looks for it (RFC 6585). */
+const askToWait = ({ retryAfterSeconds }: ApplicationTooFast) =>
+  appendPreResponseHandler((_request, response) =>
+    Effect.succeed(
+      HttpServerResponse.setHeader(response, "retry-after", String(retryAfterSeconds)),
+    ),
+  )
+
+const toBearerError = Match.type<{ readonly _tag: string }>().pipe(
+  Match.when(Match.instanceOf(ApiForbidden), (error) => error),
+  Match.when(
+    Match.instanceOf(SecondFactorRequired),
+    (error) =>
+      new ApiSecondFactorRequired({
         code: "second_factor_required",
         setUpUrl: secondFactorUrl(error),
-      })
-    : error instanceof StepUpRequired
-      ? new ApiStepUpRequired({ code: "step_up_required" })
-      : error instanceof DatabaseFailure || error instanceof ExternalProviderUnavailable
-        ? new ApiServiceUnavailable({ code: "service_unavailable" })
-        : new ApiUnauthorized({ code: "unauthorized" })
+      }),
+  ),
+  Match.when(
+    Match.instanceOf(StepUpRequired),
+    () => new ApiStepUpRequired({ code: "step_up_required" }),
+  ),
+  Match.when(
+    Match.instanceOf(ApplicationTooFast),
+    ({ retryAfterSeconds }) =>
+      new ApiTooManyRequests({ code: "too_many_requests", retryAfterSeconds }),
+  ),
+  Match.when(
+    Match.instanceOf(DatabaseFailure),
+    () => new ApiServiceUnavailable({ code: "service_unavailable" }),
+  ),
+  Match.when(
+    Match.instanceOf(ExternalProviderUnavailable),
+    () => new ApiServiceUnavailable({ code: "service_unavailable" }),
+  ),
+  Match.orElse(() => new ApiUnauthorized({ code: "unauthorized" })),
+)
 
 /** What the record of emergency access says about this request (ADR-0245). */
 const currentAction = Effect.map(HttpServerRequest.HttpServerRequest, ({ method, url }) => ({
@@ -386,11 +426,35 @@ export const BearerAuthLive = Layer.effect(
     const auth = yield* AuthService
     const stepUps = yield* StepUpService
     const secondFactors = yield* SecondFactorService
+    const rates = yield* ApplicationRates
 
-    const admit = Effect.fnUntraced(function* (token: string, needsStepUp: boolean) {
+    /** Counts a request of an application, and refuses what it cannot do for a person at all. */
+    const limit = Effect.fnUntraced(function* (
+      principal: Principal,
+      tenantId: string | undefined,
+      forPeople: boolean,
+    ) {
+      const applicationId = applicationOf(principal)
+
+      if (applicationId === undefined || tenantId === undefined) return
+
+      yield* rates
+        .take({ tenantId, applicationId })
+        .pipe(Effect.tapErrorTag("ApplicationTooFast", askToWait))
+
+      if (principal.applicationId !== undefined && !forPeople) {
+        return yield* Effect.fail(new ApiForbidden({ code: "forbidden" }))
+      }
+    })
+
+    const admit = Effect.fnUntraced(function* (
+      token: string,
+      { needsStepUp, forPeople }: { readonly needsStepUp: boolean; readonly forPeople: boolean },
+    ) {
       const { headers } = yield* HttpServerRequest.HttpServerRequest
       const tenantId = yield* tenantOf(headers["x-tenant-id"])
       const principal = yield* auth.authenticate(token, tenantId)
+      yield* limit(principal, tenantId, forPeople)
 
       if (tenantId !== undefined) yield* secondFactors.require({ principal, tenantId })
 
@@ -404,9 +468,10 @@ export const BearerAuthLive = Layer.effect(
         effect.pipe(
           Effect.provideServiceEffect(
             CurrentPrincipal,
-            admit(Redacted.value(credential), Context.get(endpoint.annotations, NeedsStepUp)).pipe(
-              Effect.mapError(toBearerError),
-            ),
+            admit(Redacted.value(credential), {
+              needsStepUp: Context.get(endpoint.annotations, NeedsStepUp),
+              forPeople: Context.get(endpoint.annotations, ForPeople),
+            }).pipe(Effect.mapError(toBearerError)),
           ),
           Effect.provideServiceEffect(CurrentAction, currentAction),
         ),
@@ -1289,6 +1354,8 @@ export const RuleHistoryHandlers = HttpApiBuilder.group(TumaataApi, "RuleHistory
 export const ApplicationHandlers = HttpApiBuilder.group(TumaataApi, "Applications", (handlers) =>
   Effect.gen(function* () {
     const applications = yield* ApplicationService
+    const consents = yield* ApplicationConsentService
+    const userAccounts = yield* UserAccountService
     const deliveries = yield* ApplicationDeliveryService
     const { applicationEventKeys = [] } = yield* CurrentRuntimeConfiguration
 
@@ -1358,6 +1425,100 @@ export const ApplicationHandlers = HttpApiBuilder.group(TumaataApi, "Application
               principal,
               tenantId: headers["x-tenant-id"],
               deliveryId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "listApplicationChanges",
+        Effect.fn("Http.Applications.listApplicationChanges")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            consents.changes({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              applicationId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "listApplicationPeople",
+        Effect.fn("Http.Applications.listApplicationPeople")(function* ({ headers }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            Effect.gen(function* () {
+              const agreed = yield* consents.people({
+                principal,
+                tenantId: headers["x-tenant-id"],
+              })
+
+              const accounts = yield* userAccounts.getByIds(
+                agreed.map(({ userAccountId }) => userAccountId),
+              )
+
+              const byId = new Map(accounts.map((account) => [account.id, toPerson(account)]))
+
+              return agreed.flatMap((person) => {
+                const account = byId.get(person.userAccountId)
+
+                return account === undefined ? [] : [{ ...person, ...account }]
+              })
+            }),
+          )
+        }),
+      )
+      .handle(
+        "listMyApplications",
+        Effect.fn("Http.Applications.listMyApplications")(function* ({ headers }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            consents.list({ principal, tenantId: headers["x-tenant-id"] }),
+          )
+        }),
+      )
+      .handle(
+        "agreeToApplication",
+        Effect.fn("Http.Applications.agreeToApplication")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            consents.agree({
+              ...payload,
+              principal,
+              tenantId: headers["x-tenant-id"],
+              applicationId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "endMyApplication",
+        Effect.fn("Http.Applications.endMyApplication")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            consents.end({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              applicationId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "listMyApplicationChanges",
+        Effect.fn("Http.Applications.listMyApplicationChanges")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            consents.changesForMe({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              applicationId: params.id,
             }),
           )
         }),

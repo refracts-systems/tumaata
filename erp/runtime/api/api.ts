@@ -23,7 +23,11 @@ import {
 } from "../../../framework/modules/approvals/mod.ts"
 import {
   AddTeamMemberPayload,
+  AgreedPerson,
+  AgreeToApplicationPayload,
   Application,
+  ApplicationChange,
+  ApplicationForPeople,
   ApproveApplicationPayload,
   RemoveApplicationPayload,
   Capability,
@@ -752,6 +756,13 @@ const RuleHistoryGroup = HttpApiGroup.make("RuleHistory").add(
 
 const InstalledApplication = Application.pipe(HttpApiSchema.status(201))
 
+/** For whom an application may act, as it finds them beside its own users. */
+const ApplicationPerson = Schema.Struct({
+  ...AgreedPerson.fields,
+  name: Schema.String,
+  email: Schema.String,
+})
+
 const ApplicationsGroup = HttpApiGroup.make("Applications").add(
   HttpApiEndpoint.get("listApplications", "/applications", {
     headers: tenantHeaders,
@@ -789,6 +800,43 @@ const ApplicationsGroup = HttpApiGroup.make("Applications").add(
   HttpApiEndpoint.post("repeatApplicationDelivery", "/applications/deliveries/:id/again", {
     params: { id: Uuid },
     headers: tenantHeaders,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listApplicationChanges", "/applications/:id/changes", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: Schema.Array(ApplicationChange),
+    error: errors,
+  }).middleware(BearerAuth),
+  // For the application itself, in its own name (ADR-0316).
+  HttpApiEndpoint.get("listApplicationPeople", "/application-people", {
+    headers: tenantHeaders,
+    success: Schema.Array(ApplicationPerson),
+    error: errors,
+  }).middleware(BearerAuth),
+  // For each person: which applications act for them (ADR-0316).
+  HttpApiEndpoint.get("listMyApplications", "/my-applications", {
+    headers: tenantHeaders,
+    success: Schema.Array(ApplicationForPeople),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put("agreeToApplication", "/my-applications/:id", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: AgreeToApplicationPayload,
+    error: errors,
+  })
+    .middleware(BearerAuth)
+    .annotate(NeedsStepUp, true),
+  HttpApiEndpoint.delete("endMyApplication", "/my-applications/:id", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listMyApplicationChanges", "/my-applications/:id/changes", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: Schema.Array(ApplicationChange),
     error: errors,
   }).middleware(BearerAuth),
   // A POST, because it says why (ADR-0277). It takes rights away, so it waits for no second factor.

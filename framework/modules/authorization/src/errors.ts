@@ -7,6 +7,8 @@ export class AuthorizationDenied extends Schema.TaggedError<AuthorizationDenied>
   {
     tenantId: Schema.String,
     capability: Capability,
+    /** An application did what it may do in one day, and may go on tomorrow (ADR-0316). */
+    dailyLimit: Schema.optionalKey(Schema.Literal(true)),
   },
 ) {}
 
@@ -355,10 +357,36 @@ export class ApplicationRefused extends Schema.TaggedError<ApplicationRefused>()
       "ApplicationReportNotOffered",
       /** It reports without asking to record that, or to read what it is about. */
       "ApplicationReportNeedsScope",
+      /** A limit on what was not approved (ADR-0316). */
+      "ApplicationLimitNeedsScope",
+      /** A number for each day on a capability that only reads: nothing counts those. */
+      "ApplicationLimitCountsChanges",
+      /** A limit that has ended already. */
+      "ApplicationLimitInPast",
     ]),
     capabilities: Schema.Array(Capability),
     events: Schema.optionalKey(Schema.Array(Schema.String)),
     /** The things and flows of its reports that are refused. */
     reports: Schema.optionalKey(Schema.Array(Schema.String)),
   },
+) {}
+
+/** A person cannot agree like this to an application that acts for them (ADR-0316). */
+export class ApplicationConsentRefused extends Schema.TaggedError<ApplicationConsentRefused>()(
+  "ApplicationConsentRefused",
+  {
+    tenantId: Schema.String,
+    reason: Schema.Literals([
+      /** Only an active member agrees, in a normal sign-in of their own. */
+      "ApplicationConsentNotAPerson",
+      /** It asks for something else than what the person saw. */
+      "ApplicationConsentScopesChanged",
+    ]),
+  },
+) {}
+
+/** The application sends more requests than one may (ADR-0316). */
+export class ApplicationTooFast extends Schema.TaggedError<ApplicationTooFast>()(
+  "ApplicationTooFast",
+  { retryAfterSeconds: Schema.Int },
 ) {}

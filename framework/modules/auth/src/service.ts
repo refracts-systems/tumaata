@@ -202,6 +202,26 @@ export const makeAuthService = Effect.gen(function* () {
     } satisfies Schema.Schema.Type<typeof Principal>
   })
 
+  /** Lets an account in with something that was issued then, unless it is closed or signed out since. */
+  const requireOpen = Effect.fnUntraced(function* (userAccountId: string, issuedAt: number) {
+    const state = yield* userAccounts
+      .getAuthenticationState(userAccountId)
+      .pipe(
+        Effect.mapError((error) =>
+          error instanceof UserAccountNotFound || error instanceof Schema.SchemaError
+            ? new InvalidSessionToken({})
+            : error,
+        ),
+      )
+
+    if (
+      state.status === "disabled" ||
+      (state.sessionInvalidatedAt !== null &&
+        issuedAt * 1_000 <= Date.parse(state.sessionInvalidatedAt))
+    )
+      return yield* Effect.fail(new InvalidSessionToken({}))
+  })
+
   const authenticateExternal = Effect.fnUntraced(function* (
     provider: IdentityProviderContract,
     token: string,
@@ -214,22 +234,7 @@ export const makeAuthService = Effect.gen(function* () {
         ? yield* mappedAccount(external)
         : yield* emergencyAccount(external, external.emergency.providerAvailable, token, tenantId)
 
-    const state = yield* userAccounts
-      .getAuthenticationState(account.userAccountId)
-      .pipe(
-        Effect.mapError((error) =>
-          error instanceof UserAccountNotFound || error instanceof Schema.SchemaError
-            ? new InvalidSessionToken({})
-            : error,
-        ),
-      )
-
-    if (
-      state.status === "disabled" ||
-      (state.sessionInvalidatedAt !== null &&
-        external.issuedAt * 1_000 <= Date.parse(state.sessionInvalidatedAt))
-    )
-      return yield* Effect.fail(new InvalidSessionToken({}))
+    yield* requireOpen(account.userAccountId, external.issuedAt)
 
     const sessionId = yield* hashToken(digest, `${external.issuer}\u0000${external.subject}`).pipe(
       Effect.map((hash) => `external:${hash}`),
@@ -245,20 +250,35 @@ export const makeAuthService = Effect.gen(function* () {
   })
 
   /** An application acts in the one tenant that installed it, and each request has to name that tenant. */
-  const authenticateApplication = (
+  const authenticateApplication = Effect.fnUntraced(function* (
     admission: NonNullable<ReturnType<ApplicationAdmission["admit"]>>,
     requested: string | undefined,
-  ) =>
-    Effect.flatMap(admission, ({ applicationId, tenantId }) =>
-      requested === tenantId
-        ? Effect.succeed({
-            userAccountId: applicationId,
-            sessionId: `application:${applicationId}`,
-            authentication: "application" as const,
-            tenantIds: [tenantId],
-          })
-        : Effect.fail(new InvalidSessionToken({})),
-    )
+  ) {
+    const { applicationId, tenantId, person } = yield* admission
+
+    if (requested !== tenantId) return yield* Effect.fail(new InvalidSessionToken({}))
+
+    const sessionId = `application:${applicationId}`
+
+    if (person === undefined) {
+      return {
+        userAccountId: applicationId,
+        sessionId,
+        authentication: "application" as const,
+        tenantIds: [tenantId],
+      }
+    }
+
+    yield* requireOpen(person.userAccountId, person.issuedAt)
+
+    return {
+      userAccountId: person.userAccountId,
+      applicationId,
+      sessionId: `${sessionId}:${person.userAccountId}`,
+      authentication: "delegated" as const,
+      tenantIds: [tenantId],
+    }
+  })
 
   const authenticate: AuthService["authenticate"] = Effect.fn("auth.authenticate")(function* (
     token: string,

@@ -103,6 +103,14 @@ role, team, or direct grant reaches it. What an application can be given at all 
 `framework/modules/authorization/src/application-capabilities.ts`, which leaves out paying, posting, stock, approvals, and access.
 `GET /applications` shows the last day it used each capability.
 
+An application that acts for a person may do only what both may do
+([ADR-0316](../decisions/0316-let-an-outside-application-act-for-a-person-who-agreed.md)): the manifest asks with `forPeople`, an administrator
+approves, and the person agrees at `/my-applications`. The grants of the person are read at each request, without emergency access, and legal
+entities count only where both have them. `GET /applications/:id/changes` shows what an application changed and for whom.
+
+An approval can limit a capability with `perDay`, the requests a day that change something, and `until`, its last day. Over the number the
+answer is `403 daily_limit_reached` until the next day in UTC.
+
 Roles bundle capabilities but do not make the final decision. Scope is metadata on a grant or
 policy, not part of the role or capability identifier.
 

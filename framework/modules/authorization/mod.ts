@@ -48,8 +48,10 @@ export type {
 
 export {
   ApplicationAlreadyInstalled,
+  ApplicationConsentRefused,
   ApplicationNotFound,
   ApplicationRefused,
+  ApplicationTooFast,
   AuthorizationDenied,
   GrantLegalEntityNotFound,
   GrantWarehouseNotFound,
@@ -341,6 +343,22 @@ export {
   RemoveApplicationPayload,
 } from "./src/application-contract.ts"
 
+export {
+  AgreedPerson,
+  AgreeToApplicationPayload,
+  ApplicationChange,
+  ApplicationConsentService,
+  ApplicationForPeople,
+} from "./src/application-consent-contract.ts"
+
+export { ApplicationConsentsLive } from "./src/application-consent-service.ts"
+
+export {
+  ApplicationRates,
+  ApplicationRatesLive,
+  ApplicationRatesUnlimited,
+} from "./src/application-rates.ts"
+
 export { ApplicationsLive } from "./src/application-service.ts"
 
 export {
@@ -359,6 +377,6 @@ export {
   ApplicationReportRules,
 } from "./src/application-reports.ts"
 
-export { isApplication } from "./src/application-grants.ts"
+export { applicationOf, isApplication } from "./src/application-grants.ts"
 
 export { AuthorizationObjects } from "./src/objects.ts"
